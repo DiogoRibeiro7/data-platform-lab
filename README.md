@@ -190,6 +190,10 @@ The [INE new-lease rents proposal](docs/ine-rents-registry-proposal.md) identifi
 a genuine 2025 snapshot and the intended municipal dataset contract. INE ingestion
 and publication remain blocked on canonical registry approval and a trusted handoff.
 
+The [OECD health systems panel proposal](docs/oecd-health-systems-panel-proposal.md) defines the
+intended contract for a country-year panel of mortality, health expenditure and covariates;
+it is blocked on resolving redistribution rights, a stored canonical snapshot and a trusted handoff.
+
 ## DuckDB/Parquet analytical layer
 
 The first curated consumer uses the approved ONS gross median weekly pay
