@@ -194,6 +194,10 @@ The [OECD health systems panel proposal](docs/oecd-health-systems-panel-proposal
 intended contract for a country-year panel of mortality, health expenditure and covariates;
 it is blocked on resolving redistribution rights, a stored canonical snapshot and a trusted handoff.
 
+The [S&P 500 buybacks and CEO pay proposal](docs/sp500-buybacks-ceo-pay-proposal.md) defines the
+intended contract for three small annual series transcribed from web pages; it is blocked on
+reuse terms, a downloadable upstream file and a trusted handoff.
+
 ## DuckDB/Parquet analytical layer
 
 The first curated consumer uses the approved ONS gross median weekly pay
