@@ -194,6 +194,11 @@ The [OECD health systems panel proposal](docs/oecd-health-systems-panel-proposal
 intended contract for a country-year panel of mortality, health expenditure and covariates;
 it is blocked on resolving redistribution rights, a stored canonical snapshot and a trusted handoff.
 
+The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
+uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
+with the existing local/S3 adapters, a no-write preview and verified replay.
+Curated outputs and database publication remain separate implementation steps.
+
 ## DuckDB/Parquet analytical layer
 
 The first curated consumer uses the approved ONS gross median weekly pay
