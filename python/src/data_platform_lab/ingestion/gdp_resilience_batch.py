@@ -3,6 +3,7 @@
 The independently pinned inventory is compared with every trusted registry handoff
 before any destination is constructed. This command does not curate or publish SQL.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -133,7 +134,9 @@ def prepare_batch(sources: tuple[SourcePin, ...], handoff_dir: Path) -> tuple[Pr
             document.get("local_bytes_verified") is not True
             or document.get("checkout_identity_verified") is not True
         ):
-            raise HandoffError("Require handoffs generated with local and Git checkout verification.")
+            raise HandoffError(
+                "Require handoffs generated with local and Git checkout verification."
+            )
         options = RegistryFetchOptions(
             repository=REPOSITORY,
             commit=pin.commit,
