@@ -199,6 +199,11 @@ intended contract for a 1960-onwards country-year panel of top incomes, wage sha
 union density and life expectancy for the United States, the United Kingdom and eleven European
 countries, with American survey shares; it is blocked on the same three conditions.
 
+The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
+uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
+with the existing local/S3 adapters, a no-write preview and verified replay.
+Curated outputs and database publication remain separate implementation steps.
+
 ## DuckDB/Parquet analytical layer
 
 The first curated consumer uses the approved ONS gross median weekly pay
