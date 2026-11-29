@@ -75,7 +75,7 @@ def _integer(value: object, field: str) -> int:
 def _number(value: object) -> float | None:
     if value is None:
         return None
-    if type(value) not in (int, float) or not math.isfinite(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         raise SilverError("Observation must be finite numeric or null.")
     return float(value)
 
