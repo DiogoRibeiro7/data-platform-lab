@@ -199,6 +199,10 @@ intended contract for a 1960-onwards country-year panel of top incomes, wage sha
 union density and life expectancy for the United States, the United Kingdom and eleven European
 countries, with American survey shares; it is blocked on the same three conditions.
 
+The [SEC EDGAR buyback events proposal](docs/sec-edgar-buyback-events-proposal.md) describes an
+event table of buyback announcements and insider sales for S&P 500 firms; the inputs are public
+filings, and the open points are historical index membership and one pinned run.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
