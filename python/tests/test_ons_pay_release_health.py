@@ -11,7 +11,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from test_ons_pay_refresh import AS_OF, PAY_CSV, _source
+from test_ons_pay_refresh import PAY_CSV, _source
 
 from data_platform_lab.cli.main import main as platform_main
 from data_platform_lab.observability.ons_pay_release_health import (
@@ -49,18 +49,23 @@ def _policy() -> dict[str, int | float]:
 def _prepare(
     tmp_path: Path, *, three: bool = False
 ) -> tuple[Path, tuple[VintageKey, ...], RefreshResult]:
+    # Use one reference date for every synthetic source in the release history.
+    as_of = datetime.now(UTC).date()
+    retrieved_at = (as_of - timedelta(days=11)).isoformat()
     sources = [
-        _source(tmp_path, name="first", csv_text=PAY_CSV),
-        _source(tmp_path, name="second", csv_text=ONE_MORE_MISSING),
+        _source(tmp_path, name="first", csv_text=PAY_CSV, retrieved_at=retrieved_at),
+        _source(tmp_path, name="second", csv_text=ONE_MORE_MISSING, retrieved_at=retrieved_at),
     ]
     if three:
-        sources.append(_source(tmp_path, name="third", csv_text=TWO_MORE_MISSING))
+        sources.append(
+            _source(tmp_path, name="third", csv_text=TWO_MORE_MISSING, retrieved_at=retrieved_at)
+        )
     root = tmp_path / "curated"
     result = refresh_ons_pay(
         sources=sources,
         store=LocalBlobStore(tmp_path / "objects"),
         output_root=root,
-        as_of=AS_OF,
+        as_of=as_of,
     )
     keys = tuple(VintageKey(1, item.registry_commit, item.source_sha256) for item in result.sources)
     store = ReleaseStore(root)
@@ -209,13 +214,19 @@ def test_broken_active_curated_data_is_reported_without_unverified_advice(
 
 
 def test_bootstrap_with_no_earlier_candidate_requires_investigation(tmp_path: Path) -> None:
-    source = _source(tmp_path, name="only", csv_text=ONE_MORE_MISSING)
+    as_of = datetime.now(UTC).date()
+    source = _source(
+        tmp_path,
+        name="only",
+        csv_text=ONE_MORE_MISSING,
+        retrieved_at=(as_of - timedelta(days=11)).isoformat(),
+    )
     root = tmp_path / "curated"
     result = refresh_ons_pay(
         sources=[source],
         store=LocalBlobStore(tmp_path / "objects"),
         output_root=root,
-        as_of=AS_OF,
+        as_of=as_of,
     )
     item = result.sources[0]
     key = VintageKey(1, item.registry_commit, item.source_sha256)

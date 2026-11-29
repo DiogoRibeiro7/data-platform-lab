@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+from io import BytesIO
 from pathlib import Path
+from typing import Any
 from unittest.mock import Mock, patch
 
 import pytest
-from test_registry_fetch import OPTIONS, PAYLOAD, Response, _manifest
 
 from data_platform_lab.cli.main import main as platform_main
 from data_platform_lab.ingestion import gdp_resilience_batch, registry_fetch
@@ -17,17 +18,73 @@ from data_platform_lab.ingestion.gdp_resilience_batch import (
     prepare_batch,
     read_sources,
 )
+from data_platform_lab.ingestion.registry_fetch import RegistryFetchOptions
 from data_platform_lab.ingestion.registry_handoff import HandoffError
 from data_platform_lab.storage import LocalBlobStore
 
 ROOT = Path(__file__).resolve().parents[2]
 
+# A dependency-free JSON fixture, independent of optional serving libraries.
+OPTIONS = RegistryFetchOptions("DiogoRibeiro7/data", "a" * 40, "synthetic-gdp")
+PAYLOAD = b'{"value":100}\n'
+SOURCE = f"datasets/{OPTIONS.dataset_id}/raw/observations.json"
+
+
+def _manifest() -> dict[str, Any]:
+    digest = hashlib.sha256(PAYLOAD).hexdigest()
+    return {
+        "manifest_version": 1,
+        "dataset_id": OPTIONS.dataset_id,
+        "title": "Synthetic GDP snapshot",
+        "lifecycle_status": "active",
+        "registry": {"repository": OPTIONS.repository, "commit": OPTIONS.commit},
+        "source": {
+            "publisher": "Synthetic fixture",
+            "url": "https://example.org/gdp",
+            "snapshot": "fixture",
+            "retrieved_at": "2026-11-26",
+        },
+        "license": {
+            "name": "CC0",
+            "url": "https://example.org/license",
+            "redistribution": "allowed",
+        },
+        "citation": "Synthetic GDP fixture",
+        "local_bytes_verified": True,
+        "checkout_identity_verified": True,
+        "objects": [
+            {
+                "source_path": SOURCE,
+                "source_uri": (
+                    f"https://raw.githubusercontent.com/{OPTIONS.repository}/"
+                    f"{OPTIONS.commit}/{SOURCE}"
+                ),
+                "sha256": digest,
+                "role": "raw",
+                "format": "json",
+                "storage_key": f"canonical/{OPTIONS.dataset_id}/{digest}/raw/observations.json",
+                "size_bytes": len(PAYLOAD),
+            }
+        ],
+    }
+
+
+class Response(BytesIO):
+    """Minimal complete HTTP response for the existing verified fetch engine."""
+
+    def __init__(self, item: dict[str, Any]) -> None:
+        super().__init__(PAYLOAD)
+        self.url = item["source_uri"]
+        self.status = 200
+        self.headers = {"Content-Length": str(len(PAYLOAD))}
+
+    def geturl(self) -> str:
+        return self.url
+
 
 def _fixture(tmp_path: Path) -> tuple[Path, Path]:
     """Write synthetic trusted pins and a matching handoff."""
     handoff = _manifest()
-    handoff["local_bytes_verified"] = True
-    handoff["checkout_identity_verified"] = True
     obj = handoff["objects"][0]
     directory = tmp_path / "handoffs"
     directory.mkdir()
@@ -43,9 +100,7 @@ def _fixture(tmp_path: Path) -> tuple[Path, Path]:
                     {
                         "dataset_id": OPTIONS.dataset_id,
                         "registry_commit": OPTIONS.commit,
-                        "objects": [
-                            {k: obj[k] for k in ("source_path", "sha256", "size_bytes")}
-                        ],
+                        "objects": [{k: obj[k] for k in ("source_path", "sha256", "size_bytes")}],
                     }
                 ],
             }
