@@ -194,6 +194,10 @@ The [OECD health systems panel proposal](docs/oecd-health-systems-panel-proposal
 intended contract for a country-year panel of mortality, health expenditure and covariates;
 it is blocked on resolving redistribution rights, a stored canonical snapshot and a trusted handoff.
 
+The [SKAB pump testbed proposal](docs/skab-pump-testbed-proposal.md) defines the intended contract
+for second-by-second sensor readings of a real pump loop with labelled anomalies and three operating
+points; it is blocked on confirming GPL-3.0 redistribution, a stored canonical snapshot and a trusted handoff.
+
 ## DuckDB/Parquet analytical layer
 
 The first curated consumer uses the approved ONS gross median weekly pay
