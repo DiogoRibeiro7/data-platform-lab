@@ -111,9 +111,7 @@ def test_world_bank_requested_grid_conserves_source_coverage() -> None:
         "start": 1995,
         "end": 2025,
         "countries": list(countries),
-        "coverage": {
-            code: {"records": 2, "observed": 1, "explicit_nulls": 1, "absent_cells": 60}
-        },
+        "coverage": {code: {"records": 2, "observed": 1, "explicit_nulls": 1, "absent_cells": 60}},
     }
     files = {
         "raw/acquisition-manifest.json": _raw("manifest.json", manifest),
@@ -133,7 +131,9 @@ def test_world_bank_requested_grid_conserves_source_coverage() -> None:
         assert sum(row[11] == "absent" for row in rows) == 60
         assert sum(row[11] == "explicit_null" for row in rows) == 1
         assert next(row for row in rows if row[11] == "observed")[12] == 0.0
-        assert all(row[13] == "manifest.json" and row[-1] is None for row in rows if row[11] == "absent")
+        assert all(
+            row[13] == "manifest.json" and row[-1] is None for row in rows if row[11] == "absent"
+        )
         records.append(records[0])
         files[f"raw/{code}.page-1.json"] = _raw(
             "page-1.json", [{"sourceid": "2", "page": 1, "pages": 1, "total": 3}, records]
@@ -225,7 +225,9 @@ def _receipt_fixture(tmp_path: Path) -> tuple[Path, Path, Path, Path, LocalBlobS
         store.put_bytes(key, payload)
     config, batch = tmp_path / "sources.json", tmp_path / "summary.json"
     config.write_text(
-        json.dumps({"schema_version": 1, "registry_repository": "DiogoRibeiro7/data", "datasets": pins})
+        json.dumps(
+            {"schema_version": 1, "registry_repository": "DiogoRibeiro7/data", "datasets": pins}
+        )
     )
     batch.write_text(json.dumps({"operation": "gdp_resilience_ingestion", "datasets": summary}))
     return config, handoffs, batch, receipts, store

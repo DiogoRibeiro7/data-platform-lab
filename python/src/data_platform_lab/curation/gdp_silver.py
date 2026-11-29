@@ -330,8 +330,14 @@ def curate_silver(
                         columns, grain = EUROSTAT_COLUMNS, EUROSTAT_KEY
                     count = write_parquet(connection, rows, columns, grain, path)
                     destination = (
-                        root / "silver" / "gdp-resilience" / f"v{MODEL_VERSION}"
-                        / dataset / commit / source.manifest_sha256 / f"{table}.parquet"
+                        root
+                        / "silver"
+                        / "gdp-resilience"
+                        / f"v{MODEL_VERSION}"
+                        / dataset
+                        / commit
+                        / source.manifest_sha256
+                        / f"{table}.parquet"
                     )
                     if not destination.resolve().is_relative_to(root):
                         raise SilverError("Silver destination escapes output root.")
@@ -361,7 +367,12 @@ def curate_silver(
                 raise SilverError("Published Silver output integrity failure.")
             outputs.append(
                 SilverArtifact(
-                    artifact.dataset_id, artifact.table, path, artifact.rows, artifact.sha256, reused
+                    artifact.dataset_id,
+                    artifact.table,
+                    path,
+                    artifact.rows,
+                    artifact.sha256,
+                    reused,
                 )
             )
 

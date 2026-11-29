@@ -29,14 +29,54 @@ WDI_UNITS = {
     "NV.SRV.TOTL.ZS": "percent_gdp",
 }
 CWON_UNITS = dict.fromkeys(
-    ("NW.HCA.PC", "NW.NCA.SSOI.PC", "NW.NCA.TOTL.PC", "NW.NFA.PC",
-     "NW.NFL.PC", "NW.PCA.PC", "NW.TOW.PC"),
+    (
+        "NW.HCA.PC",
+        "NW.NCA.SSOI.PC",
+        "NW.NCA.TOTL.PC",
+        "NW.NFA.PC",
+        "NW.NFL.PC",
+        "NW.PCA.PC",
+        "NW.TOW.PC",
+    ),
     "real_chained_2019_usd_per_capita",
 )
 COUNTRIES = tuple(
     sorted(
-        ("AUT BEL BGR CHE CHN CYP CZE DEU DNK ESP EST FIN FRA GBR GRC HRV "
-         "HUN IND IRL ITA JPN LTU LUX LVA MLT NLD POL PRT ROU SVK SVN SWE USA").split()
+        [
+            "AUT",
+            "BEL",
+            "BGR",
+            "CHE",
+            "CHN",
+            "CYP",
+            "CZE",
+            "DEU",
+            "DNK",
+            "ESP",
+            "EST",
+            "FIN",
+            "FRA",
+            "GBR",
+            "GRC",
+            "HRV",
+            "HUN",
+            "IND",
+            "IRL",
+            "ITA",
+            "JPN",
+            "LTU",
+            "LUX",
+            "LVA",
+            "MLT",
+            "NLD",
+            "POL",
+            "PRT",
+            "ROU",
+            "SVK",
+            "SVN",
+            "SWE",
+            "USA",
+        ]
     )
 )
 DIMENSIONS = ("freq", "unit", "na_item", "nace_r2", "geo", "time")
@@ -80,9 +120,7 @@ def _number(value: object) -> float | None:
     return float(value)
 
 
-def world_bank_rows(
-    dataset: str, commit: str, files: dict[str, RawFile]
-) -> Iterator[Row]:
+def world_bank_rows(dataset: str, commit: str, files: dict[str, RawFile]) -> Iterator[Row]:
     """Expand the reviewed requested grid, preserving explicit nulls and absent rows."""
     if dataset == WDI:
         source_id, start, end, units = "2", 1995, 2025, WDI_UNITS
@@ -146,12 +184,22 @@ def world_bank_rows(
                 value = _number(record["value"])
                 observed += int(value is not None)
                 seen[key] = (
-                    dataset, commit, source_id, indicator, name, country, year, unit,
+                    dataset,
+                    commit,
+                    source_id,
+                    indicator,
+                    name,
+                    country,
+                    year,
+                    unit,
                     _text(record["unit"], "source unit", blank=True),
                     _text(record["obs_status"], "observation status", blank=True),
                     _integer(record["decimal"], "decimal"),
                     "observed" if value is not None else "explicit_null",
-                    value, file.path, file.sha256, position,
+                    value,
+                    file.path,
+                    file.sha256,
+                    position,
                 )
         missing = len(COUNTRIES) * (end - start + 1) - len(seen)
         actual = (len(seen), observed, len(seen) - observed, missing)
@@ -165,9 +213,22 @@ def world_bank_rows(
             yield seen.get(
                 (country, year),
                 (
-                    dataset, commit, source_id, indicator, name, country, year, unit,
-                    None, None, None, "absent", None,
-                    manifest_file.path, manifest_file.sha256, None,
+                    dataset,
+                    commit,
+                    source_id,
+                    indicator,
+                    name,
+                    country,
+                    year,
+                    unit,
+                    None,
+                    None,
+                    None,
+                    "absent",
+                    None,
+                    manifest_file.path,
+                    manifest_file.sha256,
+                    None,
                 ),
             )
 
@@ -246,12 +307,22 @@ def eurostat_rows(dataset: str, commit: str, table: str, file: RawFile) -> Itera
         if flag is not None:
             flag = _text(flag, "status", blank=True)
         presence = (
-            "observed" if value is not None
-            else "explicit_null" if position in values
-            else "absent"
+            "observed" if value is not None else "explicit_null" if position in values else "absent"
         )
         yield (
-            dataset, commit, table, coordinate["freq"], coordinate["unit"],
-            coordinate["na_item"], coordinate["nace_r2"], coordinate["geo"], year,
-            presence, value, flag, file.path, file.sha256, position,
+            dataset,
+            commit,
+            table,
+            coordinate["freq"],
+            coordinate["unit"],
+            coordinate["na_item"],
+            coordinate["nace_r2"],
+            coordinate["geo"],
+            year,
+            presence,
+            value,
+            flag,
+            file.path,
+            file.sha256,
+            position,
         )
