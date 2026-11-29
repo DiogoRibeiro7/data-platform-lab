@@ -314,12 +314,14 @@ def curate_silver(
             for source, files in inputs:
                 plan = source.plan
                 dataset, commit = plan.dataset_id, plan.commit
+                tables: tuple[str, ...]
                 if dataset in (WDI, CWON):
                     tables = ("wdi_observations" if dataset == WDI else "cwon_observations",)
                 else:
                     tables = EUROSTAT[dataset]
                 for table in tables:
                     path = Path(directory) / f"{table}.parquet"
+                    columns: tuple[tuple[str, str], ...]
                     if dataset in (WDI, CWON):
                         rows = world_bank_rows(dataset, commit, files)
                         columns, grain = WORLD_BANK_COLUMNS, WORLD_BANK_KEY
