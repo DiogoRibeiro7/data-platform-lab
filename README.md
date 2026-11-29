@@ -194,6 +194,11 @@ The [OECD health systems panel proposal](docs/oecd-health-systems-panel-proposal
 intended contract for a country-year panel of mortality, health expenditure and covariates;
 it is blocked on resolving redistribution rights, a stored canonical snapshot and a trusted handoff.
 
+The [postwar settlement panel proposal](docs/postwar-settlement-panel-proposal.md) defines the
+intended contract for a 1960-onwards country-year panel of top incomes, wage share, unemployment,
+union density and life expectancy for the United States, the United Kingdom and eleven European
+countries, with American survey shares; it is blocked on the same three conditions.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
