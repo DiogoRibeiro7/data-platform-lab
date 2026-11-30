@@ -206,7 +206,9 @@ The [GDP resilience Silver model](docs/gdp-resilience-silver.md) produces six
 receipt-bound Parquet observation tables with original units, classifications
 and missingness. The [Gold analytical model](docs/gdp-resilience-gold.md)
 produces four immutable country and industry panels with growth, wealth,
-productivity and concentration metrics. Database publication remains separate.
+productivity and concentration metrics. The [GDP PostgreSQL publisher](docs/gdp-resilience-postgres.md)
+provides explicit atomic four-table publication and exact read-back on a
+selected local or Neon development target.
 
 ## DuckDB/Parquet analytical layer
 
