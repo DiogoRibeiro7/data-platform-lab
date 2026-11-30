@@ -13,6 +13,9 @@ on:
       - "python/tests/test_gdp_resilience_batch.py"
       - "python/tests/test_gdp_silver.py"
       - "python/tests/test_gdp_gold.py"
+      - "python/src/data_platform_lab/serving/gdp_postgres*.py"
+      - "python/src/data_platform_lab/serving/postgres_service.py"
+      - "python/tests/test_gdp_postgres*.py"
       - "python/pyproject.toml"
       - "python/poetry.lock"
       - ".github/workflows/gdp-resilience-ingestion.yml"
@@ -29,6 +32,9 @@ on:
       - "python/tests/test_gdp_resilience_batch.py"
       - "python/tests/test_gdp_silver.py"
       - "python/tests/test_gdp_gold.py"
+      - "python/src/data_platform_lab/serving/gdp_postgres*.py"
+      - "python/src/data_platform_lab/serving/postgres_service.py"
+      - "python/tests/test_gdp_postgres*.py"
       - "python/pyproject.toml"
       - "python/poetry.lock"
       - ".github/workflows/gdp-resilience-ingestion.yml"
@@ -41,6 +47,17 @@ jobs:
   ingest:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_DB: dpl_gdp_ci
+          POSTGRES_USER: gdp_ci_admin
+          POSTGRES_PASSWORD: gdp_ci_only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gdp_ci_admin -d dpl_gdp_ci"
+          --health-interval 5s --health-timeout 3s --health-retries 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -371,6 +388,31 @@ jobs:
           )
           print("Four immutable Gold tables; source anchors and replay validated.")
           PY
+
+      - name: Prove atomic PostgreSQL publication and exact read-back
+        working-directory: python
+        shell: bash
+        env:
+          DPL_GDP_POSTGRES_LIVE: "1"
+          DPL_GDP_TEST_ADMIN_DSN: postgresql://gdp_ci_admin:gdp_ci_only@127.0.0.1:5432/dpl_gdp_ci
+          DPL_GDP_TEST_WRITER_DSN: postgresql://gdp_ci_writer:gdp_ci_only@127.0.0.1:5432/dpl_gdp_ci
+          DPL_GDP_TEST_READER_DSN: postgresql://gdp_ci_reader:gdp_ci_only@127.0.0.1:5432/dpl_gdp_ci
+          DPL_GDP_TEST_EVIDENCE: ${{ runner.temp }}/gdp-resilience-evidence
+          DPL_GDP_TEST_SILVER_ROOT: ${{ runner.temp }}/gdp-resilience-curated/silver
+          DPL_GDP_TEST_GOLD_ROOT: ${{ runner.temp }}/gdp-resilience-gold/gold
+        run: |
+          set -euo pipefail
+          # Fixed, disposable service-container logins only; no hosted credentials.
+          poetry run python - <<'PY'
+          import os
+          import psycopg
+          with psycopg.connect(os.environ["DPL_GDP_TEST_ADMIN_DSN"]) as conn:
+              conn.execute("CREATE ROLE dpl_curated_writer NOLOGIN")
+              conn.execute("CREATE ROLE dpl_curated_reader NOLOGIN")
+              conn.execute("CREATE ROLE gdp_ci_writer LOGIN PASSWORD 'gdp_ci_only' IN ROLE dpl_curated_writer")
+              conn.execute("CREATE ROLE gdp_ci_reader LOGIN PASSWORD 'gdp_ci_only' IN ROLE dpl_curated_reader")
+          PY
+          poetry run pytest -q tests/test_gdp_postgres.py tests/test_gdp_postgres_live.py
 
       - name: Upload Gold Parquet tables
         uses: actions/upload-artifact@v4
