@@ -204,7 +204,9 @@ uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
 The [GDP resilience Silver model](docs/gdp-resilience-silver.md) produces six
 receipt-bound Parquet observation tables with original units, classifications
-and missingness. Gold views and database publication remain separate steps.
+and missingness. The [Gold analytical model](docs/gdp-resilience-gold.md)
+produces four immutable country and industry panels with growth, wealth,
+productivity and concentration metrics. Database publication remains separate.
 
 ## DuckDB/Parquet analytical layer
 
