@@ -114,11 +114,24 @@ def test_four_table_publication_is_atomic_and_refuses_drift() -> None:
             (original[0], plan.vintage),
         )
         admin.commit()
-        assert publish(reader, plan, tables, target_id=target, verify_only=True)["status"] == "verified"
+        assert (
+            publish(reader, plan, tables, target_id=target, verify_only=True)["status"]
+            == "verified"
+        )
     output = evidence / "postgres-validation.json"
-    output.write_text(json.dumps({
-        "vintage_sha256": plan.vintage, "target_id": target,
-        "rollback_proven": True, "read_only_verified": True,
-        "immutable_replay": True, "altered_row_rejected": True,
-        "tables": first["tables"],
-    }, indent=2) + "\n", encoding="utf-8")
+    output.write_text(
+        json.dumps(
+            {
+                "vintage_sha256": plan.vintage,
+                "target_id": target,
+                "rollback_proven": True,
+                "read_only_verified": True,
+                "immutable_replay": True,
+                "altered_row_rejected": True,
+                "tables": first["tables"],
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )

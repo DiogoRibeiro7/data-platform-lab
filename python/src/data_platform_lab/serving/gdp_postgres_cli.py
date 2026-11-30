@@ -11,8 +11,8 @@ from pathlib import Path
 
 from data_platform_lab.serving.gdp_postgres import (
     TABLES,
-    load_gold,
     initialize_schema,
+    load_gold,
     prepare_publication,
     publish,
     schema_sha256,
@@ -37,26 +37,44 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
 
     plan = None
     if args.operation != "init-schema":
-        if any(value is None for value in (
-            args.sources, args.handoff_dir, args.silver_receipt,
-            args.gold_receipt, args.vintage_sha256,
-        )):
+        if any(
+            value is None
+            for value in (
+                args.sources,
+                args.handoff_dir,
+                args.silver_receipt,
+                args.gold_receipt,
+                args.vintage_sha256,
+            )
+        ):
             parser.error("Select all source inventories, receipts and the full vintage SHA-256.")
         try:
             plan = prepare_publication(
-                args.sources, args.handoff_dir, args.silver_receipt, args.silver_root,
-                args.gold_receipt, args.gold_root, args.vintage_sha256,
+                args.sources,
+                args.handoff_dir,
+                args.silver_receipt,
+                args.silver_root,
+                args.gold_receipt,
+                args.gold_root,
+                args.vintage_sha256,
             )
         except (OSError, ValueError, TypeError, KeyError) as exc:
             parser.exit(2, f"Invalid Gold selection: {exc}\n")
         if args.operation == "preview":
-            print(json.dumps({
-                "operation": "preview", "target_id": args.target_id,
-                "vintage_sha256": plan.vintage, "schema_sha256": schema_sha256(),
-                "tables": {name: spec.count for name, spec in TABLES.items()},
-                "gold_receipt_sha256": plan.receipt_sha256,
-                "database_connected": False,
-            }, indent=2))
+            print(
+                json.dumps(
+                    {
+                        "operation": "preview",
+                        "target_id": args.target_id,
+                        "vintage_sha256": plan.vintage,
+                        "schema_sha256": schema_sha256(),
+                        "tables": {name: spec.count for name, spec in TABLES.items()},
+                        "gold_receipt_sha256": plan.receipt_sha256,
+                        "database_connected": False,
+                    },
+                    indent=2,
+                )
+            )
             return
 
     settings = os.environ if environ is None else environ
@@ -79,12 +97,17 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
             else:
                 assert plan is not None
                 report = publish(
-                    connection, plan, tables, target_id=args.target_id,
+                    connection,
+                    plan,
+                    tables,
+                    target_id=args.target_id,
                     verify_only=args.operation == "verify",
                 )
     except Exception:
         # A driver exception can include a connection string or database values.
-        parser.exit(1, "GDP PostgreSQL operation failed; inspect schema and trusted local evidence.\n")
+        parser.exit(
+            1, "GDP PostgreSQL operation failed; inspect schema and trusted local evidence.\n"
+        )
     print(json.dumps(report, indent=2))
 
 

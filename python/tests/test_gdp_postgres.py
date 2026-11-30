@@ -18,8 +18,10 @@ from data_platform_lab.serving.gdp_postgres import (
 
 VINTAGE = "a" * 64
 SMALL = TableSpec(
-    "fixture", (("code", "VARCHAR"), ("year", "INTEGER"), ("value", "DOUBLE"),
-                ("vintage_sha256", "VARCHAR")), ("code", "year"), 2,
+    "fixture",
+    (("code", "VARCHAR"), ("year", "INTEGER"), ("value", "DOUBLE"), ("vintage_sha256", "VARCHAR")),
+    ("code", "year"),
+    2,
 )
 
 

@@ -68,7 +68,8 @@ def _spec(name: str, keys: tuple[str, ...], fields: str) -> TableSpec:
 
 TABLES = {
     "country_economy_year": _spec(
-        "country_economy_year", ("country_iso3", "year"),
+        "country_economy_year",
+        ("country_iso3", "year"),
         """country_iso3:VARCHAR year:INTEGER nominal_gdp_usd:DOUBLE
         gdp_ppp_intl_dollars:DOUBLE real_gdp_2015_usd:DOUBLE population:DOUBLE
         agriculture_pct_gdp:DOUBLE industry_pct_gdp:DOUBLE manufacturing_pct_gdp:DOUBLE
@@ -81,7 +82,8 @@ TABLES = {
         real_gdp_yoy_pct:DOUBLE real_gdp_per_capita_yoy_pct:DOUBLE""",
     ),
     "country_wealth_year": _spec(
-        "country_wealth_year", ("country_iso3", "year"),
+        "country_wealth_year",
+        ("country_iso3", "year"),
         """country_iso3:VARCHAR year:INTEGER real_wealth_pc_chained_2019_usd:DOUBLE
         produced_capital_pc:DOUBLE human_capital_pc:DOUBLE renewable_natural_capital_pc:DOUBLE
         nonrenewable_natural_capital_pc:DOUBLE foreign_assets_pc:DOUBLE
@@ -92,7 +94,8 @@ TABLES = {
         bulgaria_1996_baseline_flag:BOOLEAN""",
     ),
     "eurostat_sector_year": _spec(
-        "eurostat_sector_year", ("level", "geo", "sector", "year"),
+        "eurostat_sector_year",
+        ("level", "geo", "sector", "year"),
         """level:VARCHAR geo:VARCHAR year:INTEGER sector:VARCHAR nominal_gva_million_eur:DOUBLE
         real_gva_clv2020_million_eur:DOUBLE nominal_presence:VARCHAR real_presence:VARCHAR
         nominal_flag:VARCHAR real_flag:VARCHAR total_nominal_gva_million_eur:DOUBLE
@@ -101,7 +104,8 @@ TABLES = {
         productivity_yoy_pct:DOUBLE""",
     ),
     "eurostat_concentration_year": _spec(
-        "eurostat_concentration_year", ("level", "geo", "year"),
+        "eurostat_concentration_year",
+        ("level", "geo", "year"),
         """level:VARCHAR geo:VARCHAR year:INTEGER expected_sectors:INTEGER partition_rows:BIGINT
         observed_sectors:BIGINT reported_total_gva:DOUBLE observed_sector_sum:DOUBLE
         residual_pct_total:DOUBLE complete_partition:BOOLEAN hhi:DOUBLE effective_sectors:DOUBLE""",
@@ -202,8 +206,17 @@ def prepare_publication(
         artifacts.append(Artifact(spec, path, _hash(item.get("sha256"))))
     # Execution timestamps and Bronze run IDs must not change a publication vintage.
     attribution = tuple(
-        {key: item[key] for key in ("dataset_id", "registry_commit", "source",
-                                   "citation", "license_name", "license_url")}
+        {
+            key: item[key]
+            for key in (
+                "dataset_id",
+                "registry_commit",
+                "source",
+                "citation",
+                "license_name",
+                "license_url",
+            )
+        }
         for item in plan.attribution
     )
     return PublicationPlan(vintage, _digest(raw), inputs, sql, attribution, tuple(artifacts))
@@ -304,14 +317,16 @@ def schema_statements() -> tuple[str, ...]:
             f"PRIMARY KEY ({', '.join(spec.primary_key)}), "
             f"FOREIGN KEY (vintage_sha256) REFERENCES {SCHEMA}.vintages(vintage_sha256))"
         )
-    statements.extend((
-        f"REVOKE ALL ON SCHEMA {SCHEMA} FROM PUBLIC",
-        f"GRANT USAGE ON SCHEMA {SCHEMA} TO {READER}, {WRITER}",
-        f"GRANT SELECT ON ALL TABLES IN SCHEMA {SCHEMA} TO {READER}, {WRITER}",
-        f"GRANT INSERT ON {SCHEMA}.vintages, "
-        + ", ".join(f"{SCHEMA}.{name}" for name in TABLES)
-        + f" TO {WRITER}",
-    ))
+    statements.extend(
+        (
+            f"REVOKE ALL ON SCHEMA {SCHEMA} FROM PUBLIC",
+            f"GRANT USAGE ON SCHEMA {SCHEMA} TO {READER}, {WRITER}",
+            f"GRANT SELECT ON ALL TABLES IN SCHEMA {SCHEMA} TO {READER}, {WRITER}",
+            f"GRANT INSERT ON {SCHEMA}.vintages, "
+            + ", ".join(f"{SCHEMA}.{name}" for name in TABLES)
+            + f" TO {WRITER}",
+        )
+    )
     return tuple(statements)
 
 
@@ -324,7 +339,8 @@ def _begin(connection: Connection[Any], *, readonly: bool) -> None:
     _require_idle(connection)
     connection.execute(
         "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
-        if readonly else "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE READ WRITE"
+        if readonly
+        else "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE READ WRITE"
     )
     connection.execute("SET LOCAL search_path = pg_catalog, public")
     connection.execute("SET LOCAL statement_timeout = '60000ms'")
@@ -355,10 +371,15 @@ def verify_schema(connection: Connection[Any]) -> None:
         raise PublicationError("Unknown or edited GDP schema contract.")
     definitions = {
         "schema_contract": ([("version", "integer", True), ("sha256", "text", True)], ("version",)),
-        "vintages": ([
-            ("vintage_sha256", "text", True), ("identity", "jsonb", True),
-            ("gold_receipt_sha256", "text", True), ("accepted_at", "timestamp with time zone", True),
-        ], ("vintage_sha256",)),
+        "vintages": (
+            [
+                ("vintage_sha256", "text", True),
+                ("identity", "jsonb", True),
+                ("gold_receipt_sha256", "text", True),
+                ("accepted_at", "timestamp with time zone", True),
+            ],
+            ("vintage_sha256",),
+        ),
         **{
             spec.name: (
                 [(name, PG_TYPES[kind], name in spec.primary_key) for name, kind in spec.columns],
@@ -382,8 +403,18 @@ def verify_schema(connection: Connection[Any]) -> None:
             "has_table_privilege(%s,%s,'INSERT,UPDATE,DELETE,TRUNCATE'), "
             "has_table_privilege(%s,%s,'SELECT'), has_table_privilege(%s,%s,'INSERT'), "
             "has_table_privilege(%s,%s,'UPDATE,DELETE,TRUNCATE')",
-            (READER, relation, READER, relation, WRITER, relation, WRITER, relation,
-             WRITER, relation),
+            (
+                READER,
+                relation,
+                READER,
+                relation,
+                WRITER,
+                relation,
+                WRITER,
+                relation,
+                WRITER,
+                relation,
+            ),
         ).fetchone()
         if privileges != (True, False, True, table != "schema_contract", False):
             raise PublicationError("GDP reader/writer privilege contract differs.")
@@ -424,12 +455,17 @@ def _identity(
     plan: PublicationPlan, tables: tuple[VerifiedTable, ...], target_id: str
 ) -> dict[str, object]:
     return {
-        "model_version": 1, "vintage_sha256": plan.vintage, "target_id": target_id,
-        "schema_sha256": schema_sha256(), "inputs": list(plan.inputs),
-        "sql_sha256": plan.sql_sha256, "source_attribution": list(plan.attribution),
+        "model_version": 1,
+        "vintage_sha256": plan.vintage,
+        "target_id": target_id,
+        "schema_sha256": schema_sha256(),
+        "inputs": list(plan.inputs),
+        "sql_sha256": plan.sql_sha256,
+        "source_attribution": list(plan.attribution),
         "tables": {
             item.artifact.spec.name: {
-                "rows": len(item.rows), "parquet_sha256": item.artifact.sha256,
+                "rows": len(item.rows),
+                "parquet_sha256": item.artifact.sha256,
                 "content_sha256": item.content_sha256,
             }
             for item in tables
@@ -473,13 +509,17 @@ def publish(
         if created:
             connection.execute(
                 f"INSERT INTO {SCHEMA}.vintages(vintage_sha256, identity, gold_receipt_sha256) "
-                "VALUES (%s,%s,%s)", (plan.vintage, Jsonb(expected), plan.receipt_sha256),
+                "VALUES (%s,%s,%s)",
+                (plan.vintage, Jsonb(expected), plan.receipt_sha256),
             )
             for item in tables:
                 spec = item.artifact.spec
-                with connection.cursor() as cursor, cursor.copy(
-                    f"COPY {SCHEMA}.{spec.name} ({', '.join(spec.column_names)}) FROM STDIN"
-                ) as copy:
+                with (
+                    connection.cursor() as cursor,
+                    cursor.copy(
+                        f"COPY {SCHEMA}.{spec.name} ({', '.join(spec.column_names)}) FROM STDIN"
+                    ) as copy,
+                ):
                     for row in item.rows:
                         copy.write_row(row)
 
@@ -501,8 +541,10 @@ def publish(
         return {
             "operation": "verify" if verify_only else "publish",
             "status": "verified" if verify_only else "accepted",
-            "target_id": target_id, "vintage_sha256": plan.vintage,
-            "created": created, "tables": expected["tables"],
+            "target_id": target_id,
+            "vintage_sha256": plan.vintage,
+            "created": created,
+            "tables": expected["tables"],
         }
     except BaseException:
         connection.rollback()
