@@ -84,7 +84,8 @@ TABLES = {
         "country_wealth_year", ("country_iso3", "year"),
         """country_iso3:VARCHAR year:INTEGER real_wealth_pc_chained_2019_usd:DOUBLE
         produced_capital_pc:DOUBLE human_capital_pc:DOUBLE renewable_natural_capital_pc:DOUBLE
-        nonrenewable_natural_capital_pc:DOUBLE foreign_assets_pc:DOUBLE foreign_liabilities_pc:DOUBLE
+        nonrenewable_natural_capital_pc:DOUBLE foreign_assets_pc:DOUBLE
+        foreign_liabilities_pc:DOUBLE
         wealth_presence:VARCHAR indicators_observed:BIGINT indicators_explicit_null:BIGINT
         indicators_absent:BIGINT wealth_unit:VARCHAR real_gdp_per_capita_2015_usd:DOUBLE
         real_gdp_per_capita_yoy_pct:DOUBLE real_wealth_per_capita_yoy_pct:DOUBLE
@@ -287,7 +288,8 @@ def schema_statements() -> tuple[str, ...]:
     """The standalone v1 schema contract never edits the existing ONS migration."""
     statements = [
         f"CREATE SCHEMA {SCHEMA}",
-        f"CREATE TABLE {SCHEMA}.schema_contract (version integer PRIMARY KEY, sha256 text NOT NULL)",
+        f"CREATE TABLE {SCHEMA}.schema_contract "
+        "(version integer PRIMARY KEY, sha256 text NOT NULL)",
         f"CREATE TABLE {SCHEMA}.vintages (vintage_sha256 text PRIMARY KEY, "
         "identity jsonb NOT NULL, gold_receipt_sha256 text NOT NULL, "
         "accepted_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP)",
