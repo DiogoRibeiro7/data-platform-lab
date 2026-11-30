@@ -16,8 +16,8 @@ from data_platform_lab.curation.gdp_gold import (
     _models,
     prepare_gold,
 )
-from data_platform_lab.curation.gdp_silver import prepare_silver
 from data_platform_lab.curation.gdp_gold_cli import main
+from data_platform_lab.curation.gdp_silver import prepare_silver
 
 
 def test_gold_preview_binds_complete_silver_vintage(tmp_path: Path) -> None:
@@ -66,11 +66,20 @@ def test_gold_preview_binds_complete_silver_vintage(tmp_path: Path) -> None:
         "data_platform_lab.curation.gdp_gold_cli.materialize_gold",
         side_effect=AssertionError("Preview attempted materialization"),
     ):
-        main([
-            "--sources", str(config), "--handoff-dir", str(handoffs),
-            "--silver-receipt", str(receipt_path), "--silver-root", str(root),
-            "--output-root", str(tmp_path / "output"),
-        ])
+        main(
+            [
+                "--sources",
+                str(config),
+                "--handoff-dir",
+                str(handoffs),
+                "--silver-receipt",
+                str(receipt_path),
+                "--silver-root",
+                str(root),
+                "--output-root",
+                str(tmp_path / "output"),
+            ]
+        )
     assert not (tmp_path / "output").exists()
     receipt["outputs"].pop()
     receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
@@ -87,9 +96,12 @@ def test_country_growth_uses_consecutive_years_and_positive_denominator() -> Non
         )
         for year, gdp, population in ((2000, 100, 10), (2001, 120, 10), (2003, 150, 0)):
             for code, value in (
-                ("NY.GDP.MKTP.KD", gdp), ("SP.POP.TOTL", population),
-                ("NV.AGR.TOTL.ZS", 10), ("NV.IND.TOTL.ZS", 30),
-                ("NV.IND.MANF.ZS", 20), ("NV.SRV.TOTL.ZS", 50),
+                ("NY.GDP.MKTP.KD", gdp),
+                ("SP.POP.TOTL", population),
+                ("NV.AGR.TOTL.ZS", 10),
+                ("NV.IND.TOTL.ZS", 30),
+                ("NV.IND.MANF.ZS", 20),
+                ("NV.SRV.TOTL.ZS", 50),
             ):
                 con.execute(
                     "INSERT INTO wdi_observations VALUES ('PRT', ?, ?, ?, 'observed')",

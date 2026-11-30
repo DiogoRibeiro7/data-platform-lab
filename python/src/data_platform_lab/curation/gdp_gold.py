@@ -18,8 +18,8 @@ from data_platform_lab.curation.gdp_silver import (
     EUROSTAT_KEY,
     WORLD_BANK_COLUMNS,
     WORLD_BANK_KEY,
-    _Connection,
     _connect,
+    _Connection,
     _count,
     _read_document,
 )
@@ -42,13 +42,18 @@ MODELS = {
     "country_wealth_year": ("gdp_gold_country_wealth.sql", "country_iso3, year", 858),
     "eurostat_sector_year": ("gdp_gold_eurostat_sector.sql", "level, geo, sector, year", 31248),
     "eurostat_concentration_year": (
-        "gdp_gold_eurostat_concentration.sql", "level, geo, year", 1736
+        "gdp_gold_eurostat_concentration.sql",
+        "level, geo, year",
+        1736,
     ),
 }
 SILVER_COUNTS = {
-    "wdi_observations": 8184, "cwon_observations": 6006,
-    "nama_10_a10": 34224, "nama_10_a10_e": 32736,
-    "nama_10_a64": 208320, "nama_10_a64_e": 41664,
+    "wdi_observations": 8184,
+    "cwon_observations": 6006,
+    "nama_10_a10": 34224,
+    "nama_10_a10_e": 32736,
+    "nama_10_a64": 208320,
+    "nama_10_a64_e": 41664,
 }
 
 
@@ -159,20 +164,38 @@ def prepare_gold(
         ):
             raise GoldError("Invalid Silver table identity or coverage.")
         path = (
-            root / "gdp-resilience" / f"v{SILVER_VERSION}" / dataset
-            / pin.pin.commit / pin.manifest_sha256 / f"{table}.parquet"
+            root
+            / "gdp-resilience"
+            / f"v{SILVER_VERSION}"
+            / dataset
+            / pin.pin.commit
+            / pin.manifest_sha256
+            / f"{table}.parquet"
         )
         if not path.resolve().is_relative_to(root):
             raise GoldError("Silver artifact escapes the selected root.")
         raw_pins = tuple((obj.source_path, obj.sha256) for obj in pin.pin.objects)
-        result.append(GoldInput(
-            table, dataset, pin.pin.commit, pin.manifest_sha256, sha,
-            output["rows"], path, raw_pins,
-        ))
-        identities.append({
-            "table": table, "dataset_id": dataset, "registry_commit": pin.pin.commit,
-            "manifest_sha256": pin.manifest_sha256, "sha256": sha,
-        })
+        result.append(
+            GoldInput(
+                table,
+                dataset,
+                pin.pin.commit,
+                pin.manifest_sha256,
+                sha,
+                output["rows"],
+                path,
+                raw_pins,
+            )
+        )
+        identities.append(
+            {
+                "table": table,
+                "dataset_id": dataset,
+                "registry_commit": pin.pin.commit,
+                "manifest_sha256": pin.manifest_sha256,
+                "sha256": sha,
+            }
+        )
     identity = {"silver_version": SILVER_VERSION, "inputs": identities}
     return GoldPlan(
         tuple(result),
@@ -206,8 +229,11 @@ def load_silver(connection: _Connection, item: GoldInput) -> None:
     actual = connection.execute(f"SELECT {types} FROM {item.table} LIMIT 1").fetchone()
     if actual != tuple(kind for _, kind in columns):
         raise GoldError("Unexpected Silver column types.")
-    if _count(connection, f"SELECT count(*) FROM (SELECT {grain} FROM {item.table} "
-              f"GROUP BY {grain} HAVING count(*) > 1)"):
+    if _count(
+        connection,
+        f"SELECT count(*) FROM (SELECT {grain} FROM {item.table} "
+        f"GROUP BY {grain} HAVING count(*) > 1)",
+    ):
         raise GoldError("Duplicate Silver observation grain.")
     if _count(
         connection,
@@ -232,7 +258,8 @@ def load_silver(connection: _Connection, item: GoldInput) -> None:
 
 def _models() -> dict[str, str]:
     return {
-        table: resources.files("data_platform_lab.curation").joinpath("sql", spec[0])
+        table: resources.files("data_platform_lab.curation")
+        .joinpath("sql", spec[0])
         .read_text(encoding="utf-8")
         for table, spec in MODELS.items()
     }
@@ -253,8 +280,11 @@ def materialize_gold(plan: GoldPlan, output_root: Path) -> dict[str, Any]:
             _, grain, expected_rows = MODELS[table]
             if _count(connection, f"SELECT count(*) FROM {table}") != expected_rows:
                 raise GoldError(f"Unexpected Gold coverage: {table}")
-            if _count(connection, f"SELECT count(*) FROM (SELECT {grain} FROM {table} "
-                      f"GROUP BY {grain} HAVING count(*) > 1)"):
+            if _count(
+                connection,
+                f"SELECT count(*) FROM (SELECT {grain} FROM {table} "
+                f"GROUP BY {grain} HAVING count(*) > 1)",
+            ):
                 raise GoldError(f"Duplicate Gold grain: {table}")
         staging = root / "staging"
         staging.mkdir(parents=True, exist_ok=True)
@@ -268,7 +298,10 @@ def materialize_gold(plan: GoldPlan, output_root: Path) -> dict[str, Any]:
                     f"FROM {table} ORDER BY {grain}) TO ? (FORMAT PARQUET, COMPRESSION zstd)",
                     [plan.vintage_sha256, str(scratch)],
                 )
-                if _count(connection, "SELECT count(*) FROM read_parquet(?)", [str(scratch)]) != rows:
+                if (
+                    _count(connection, "SELECT count(*) FROM read_parquet(?)", [str(scratch)])
+                    != rows
+                ):
                     raise GoldError("Gold Parquet row count differs.")
                 # Round-trip equality, not just row totals.
                 for difference in (
@@ -280,8 +313,12 @@ def materialize_gold(plan: GoldPlan, output_root: Path) -> dict[str, Any]:
                     if _count(connection, f"SELECT count(*) FROM ({difference})", [str(scratch)]):
                         raise GoldError("Gold Parquet round-trip failed.")
                 destination = (
-                    root / "gold" / "gdp-resilience" / f"v{MODEL_VERSION}"
-                    / plan.vintage_sha256 / f"{table}.parquet"
+                    root
+                    / "gold"
+                    / "gdp-resilience"
+                    / f"v{MODEL_VERSION}"
+                    / plan.vintage_sha256
+                    / f"{table}.parquet"
                 )
                 if not destination.resolve().is_relative_to(root):
                     raise GoldError("Gold destination escapes output root.")
@@ -297,27 +334,39 @@ def materialize_gold(plan: GoldPlan, output_root: Path) -> dict[str, Any]:
                     scratch.replace(path)
                 if fingerprint(path) != sha:
                     raise GoldError("Published Gold checksum mismatch.")
-                outputs.append({
-                    "table": table, "rows": rows, "path": str(path), "sha256": sha,
-                    "status": "reused" if reused else "published",
-                })
+                outputs.append(
+                    {
+                        "table": table,
+                        "rows": rows,
+                        "path": str(path),
+                        "sha256": sha,
+                        "status": "reused" if reused else "published",
+                    }
+                )
     finally:
         connection.close()
     run = uuid4().hex
     receipt = {
-        "schema_version": 1, "pipeline_name": "gdp_resilience_gold",
-        "status": "success", "model_version": MODEL_VERSION, "run_id": run,
+        "schema_version": 1,
+        "pipeline_name": "gdp_resilience_gold",
+        "status": "success",
+        "model_version": MODEL_VERSION,
+        "run_id": run,
         "created_at": datetime.now(UTC).isoformat(),
-        "vintage_sha256": plan.vintage_sha256, "silver_model_version": SILVER_VERSION,
-        "silver_receipt_sha256": plan.receipt_sha256, "silver_run_id": plan.silver_run_id,
+        "vintage_sha256": plan.vintage_sha256,
+        "silver_model_version": SILVER_VERSION,
+        "silver_receipt_sha256": plan.receipt_sha256,
+        "silver_run_id": plan.silver_run_id,
         "sql_sha256": {table: digest(sql.encode()) for table, sql in models.items()},
         "source_attribution": list(plan.attribution),
         "inputs": [
             {
-                "table": item.table, "dataset_id": item.dataset_id,
+                "table": item.table,
+                "dataset_id": item.dataset_id,
                 "registry_commit": item.registry_commit,
                 "manifest_sha256": item.manifest_sha256,
-                "sha256": item.sha256, "rows": item.rows,
+                "sha256": item.sha256,
+                "rows": item.rows,
             }
             for item in plan.inputs
         ],
@@ -333,6 +382,8 @@ def materialize_gold(plan: GoldPlan, output_root: Path) -> dict[str, Any]:
     finally:
         temporary.unlink(missing_ok=True)
     return {
-        "operation": "gdp_resilience_gold", "vintage_sha256": plan.vintage_sha256,
-        "outputs": outputs, "receipt_path": str(receipt_path),
+        "operation": "gdp_resilience_gold",
+        "vintage_sha256": plan.vintage_sha256,
+        "outputs": outputs,
+        "receipt_path": str(receipt_path),
     }
