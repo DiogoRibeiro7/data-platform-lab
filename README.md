@@ -202,7 +202,9 @@ countries, with American survey shares; it is blocked on the same three conditio
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
-Curated outputs and database publication remain separate implementation steps.
+The [GDP resilience Silver model](docs/gdp-resilience-silver.md) produces six
+receipt-bound Parquet observation tables with original units, classifications
+and missingness. Gold views and database publication remain separate steps.
 
 ## DuckDB/Parquet analytical layer
 

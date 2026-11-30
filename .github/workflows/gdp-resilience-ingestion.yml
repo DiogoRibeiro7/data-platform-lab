@@ -5,9 +5,11 @@ on:
     paths:
       - "configs/gdp-resilience-sources.json"
       - "python/src/data_platform_lab/ingestion/**"
+      - "python/src/data_platform_lab/curation/gdp_silver*.py"
       - "python/src/data_platform_lab/cli/main.py"
       - "python/src/data_platform_lab/storage/**"
       - "python/tests/test_gdp_resilience_batch.py"
+      - "python/tests/test_gdp_silver.py"
       - "python/pyproject.toml"
       - "python/poetry.lock"
       - ".github/workflows/gdp-resilience-ingestion.yml"
@@ -16,9 +18,11 @@ on:
     paths:
       - "configs/gdp-resilience-sources.json"
       - "python/src/data_platform_lab/ingestion/**"
+      - "python/src/data_platform_lab/curation/gdp_silver*.py"
       - "python/src/data_platform_lab/cli/main.py"
       - "python/src/data_platform_lab/storage/**"
       - "python/tests/test_gdp_resilience_batch.py"
+      - "python/tests/test_gdp_silver.py"
       - "python/pyproject.toml"
       - "python/poetry.lock"
       - ".github/workflows/gdp-resilience-ingestion.yml"
@@ -69,7 +73,7 @@ jobs:
           pipx install poetry==2.5.1
           cd python
           poetry check --lock
-          poetry sync --no-interaction
+          poetry sync --no-interaction --extras analytics
           git diff --exit-code -- poetry.lock
       - name: Generate the four trusted handoffs
         shell: bash
@@ -147,6 +151,121 @@ jobs:
           verify _registry_world_bank world-bank-cwon-2024-gdp-resilience-2026-11-26 ce3cc0995411c124534408e2086772275ee2c7c8
           verify _registry_a10 eurostat-services-energy-time 6911646f783bad0475e5942b1e043169e4e5cb02
           verify _registry_a64 eurostat-services-relative-prices 61f630990532bd6bcf6793621d6646d50be23d5c
+      - name: Materialize Silver from verified Bronze, then replay
+        working-directory: python
+        shell: bash
+        run: |
+          set -euo pipefail
+          poetry run pytest -q tests/test_gdp_silver.py
+          evidence="$RUNNER_TEMP/gdp-resilience-evidence"
+          output="$RUNNER_TEMP/gdp-resilience-curated"
+          silver=(
+            gdp-resilience-silver
+            --sources ../configs/gdp-resilience-sources.json
+            --handoff-dir "$evidence/handoffs"
+            --bronze-summary "$evidence/replay.json"
+            --receipt-dir "$evidence/receipts"
+            --root "$RUNNER_TEMP/gdp-resilience-store"
+            --output-root "$output"
+          )
+          poetry run data-platform-lab "${silver[@]}" > "$evidence/silver-preview.json"
+          test ! -e "$output"
+          poetry run data-platform-lab "${silver[@]}" --apply > "$evidence/silver-first.json"
+          poetry run data-platform-lab "${silver[@]}" --apply > "$evidence/silver-replay.json"
+          cp -r "$output/manifests" "$evidence/silver-receipts"
+
+      - name: Independently reconcile Silver with source cells and research checks
+        working-directory: python
+        shell: bash
+        run: |
+          poetry run python - "$RUNNER_TEMP/gdp-resilience-evidence" "$RUNNER_TEMP/gdp-resilience-store" <<'PY'
+          import hashlib
+          import json
+          import math
+          import sys
+          from pathlib import Path
+          import duckdb
+
+          evidence, store = map(Path, sys.argv[1:])
+          first = json.loads((evidence / "silver-first.json").read_text())["outputs"]
+          replay = json.loads((evidence / "silver-replay.json").read_text())["outputs"]
+          assert len(first) == len(replay) == 6
+          expected = {
+              "wdi_observations": (8184, 8116, 68, 0),
+              "cwon_observations": (6006, 5821, 3, 182),
+          }
+          counts = {}
+          with duckdb.connect(":memory:") as connection:
+              for before, after in zip(first, replay, strict=True):
+                  assert before["status"] == "published" and after["status"] == "reused"
+                  assert {k: v for k, v in before.items() if k != "status"} == {
+                      k: v for k, v in after.items() if k != "status"
+                  }
+                  path = Path(after["path"])
+                  assert hashlib.sha256(path.read_bytes()).hexdigest() == after["sha256"]
+                  table = after["table"]
+                  count = connection.execute(
+                      "SELECT count(*), count(*) FILTER (WHERE presence='observed'), "
+                      "count(*) FILTER (WHERE presence='explicit_null'), "
+                      "count(*) FILTER (WHERE presence='absent') FROM read_parquet(?)",
+                      [str(path)],
+                  ).fetchone()
+                  assert count[0] == after["rows"] == sum(count[1:])
+                  counts[table] = list(count)
+                  if table in expected:
+                      assert count == expected[table]
+                  else:
+                      # Compare every original cube position and value/status, not just totals.
+                      handoff = json.loads(
+                          (evidence / "handoffs" / f"{after['dataset_id']}.json").read_text()
+                      )
+                      source, = [item for item in handoff["objects"]
+                                 if item["source_path"].endswith(f"/{table}.json")]
+                      raw = json.loads((store / source["storage_key"]).read_bytes())
+                      values = raw["value"]
+                      flags = raw.get("status", {})
+                      if isinstance(values, list):
+                          values = {str(i): value for i, value in enumerate(values)}
+                      if isinstance(flags, list):
+                          flags = {str(i): flag for i, flag in enumerate(flags)}
+                      assert count[0] == math.prod(raw["size"])
+                      cells = connection.execute(
+                          "SELECT source_position, value, presence, status_flag "
+                          "FROM read_parquet(?) ORDER BY source_position", [str(path)]
+                      ).fetchall()
+                      for position, (pos, value, presence, flag) in enumerate(cells):
+                          key = str(position)
+                          original = values.get(key)
+                          assert pos == position and flag == flags.get(key)
+                          assert presence == (
+                              "observed" if original is not None else
+                              "explicit_null" if key in values else "absent"
+                          )
+                          assert (value is None and original is None) or (
+                              value is not None and original is not None and
+                              math.isclose(value, original, rel_tol=1e-14, abs_tol=0.0)
+                          )
+
+              # Verify the original manuscript's manufacturing share comparison.
+              a10 = next(row["path"] for row in first if row["table"] == "nama_10_a10")
+              for year, share in ((2000, 19.42), (2024, 16.05)):
+                  actual = connection.execute(
+                      "SELECT 100 * max(value) FILTER (WHERE nace_r2='C') / "
+                      "max(value) FILTER (WHERE nace_r2='TOTAL') FROM read_parquet(?) "
+                      "WHERE geo='EU27_2020' AND year=? AND unit_code='CP_MEUR' AND na_item='B1G'",
+                      [a10, year],
+                  ).fetchone()[0]
+                  assert round(actual, 2) == share
+          (evidence / "silver-coverage.json").write_text(json.dumps(counts, indent=2) + "\n")
+          print("Six verified Silver tables, complete source-cell reconciliation and identical replay.")
+          PY
+
+      - name: Upload typed Silver Parquet tables
+        uses: actions/upload-artifact@v4
+        with:
+          name: gdp-resilience-silver-tables
+          path: ${{ runner.temp }}/gdp-resilience-curated/silver/
+          if-no-files-found: error
       - name: Upload handoffs and operational evidence only
         if: always()
         uses: actions/upload-artifact@v4
