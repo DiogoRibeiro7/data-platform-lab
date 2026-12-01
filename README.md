@@ -213,6 +213,11 @@ defines the intended contract for a club-season panel of who controls the first-
 the big five leagues and Liga Portugal; its first snapshot (2026/27) is already a canonical
 registry dataset, so it is blocked only on a trusted handoff and a second season.
 
+The [structural-break forecasting benchmark proposal](docs/structural-break-benchmark-proposal.md)
+defines the intended contract for 1,300 simulated AR(1) series with a known break and their ground
+truth, scored against an oracle forecast; the benchmark is a canonical registry dataset on an
+unmerged branch, so it is blocked on that merge and a trusted handoff.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
