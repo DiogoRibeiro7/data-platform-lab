@@ -248,6 +248,12 @@ defines the intended contract for a contract-level table of 2.3 million Portal B
 since 2012, with suppliers as codes and the legal basis classified; the pseudonymised extract is a
 canonical registry dataset on an unmerged branch, so it is blocked on that merge and a trusted handoff.
 
+The [household wealth, saving and debt panel proposal](docs/household-wealth-debt-panel-proposal.md)
+defines the intended contract for a quarterly panel of euro area household wealth by wealth group (ECB
+Distributional Wealth Accounts) and annual panels of saving by income quintile and debt and net lending by
+sector for the euro area and the United States; the inputs are canonical registry datasets on an unmerged
+branch, so it is blocked on that merge and a trusted handoff.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
