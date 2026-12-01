@@ -261,6 +261,12 @@ duration, emigration) next to the AMECO series that describe the adjustment and 
 Eurostat input is a canonical registry dataset on an unmerged branch, so it is blocked on that merge and a
 trusted handoff.
 
+The [LLM political reference proposal](docs/llm-political-reference-proposal.md)
+defines a reusable contract for published model questionnaire summaries, European party-wave
+positions and matched cross-national opinion similarities. Ten research input file identities
+are recorded as external references. Platform ingestion remains blocked on source-specific
+rights approval, canonical promotion and a trusted handoff; no database or storage writes are enabled.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
