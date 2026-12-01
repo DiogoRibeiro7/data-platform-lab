@@ -35,8 +35,9 @@ when Eurostat revises a series.
 Source characteristics the platform must preserve rather than repair:
 
 - Missing cells are absent from JSON-stat `value`; keep them absent, never zero.
-- Iceland has no degree-day series and no 2025 well-being values; Switzerland's EU-SILC series end in
-  2024. Do not carry values forward.
+- Iceland has no degree-day series, well-being values only for 2013 and 2018 and EU-SILC income only to
+  2020; Switzerland's EU-SILC series end in 2024. Do not carry values forward.
+- `demo_gind` reaches population on 1 January 2026, one year past its net-migration rate.
 - Eurostat flags (`status`, provisional or estimated) are part of the response; keep them.
 - `prc_ppp_ind` indices are relative to EU 27 (2020) = 100 in each year; they are not a time series of
   real growth.
