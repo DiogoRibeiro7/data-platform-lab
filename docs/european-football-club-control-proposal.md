@@ -8,7 +8,7 @@ publication or serving.
 The registry holds the first snapshot as a canonical dataset,
 `european-football-club-control-2026-27`, added on branch
 `data/european-football-club-control-2026-27` of `DiogoRibeiro7/data` at commit
-`3f92131311dbcb31dfdd997acc48857e6b162af9` (record the merge commit here once it exists). Unlike
+`778a9b1c7c4c95d866df5b30641952d582011830` (record the merge commit here once it exists). Unlike
 the AMECO and OECD inputs of earlier proposals, the bytes are an author compilation under CC BY 4.0,
 so a stored snapshot already exists and redistribution is settled.
 
@@ -25,7 +25,7 @@ the time from a loss-making season to a change of control, and the spread of mul
 | Property | Selected value |
 | --- | --- |
 | Registry ID | `european-football-club-control-2026-27` (canonical, CC BY 4.0) |
-| File | `raw/clubs.csv`, 114 rows, 16 columns, SHA-256 `6e30c12a...515791` |
+| File | `raw/clubs.csv`, 114 rows, 16 columns, SHA-256 `f9142d4c...acdfa0` |
 | Coverage | Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Liga Portugal; season 2026/27; state at 1 December 2026 |
 | Keys | `league`, `club` |
 | Provenance | Source URL per row; `evidence` = `verified` (77 rows) or `record` (37 rows) |
