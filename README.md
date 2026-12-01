@@ -213,6 +213,12 @@ defines the intended contract for a club-season panel of who controls the first-
 the big five leagues and Liga Portugal; its first snapshot (2026/27) is already a canonical
 registry dataset, so it is blocked only on a trusted handoff and a second season.
 
+The [house and techno origins and earnings proposal](docs/house-techno-origins-proposal.md)
+defines the intended contract for six hand-compiled tables: Detroit and Chicago population, the Roland
+TR-808, TB-303 and TR-909, Forbes' highest-paid DJs 2012-2019, the DJ Mag Top 100 number one 1997-2026
+and a reference list of founding-generation house and techno figures; its first snapshot is already a
+canonical registry dataset, so it is blocked only on a trusted handoff and a second poll year.
+
 The [Europe quality-of-life country panel proposal](docs/europe-quality-of-life-proposal.md)
 defines the intended contract for a country-year panel of income, prices, health, safety, climate,
 air quality, well-being, migration and tourism for the EU 27, Norway, Switzerland and Iceland; its
