@@ -199,6 +199,10 @@ intended contract for a 1960-onwards country-year panel of top incomes, wage sha
 union density and life expectancy for the United States, the United Kingdom and eleven European
 countries, with American survey shares; it is blocked on the same three conditions.
 
+The [SKAB pump testbed proposal](docs/skab-pump-testbed-proposal.md) defines the intended contract
+for second-by-second sensor readings of a real pump loop with labelled anomalies and three operating
+points; it is blocked on confirming GPL-3.0 redistribution, a stored canonical snapshot and a trusted handoff.
+
 The [Europe pay and productivity panel proposal](docs/europe-pay-productivity-panel-proposal.md)
 defines the intended contract for a 1960-onwards country-year panel of real pay, productivity,
 the wage share, the price wedge, unemployment and union density for twelve EU countries; it is
