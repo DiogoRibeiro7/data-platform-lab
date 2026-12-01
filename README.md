@@ -219,6 +219,12 @@ air quality, well-being, migration and tourism for the EU 27, Norway, Switzerlan
 first vintage (thirteen Eurostat responses retrieved on 1 December 2026) is already a canonical
 registry dataset, so it is blocked only on a trusted handoff and a second vintage.
 
+The [sports franchise relocation proposal](docs/sports-franchise-relocation-proposal.md)
+defines the intended contract for a panel of top-tier franchise relocations and the structural
+guardrails against them in the North American major leagues and European football; its first
+snapshot (1950-2025) is already a canonical registry dataset, so it is blocked only on a trusted
+handoff and a second vintage.
+
 The [structural-break forecasting benchmark proposal](docs/structural-break-benchmark-proposal.md)
 defines the intended contract for 1,300 simulated AR(1) series with a known break and their ground
 truth, scored against an oracle forecast; the benchmark is a canonical registry dataset on an
