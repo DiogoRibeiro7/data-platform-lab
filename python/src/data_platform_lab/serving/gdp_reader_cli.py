@@ -35,8 +35,13 @@ def main(argv: list[str] | None = None) -> None:
         from data_platform_lab.serving.gdp_reader_api import create_app
 
         plan = prepare_publication(
-            args.sources, args.handoff_dir, args.silver_receipt, args.silver_root,
-            args.gold_receipt, args.gold_root, args.vintage_sha256,
+            args.sources,
+            args.handoff_dir,
+            args.silver_receipt,
+            args.silver_root,
+            args.gold_receipt,
+            args.gold_root,
+            args.vintage_sha256,
         )
         reader = GDPReader(plan, load_gold(plan), dsn=dsn, target_id=args.target_id)
     except ModuleNotFoundError:

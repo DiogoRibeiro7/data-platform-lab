@@ -146,11 +146,17 @@ def read_page(
     if type(offset) is not int or not 0 <= offset <= 100_000:
         raise ValueError("Invalid offset.")
     filters: dict[str, str | int | None] = {
-        "country_iso3": country_iso3, "geo": geo, "level": level, "sector": sector,
-        "start_year": start_year, "end_year": end_year,
+        "country_iso3": country_iso3,
+        "geo": geo,
+        "level": level,
+        "sector": sector,
+        "start_year": start_year,
+        "end_year": end_year,
     }
     parameters: dict[str, str | int] = {
-        "vintage_sha256": vintage.vintage_sha256, "limit": limit, "offset": offset,
+        "vintage_sha256": vintage.vintage_sha256,
+        "limit": limit,
+        "offset": offset,
     }
     parameters.update({k: v for k, v in filters.items() if v is not None})
     page = _get(base_url, "/tables/" + table, parameters)
@@ -216,15 +222,24 @@ def main() -> None:
             print(json.dumps([asdict(vintage) for vintage in vintages], indent=2))
             return
         selected = [
-            vintage for vintage in vintages
+            vintage
+            for vintage in vintages
             if (vintage.vintage_sha256, vintage.target_id) == (args.vintage_sha256, args.target_id)
         ]
         if len(selected) != 1 or args.table is None:
             raise ValueError("Select the exact target, vintage and table.")
         result = read_page(
-            args.base_url, selected[0], args.table, country_iso3=args.country_iso3,
-            geo=args.geo, level=args.level, sector=args.sector, start_year=args.start_year,
-            end_year=args.end_year, limit=args.limit, offset=args.offset,
+            args.base_url,
+            selected[0],
+            args.table,
+            country_iso3=args.country_iso3,
+            geo=args.geo,
+            level=args.level,
+            sector=args.sector,
+            start_year=args.start_year,
+            end_year=args.end_year,
+            limit=args.limit,
+            offset=args.offset,
         )
         print(json.dumps(asdict(result), indent=2, allow_nan=False))
     except (OSError, ValueError, TypeError, LookupError):

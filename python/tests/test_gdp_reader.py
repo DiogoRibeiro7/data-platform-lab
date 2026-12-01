@@ -72,7 +72,10 @@ def test_http_contract_requires_explicit_pins_and_redacts_errors() -> None:
     url = f"{prefix}/tables/country_economy_year"
     assert client.get("/health").json() == {"status": "ok"}
     assert client.get(url).status_code == 422
-    assert client.get(f"{prefix}/tables/invalid", params={"vintage_sha256": VINTAGE}).status_code == 422
+    assert (
+        client.get(f"{prefix}/tables/invalid", params={"vintage_sha256": VINTAGE}).status_code
+        == 422
+    )
     assert client.post(f"{prefix}/vintages").status_code == 405
     reader.read.side_effect = SelectionError("Invalid filter.")
     assert client.get(url, params={"vintage_sha256": VINTAGE, "geo": "PT"}).status_code == 422

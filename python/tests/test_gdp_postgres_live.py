@@ -23,7 +23,6 @@ from data_platform_lab.serving.gdp_postgres import (
     prepare_publication,
     publish,
 )
-
 from data_platform_lab.serving.gdp_reader import GDPReader
 
 pytestmark = pytest.mark.skipif(
@@ -56,11 +55,27 @@ def _independent_clients(app: Any, vintage: str, target: str) -> dict[str, bool]
             assert server.started
             result = subprocess.run(
                 [
-                    sys.executable, "-I", str(scripts / "gdp_reader.py"),
-                    "--base-url", url, "--target-id", target, "--vintage-sha256", vintage,
-                    "--table", "country_economy_year", "--limit", "2", "--offset", "1",
+                    sys.executable,
+                    "-I",
+                    str(scripts / "gdp_reader.py"),
+                    "--base-url",
+                    url,
+                    "--target-id",
+                    target,
+                    "--vintage-sha256",
+                    vintage,
+                    "--table",
+                    "country_economy_year",
+                    "--limit",
+                    "2",
+                    "--offset",
+                    "1",
                 ],
-                capture_output=True, text=True, timeout=90, env=environment, check=True,
+                capture_output=True,
+                text=True,
+                timeout=90,
+                env=environment,
+                check=True,
             )
             python_page = json.loads(result.stdout)
             assert python_page["total"] == 1023 and len(python_page["rows"]) == 2
@@ -69,10 +84,21 @@ def _independent_clients(app: Any, vintage: str, target: str) -> dict[str, bool]
             if tested_r:
                 result = subprocess.run(
                     [
-                        "Rscript", "--vanilla", str(scripts / "gdp_reader.R"), url, target,
-                        vintage, "country_economy_year", "2", "1",
+                        "Rscript",
+                        "--vanilla",
+                        str(scripts / "gdp_reader.R"),
+                        url,
+                        target,
+                        vintage,
+                        "country_economy_year",
+                        "2",
+                        "1",
                     ],
-                    capture_output=True, text=True, timeout=90, env=environment, check=True,
+                    capture_output=True,
+                    text=True,
+                    timeout=90,
+                    env=environment,
+                    check=True,
                 )
                 r_page = json.loads(result.stdout)
                 assert len(r_page["rows"]) == len(python_page["rows"])
@@ -168,7 +194,7 @@ def test_four_table_publication_is_atomic_and_refuses_drift() -> None:
         # Reconcile the complete accepted vintage through the actual API.
         discovery = client.get(f"{prefix}/vintages")
         assert discovery.status_code == 200, discovery.text
-        accepted, = discovery.json()["vintages"]
+        (accepted,) = discovery.json()["vintages"]
         assert accepted["tables"] == first["tables"]
         for item in tables:
             spec = item.artifact.spec
