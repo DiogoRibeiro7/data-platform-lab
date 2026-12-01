@@ -26,7 +26,7 @@ when Eurostat revises a series.
 | Property | Selected value |
 | --- | --- |
 | Registry ID | `eurostat-europe-quality-of-life-2026-12-01` (canonical, Eurostat re-use policy) |
-| Files | 13 JSON-stat 2.0 responses in `raw/`, 167,999 bytes in total; checksums in the registry record |
+| Files | 13 JSON-stat 2.0 responses in `raw/`, 159,997 bytes in total; checksums in the registry record |
 | Datasets | `prc_ppp_ind`, `ilc_di03`, `demo_mlexpec`, `hlth_hlye`, `crim_off_cat`, `ilc_mddw03`, `nrg_chdd_a`, `sdg_11_52`, `ilc_pw01`, `ilc_pw03`, `demo_gind`, `tour_occ_ninat`, `nrg_ind_ren` |
 | Coverage | EU 27 aggregate, 27 member states, Norway, Switzerland, Iceland; 2015 onward (degree days from 2005; well-being waves 2013, 2018, 2021 onward) |
 | Keys | `dataset`, dimension codes, `geo`, `time` |
