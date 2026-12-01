@@ -199,6 +199,11 @@ intended contract for a 1960-onwards country-year panel of top incomes, wage sha
 union density and life expectancy for the United States, the United Kingdom and eleven European
 countries, with American survey shares; it is blocked on the same three conditions.
 
+The [Europe pay and productivity panel proposal](docs/europe-pay-productivity-panel-proposal.md)
+defines the intended contract for a 1960-onwards country-year panel of real pay, productivity,
+the wage share, the price wedge, unemployment and union density for twelve EU countries; it is
+blocked on the same three conditions.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
