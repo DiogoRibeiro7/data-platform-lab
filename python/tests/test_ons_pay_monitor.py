@@ -9,7 +9,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from test_ons_pay_refresh import AS_OF, _source
+from test_ons_pay_refresh import _source
 
 from data_platform_lab.cli.main import main as platform_main
 from data_platform_lab.observability.ons_pay_monitor import (
@@ -26,13 +26,16 @@ from data_platform_lab.storage import LocalBlobStore
 
 @pytest.fixture
 def ready(tmp_path: Path) -> tuple[Path, VintageKey, RefreshResult]:
-    source = _source(tmp_path)
+    # Exercise a recent source with a real, just-created refresh audit. A fixed
+    # historical retrieval date eventually expires the test's 30-day SLA.
+    as_of = datetime.now(UTC).date()
+    source = _source(tmp_path, retrieved_at=(as_of - timedelta(days=11)).isoformat())
     root = tmp_path / "curated"
     result = refresh_ons_pay(
         sources=[source],
         store=LocalBlobStore(tmp_path / "objects"),
         output_root=root,
-        as_of=AS_OF,
+        as_of=as_of,
     )
     item = result.sources[0]
     return root, VintageKey(1, item.registry_commit, item.source_sha256), result

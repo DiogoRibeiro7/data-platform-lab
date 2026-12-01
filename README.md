@@ -203,6 +203,23 @@ The [SKAB pump testbed proposal](docs/skab-pump-testbed-proposal.md) defines the
 for second-by-second sensor readings of a real pump loop with labelled anomalies and three operating
 points; it is blocked on confirming GPL-3.0 redistribution, a stored canonical snapshot and a trusted handoff.
 
+The [Europe pay and productivity panel proposal](docs/europe-pay-productivity-panel-proposal.md)
+defines the intended contract for a 1960-onwards country-year panel of real pay, productivity,
+the wage share, the price wedge, unemployment and union density for twelve EU countries; it is
+blocked on the same three conditions.
+
+The [European football club control proposal](docs/european-football-club-control-proposal.md)
+defines the intended contract for a club-season panel of who controls the first-division clubs of
+the big five leagues and Liga Portugal; its first snapshot (2026/27) is already a canonical
+registry dataset, so it is blocked only on a trusted handoff and a second season.
+
+The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
+uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
+with the existing local/S3 adapters, a no-write preview and verified replay.
+The [GDP resilience Silver model](docs/gdp-resilience-silver.md) produces six
+receipt-bound Parquet observation tables with original units, classifications
+and missingness. Gold views and database publication remain separate steps.
+
 ## DuckDB/Parquet analytical layer
 
 The first curated consumer uses the approved ONS gross median weekly pay

@@ -7,8 +7,10 @@ from collections.abc import Callable
 
 from data_platform_lab.benchmark.cli import main as benchmark_main
 from data_platform_lab.broker.cli import main as broker_main
+from data_platform_lab.curation.gdp_silver_cli import main as gdp_resilience_silver_main
 from data_platform_lab.curation.ons_pay_cli import main as ons_pay_curate_main
 from data_platform_lab.iceberg.cli import main as iceberg_main
+from data_platform_lab.ingestion.gdp_resilience_batch import main as gdp_resilience_ingest_main
 from data_platform_lab.ingestion.registry_cli import main as registry_ingest_main
 from data_platform_lab.metadata.cli import main as metadata_main
 from data_platform_lab.observability.ons_pay_job_status_cli import main as ons_pay_job_status_main
@@ -39,6 +41,8 @@ CommandHandler = Callable[[list[str] | None], None]
 _COMMANDS: dict[str, CommandHandler] = {
     "benchmark": benchmark_main,
     "broker": broker_main,
+    "gdp-resilience-ingest": gdp_resilience_ingest_main,
+    "gdp-resilience-silver": gdp_resilience_silver_main,
     "iceberg": iceberg_main,
     "metadata": metadata_main,
     "postgres-service": postgres_service_main,
