@@ -199,6 +199,10 @@ intended contract for a 1960-onwards country-year panel of top incomes, wage sha
 union density and life expectancy for the United States, the United Kingdom and eleven European
 countries, with American survey shares; it is blocked on the same three conditions.
 
+The [SKAB pump testbed proposal](docs/skab-pump-testbed-proposal.md) defines the intended contract
+for second-by-second sensor readings of a real pump loop with labelled anomalies and three operating
+points; it is blocked on confirming GPL-3.0 redistribution, a stored canonical snapshot and a trusted handoff.
+
 The [Europe pay and productivity panel proposal](docs/europe-pay-productivity-panel-proposal.md)
 defines the intended contract for a 1960-onwards country-year panel of real pay, productivity,
 the wage share, the price wedge, unemployment and union density for twelve EU countries; it is
@@ -208,6 +212,17 @@ The [European football club control proposal](docs/european-football-club-contro
 defines the intended contract for a club-season panel of who controls the first-division clubs of
 the big five leagues and Liga Portugal; its first snapshot (2026/27) is already a canonical
 registry dataset, so it is blocked only on a trusted handoff and a second season.
+
+The [Europe quality-of-life country panel proposal](docs/europe-quality-of-life-proposal.md)
+defines the intended contract for a country-year panel of income, prices, health, safety, climate,
+air quality, well-being, migration and tourism for the EU 27, Norway, Switzerland and Iceland; its
+first vintage (thirteen Eurostat responses retrieved on 1 December 2026) is already a canonical
+registry dataset, so it is blocked only on a trusted handoff and a second vintage.
+
+The [structural-break forecasting benchmark proposal](docs/structural-break-benchmark-proposal.md)
+defines the intended contract for 1,300 simulated AR(1) series with a known break and their ground
+truth, scored against an oracle forecast; the benchmark is a canonical registry dataset on an
+unmerged branch, so it is blocked on that merge and a trusted handoff.
 
 The [EU government finance panel proposal](docs/eu-government-finance-panel-proposal.md)
 defines the intended contract for a 1995-onwards country-year panel of EU27 general government
@@ -219,7 +234,11 @@ uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
 The [GDP resilience Silver model](docs/gdp-resilience-silver.md) produces six
 receipt-bound Parquet observation tables with original units, classifications
-and missingness. Gold views and database publication remain separate steps.
+and missingness. The [Gold analytical model](docs/gdp-resilience-gold.md)
+produces four immutable country and industry panels with growth, wealth,
+productivity and concentration metrics. The [GDP PostgreSQL publisher](docs/gdp-resilience-postgres.md)
+provides explicit atomic four-table publication and exact read-back on a
+selected local or Neon development target.
 
 ## DuckDB/Parquet analytical layer
 

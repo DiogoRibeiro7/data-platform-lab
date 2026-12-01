@@ -7,6 +7,7 @@ from collections.abc import Callable
 
 from data_platform_lab.benchmark.cli import main as benchmark_main
 from data_platform_lab.broker.cli import main as broker_main
+from data_platform_lab.curation.gdp_gold_cli import main as gdp_resilience_gold_main
 from data_platform_lab.curation.gdp_silver_cli import main as gdp_resilience_silver_main
 from data_platform_lab.curation.ons_pay_cli import main as ons_pay_curate_main
 from data_platform_lab.iceberg.cli import main as iceberg_main
@@ -26,6 +27,7 @@ from data_platform_lab.orchestration.ons_pay_refresh_cli import main as ons_pay_
 from data_platform_lab.orchestration.ons_pay_transform_cli import main as ons_pay_transform_main
 from data_platform_lab.recovery.cli import main as recovery_main
 from data_platform_lab.serving.cli import main as ons_pay_serve_main
+from data_platform_lab.serving.gdp_postgres_cli import main as gdp_resilience_postgres_main
 from data_platform_lab.serving.ons_pay_compare_cli import main as ons_pay_compare_main
 from data_platform_lab.serving.postgres_service_cli import main as postgres_service_main
 from data_platform_lab.serving.publish_cli import main as ons_pay_publish_main
@@ -41,7 +43,9 @@ CommandHandler = Callable[[list[str] | None], None]
 _COMMANDS: dict[str, CommandHandler] = {
     "benchmark": benchmark_main,
     "broker": broker_main,
+    "gdp-resilience-gold": gdp_resilience_gold_main,
     "gdp-resilience-ingest": gdp_resilience_ingest_main,
+    "gdp-resilience-postgres": gdp_resilience_postgres_main,
     "gdp-resilience-silver": gdp_resilience_silver_main,
     "iceberg": iceberg_main,
     "metadata": metadata_main,
