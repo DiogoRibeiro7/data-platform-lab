@@ -238,8 +238,10 @@ unmerged branch, so it is blocked on that merge and a trusted handoff.
 
 The [EU government finance panel proposal](docs/eu-government-finance-panel-proposal.md)
 defines the intended contract for a 1995-onwards country-year panel of EU27 general government
-revenue, expenditure, investment, depreciation, interest, capital transfers and subsector balances;
-both inputs are already canonical registry datasets, so it is blocked only on a trusted handoff.
+revenue, expenditure, investment, depreciation, interest, capital transfers and subsector balances,
+with the subsector accounts in euros (contributions, benefits, transfers between subsectors) that
+split a headline balance between the State and the social security funds; all three inputs are
+canonical registry datasets, so it is blocked only on a trusted handoff.
 
 The [Portuguese public contracts panel proposal](docs/portugal-public-contracts-panel-proposal.md)
 defines the intended contract for a contract-level table of 2.3 million Portal BASE contracts signed
