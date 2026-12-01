@@ -235,6 +235,11 @@ defines the intended contract for a 1995-onwards country-year panel of EU27 gene
 revenue, expenditure, investment, depreciation, interest, capital transfers and subsector balances;
 both inputs are already canonical registry datasets, so it is blocked only on a trusted handoff.
 
+The [Portuguese public contracts panel proposal](docs/portugal-public-contracts-panel-proposal.md)
+defines the intended contract for a contract-level table of 2.3 million Portal BASE contracts signed
+since 2012, with suppliers as codes and the legal basis classified; the pseudonymised extract is a
+canonical registry dataset on an unmerged branch, so it is blocked on that merge and a trusted handoff.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
