@@ -28,6 +28,7 @@ from data_platform_lab.orchestration.ons_pay_transform_cli import main as ons_pa
 from data_platform_lab.recovery.cli import main as recovery_main
 from data_platform_lab.serving.cli import main as ons_pay_serve_main
 from data_platform_lab.serving.gdp_postgres_cli import main as gdp_resilience_postgres_main
+from data_platform_lab.serving.gdp_reader_cli import main as gdp_resilience_serve_main
 from data_platform_lab.serving.ons_pay_compare_cli import main as ons_pay_compare_main
 from data_platform_lab.serving.postgres_service_cli import main as postgres_service_main
 from data_platform_lab.serving.publish_cli import main as ons_pay_publish_main
@@ -46,6 +47,7 @@ _COMMANDS: dict[str, CommandHandler] = {
     "gdp-resilience-gold": gdp_resilience_gold_main,
     "gdp-resilience-ingest": gdp_resilience_ingest_main,
     "gdp-resilience-postgres": gdp_resilience_postgres_main,
+    "gdp-resilience-serve": gdp_resilience_serve_main,
     "gdp-resilience-silver": gdp_resilience_silver_main,
     "iceberg": iceberg_main,
     "metadata": metadata_main,
