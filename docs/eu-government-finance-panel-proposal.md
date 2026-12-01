@@ -8,7 +8,7 @@ investment, depreciation, interest, capital transfers and subsector balances for
 
 ## Why keep it
 
-The series *Public Investment, Debt and the Rules* (eight Medium articles planned from the session
+The series *Public Investment, Debt and the Rules* (seven Medium articles planned from the session
 of 1 December 2026) keeps returning to the same budget accounts: what consolidations cut, how much
 net investment there is, how a fiscal rule would judge a budget, and how much of a headline balance
 comes from social security funds. Part 1 (`Medium-Blog/golden-rule-fixed-baseline`) is the first
