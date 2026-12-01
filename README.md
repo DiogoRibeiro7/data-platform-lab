@@ -251,8 +251,15 @@ canonical registry dataset on an unmerged branch, so it is blocked on that merge
 The [household wealth, saving and debt panel proposal](docs/household-wealth-debt-panel-proposal.md)
 defines the intended contract for a quarterly panel of euro area household wealth by wealth group (ECB
 Distributional Wealth Accounts) and annual panels of saving by income quintile and debt and net lending by
-sector for the euro area and the United States; the inputs are canonical registry datasets on an unmerged
-branch, so it is blocked on that merge and a trusted handoff.
+sector for the euro area and the United States; the inputs are canonical registry datasets on `main`, so it
+is blocked only on a trusted handoff.
+
+The [debt adjustment incidence panel proposal](docs/debt-adjustment-incidence-panel-proposal.md)
+defines the intended contract for a country-year panel of who bore the adjustment after a debt limit (EU-SILC
+income by decile, poverty against the 2008 line, deprivation, EU-LFS unemployment by age, education and
+duration, emigration) next to the AMECO series that describe the adjustment and the debt arithmetic. The
+Eurostat input is a canonical registry dataset on an unmerged branch, so it is blocked on that merge and a
+trusted handoff.
 
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
