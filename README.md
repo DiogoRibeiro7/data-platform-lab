@@ -278,7 +278,9 @@ productivity and concentration metrics. The [GDP PostgreSQL publisher](docs/gdp-
 provides explicit atomic four-table publication and exact read-back on a
 selected local or Neon development target. The [GDP research reader](docs/gdp-resilience-reader.md)
 exposes one explicitly selected accepted vintage over a loopback-only read-only
-API, with standalone Python and R clients.
+API, with standalone Python and R clients. The [deployment runbook](docs/gdp-resilience-deployment.md)
+composes the verified stages into explicit preparation, initialization,
+publication and read-only verification commands for private R2 and Neon development.
 
 ## DuckDB/Parquet analytical layer
 
