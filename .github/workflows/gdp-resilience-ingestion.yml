@@ -16,6 +16,10 @@ on:
       - "python/src/data_platform_lab/serving/gdp_postgres*.py"
       - "python/src/data_platform_lab/serving/postgres_service.py"
       - "python/tests/test_gdp_postgres*.py"
+      - "python/src/data_platform_lab/serving/gdp_reader*.py"
+      - "python/tests/test_gdp_reader.py"
+      - "scripts/gdp_reader.py"
+      - "scripts/gdp_reader.R"
       - "python/pyproject.toml"
       - "python/poetry.lock"
       - ".github/workflows/gdp-resilience-ingestion.yml"
@@ -35,6 +39,10 @@ on:
       - "python/src/data_platform_lab/serving/gdp_postgres*.py"
       - "python/src/data_platform_lab/serving/postgres_service.py"
       - "python/tests/test_gdp_postgres*.py"
+      - "python/src/data_platform_lab/serving/gdp_reader*.py"
+      - "python/tests/test_gdp_reader.py"
+      - "scripts/gdp_reader.py"
+      - "scripts/gdp_reader.R"
       - "python/pyproject.toml"
       - "python/poetry.lock"
       - ".github/workflows/gdp-resilience-ingestion.yml"
@@ -96,7 +104,7 @@ jobs:
           pipx install poetry==2.5.1
           cd python
           poetry check --lock
-          poetry sync --no-interaction --extras analytics
+          poetry sync --no-interaction --extras serving
           git diff --exit-code -- poetry.lock
       - name: Generate the four trusted handoffs
         shell: bash
@@ -389,11 +397,17 @@ jobs:
           print("Four immutable Gold tables; source anchors and replay validated.")
           PY
 
+      - name: Install independent R research client dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends r-base-core r-cran-curl r-cran-jsonlite
+
       - name: Prove atomic PostgreSQL publication and exact read-back
         working-directory: python
         shell: bash
         env:
           DPL_GDP_POSTGRES_LIVE: "1"
+          DPL_GDP_TEST_R: "1"
           DPL_GDP_TEST_ADMIN_DSN: postgresql://gdp_ci_admin:gdp_ci_only@127.0.0.1:5432/dpl_gdp_ci
           DPL_GDP_TEST_WRITER_DSN: postgresql://gdp_ci_writer:gdp_ci_only@127.0.0.1:5432/dpl_gdp_ci
           DPL_GDP_TEST_READER_DSN: postgresql://gdp_ci_reader:gdp_ci_only@127.0.0.1:5432/dpl_gdp_ci
@@ -412,7 +426,7 @@ jobs:
               conn.execute("CREATE ROLE gdp_ci_writer LOGIN PASSWORD 'gdp_ci_only' IN ROLE dpl_curated_writer")
               conn.execute("CREATE ROLE gdp_ci_reader LOGIN PASSWORD 'gdp_ci_only' IN ROLE dpl_curated_reader")
           PY
-          poetry run pytest -q tests/test_gdp_postgres.py tests/test_gdp_postgres_live.py
+          poetry run pytest -q tests/test_gdp_postgres.py tests/test_gdp_reader.py tests/test_gdp_postgres_live.py
 
       - name: Upload Gold Parquet tables
         uses: actions/upload-artifact@v4

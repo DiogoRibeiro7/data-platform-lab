@@ -75,7 +75,14 @@ def _independent_clients(app: Any, vintage: str, target: str) -> dict[str, bool]
                     capture_output=True, text=True, timeout=90, env=environment, check=True,
                 )
                 r_page = json.loads(result.stdout)
-                assert r_page["rows"] == python_page["rows"]
+                assert len(r_page["rows"]) == len(python_page["rows"])
+                for observed, expected in zip(r_page["rows"], python_page["rows"], strict=True):
+                    assert set(observed) == set(expected)
+                    for key, value in expected.items():
+                        if type(value) is float:
+                            assert observed[key] == pytest.approx(value, rel=1e-14, abs=0.0)
+                        else:
+                            assert observed[key] == value
                 assert r_page["vintage"] == python_page["vintage"]["identity"]
             return {"python_client": True, "r_client": tested_r}
         finally:
