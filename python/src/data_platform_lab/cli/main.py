@@ -22,6 +22,7 @@ from data_platform_lab.observability.ons_pay_monitor_cli import main as ons_pay_
 from data_platform_lab.observability.ons_pay_publication_status_cli import (
     main as ons_pay_publication_status_main,
 )
+from data_platform_lab.orchestration.gdp_deploy_cli import main as gdp_resilience_deploy_main
 from data_platform_lab.orchestration.ons_pay_postgres_cli import main as ons_pay_postgres_main
 from data_platform_lab.orchestration.ons_pay_refresh_cli import main as ons_pay_refresh_main
 from data_platform_lab.orchestration.ons_pay_transform_cli import main as ons_pay_transform_main
@@ -44,6 +45,7 @@ CommandHandler = Callable[[list[str] | None], None]
 _COMMANDS: dict[str, CommandHandler] = {
     "benchmark": benchmark_main,
     "broker": broker_main,
+    "gdp-resilience-deploy": gdp_resilience_deploy_main,
     "gdp-resilience-gold": gdp_resilience_gold_main,
     "gdp-resilience-ingest": gdp_resilience_ingest_main,
     "gdp-resilience-postgres": gdp_resilience_postgres_main,

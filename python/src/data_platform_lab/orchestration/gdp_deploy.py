@@ -174,9 +174,13 @@ def prepare_deployment(
     inputs: Inputs, target: StorageTarget, environ: Mapping[str, str]
 ) -> dict[str, Any]:
     """Explicitly ingest and replay Bronze, then create verified Silver and Gold locally."""
+    source_digest = fingerprint(inputs.sources)
     plan = preview_sources(inputs, target)
     prepared = inputs.preflight()
-    source_digest = fingerprint(inputs.sources)
+    if plan["handoffs"] != {item.pin.dataset_id: item.manifest_sha256 for item in prepared}:
+        raise DeploymentError("Handoffs changed during preflight.")
+    if fingerprint(inputs.sources) != source_digest:
+        raise DeploymentError("Source inventory changed during preflight.")
     store = target.store(environ)
     first = execute_batch(prepared, store, inputs.manifests)
     _check_bronze(first, replay=False)
@@ -318,7 +322,7 @@ class DatabaseTarget:
         if (
             settings.get("host") != self.host
             or settings.get("dbname") != self.database
-            or settings.get("port", "5432") != str(self.port)
+            or settings.get("port") != str(self.port)
             or not settings.get("user")
             or any(settings.get(key) for key in ("service", "hostaddr", "options"))
             or any(environ.get(key) for key in ("PGHOSTADDR", "PGSERVICE", "PGOPTIONS"))
