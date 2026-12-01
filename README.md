@@ -224,6 +224,11 @@ defines the intended contract for 1,300 simulated AR(1) series with a known brea
 truth, scored against an oracle forecast; the benchmark is a canonical registry dataset on an
 unmerged branch, so it is blocked on that merge and a trusted handoff.
 
+The [EU government finance panel proposal](docs/eu-government-finance-panel-proposal.md)
+defines the intended contract for a 1995-onwards country-year panel of EU27 general government
+revenue, expenditure, investment, depreciation, interest, capital transfers and subsector balances;
+both inputs are already canonical registry datasets, so it is blocked only on a trusted handoff.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
