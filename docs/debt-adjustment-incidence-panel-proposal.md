@@ -1,7 +1,7 @@
 # Debt adjustment incidence panel: canonical source proposal
 
-Status: **blocked on a merge and a trusted handoff**. The new input is a canonical dataset of the data
-registry on an unmerged branch, and the second (AMECO) is already canonical on `main`. This proposal
+Status: **blocked on a trusted handoff**. Both inputs are canonical datasets on the registry's `main` (the
+Eurostat one merged at `617555f`). This proposal
 defines the intended consumer contract for a country-year panel of who bore the adjustment after a debt
 limit: income by decile, poverty against a fixed line, deprivation, unemployment by age, education and
 duration, and emigration, next to the macro and public finance series that describe the adjustment
@@ -21,7 +21,7 @@ way to reproduce a decile figure later.
 
 | Property | Selected value |
 | --- | --- |
-| Registry datasets | `eurostat-debt-adjustment-incidence-2026-12-01` (branch `consumer/medium-blog-debt-limit-who-pays`, commit `4a19b859`, record the merge commit here once it exists) and `ec-ameco-autumn-2026-2026-11-27` (commit `572cdcfc`) |
+| Registry datasets | `eurostat-debt-adjustment-incidence-2026-12-01` (added at commit `4a19b859`, merged to `main` at `617555f`) and `ec-ameco-autumn-2026-2026-11-27` (commit `572cdcfc`) |
 | Income distribution | EU-SILC: decile shares and cut-off points (`ilc_di01`), mean and median equivalised income (`ilc_di03`), Gini (`ilc_di12`), in EUR, national currency and PPS, survey years 2003 onwards, every reporting country |
 | Poverty and deprivation | Poverty rate anchored at 2008 by age (`ilc_li22b`), severe material deprivation by age (`ilc_mddd11`) |
 | Labour market | EU-LFS unemployment rates by age and educational attainment (`lfsa_urgaed`), unemployed by duration (`lfsa_ugad`), 2000 onwards |
@@ -55,7 +55,6 @@ interest, real growth, inflation and stock-flow adjustment) by country and year.
 
 ## Handoff requested
 
-1. Merge the registry branch and record the merge commit above.
-2. Hand off the dataset at that commit and AMECO at its commit, ingest the raw files without
+1. Hand off the dataset at `617555f` and AMECO at its commit, ingest the raw files without
    modification and build the silver tables.
-3. Register the platform as a consumer of both datasets.
+2. Register the platform as a consumer of both datasets.

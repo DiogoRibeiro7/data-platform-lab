@@ -257,9 +257,14 @@ is blocked only on a trusted handoff.
 The [debt adjustment incidence panel proposal](docs/debt-adjustment-incidence-panel-proposal.md)
 defines the intended contract for a country-year panel of who bore the adjustment after a debt limit (EU-SILC
 income by decile, poverty against the 2008 line, deprivation, EU-LFS unemployment by age, education and
-duration, emigration) next to the AMECO series that describe the adjustment and the debt arithmetic. The
-Eurostat input is a canonical registry dataset on an unmerged branch, so it is blocked on that merge and a
-trusted handoff.
+duration, emigration) next to the AMECO series that describe the adjustment and the debt arithmetic. Both
+inputs are canonical registry datasets on `main`, so it is blocked only on a trusted handoff.
+
+The [EU funds absorption panel proposal](docs/eu-funds-absorption-panel-proposal.md) defines the intended
+contract for a member-state panel of how fast EU funds are selected, spent and paid (cohesion policy 2007-2013,
+2014-2020 and 2021-2027, and the Recovery and Resilience Facility in government accounts), next to
+administrative capacity (Worldwide Governance Indicators) and fiscal space (AMECO). The three new inputs are
+canonical registry datasets on an unmerged branch, so it is blocked on that merge and a trusted handoff.
 
 The [LLM political reference proposal](docs/llm-political-reference-proposal.md)
 defines a reusable contract for published model questionnaire summaries, European party-wave
