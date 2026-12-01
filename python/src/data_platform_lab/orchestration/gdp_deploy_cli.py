@@ -58,8 +58,10 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                 if args.backend == "r2" and args.object_root is not None:
                     parser.error("--object-root is for the local backend only.")
                 storage = StorageTarget(
-                    args.backend, args.object_root or inputs.root / "object-store",
-                    args.r2_bucket, args.r2_endpoint,
+                    args.backend,
+                    args.object_root or inputs.root / "object-store",
+                    args.r2_bucket,
+                    args.r2_endpoint,
                 )
                 if args.operation == "plan":
                     result = preview_sources(inputs, storage)
@@ -84,7 +86,8 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                     if actual != receipt["tables"]:
                         raise ValueError("Preparation differs from Gold evidence.")
                     result = {
-                        "operation": "preview", "writes": False,
+                        "operation": "preview",
+                        "writes": False,
                         "vintage_sha256": plan.vintage,
                         "gold_receipt_sha256": plan.receipt_sha256,
                         "tables": actual,
@@ -92,10 +95,16 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                 else:
                     if not all((args.target_id, args.db_host, args.db_name)):
                         parser.error("Select the explicit target, database host and database name.")
-                    target = DatabaseTarget(args.target_id, args.db_host, args.db_name, args.db_port)
+                    target = DatabaseTarget(
+                        args.target_id, args.db_host, args.db_name, args.db_port
+                    )
                     result = deploy_database(
-                        inputs, args.prepared_receipt, args.vintage_sha256,
-                        target, settings, verify_only=args.operation == "verify",
+                        inputs,
+                        args.prepared_receipt,
+                        args.vintage_sha256,
+                        target,
+                        settings,
+                        verify_only=args.operation == "verify",
                     )
     except Exception:
         # Remote and local driver failures can contain credential-bearing values.

@@ -45,8 +45,11 @@ def test_storage_plan_is_inert_and_requires_explicit_r2_keys(tmp_path: Path) -> 
             target.store({})
         with pytest.raises(DeploymentError):
             target.store(
-                {"AWS_ACCESS_KEY_ID": "id", "AWS_SECRET_ACCESS_KEY": "key",
-                 "AWS_SESSION_TOKEN": "unexpected"}
+                {
+                    "AWS_ACCESS_KEY_ID": "id",
+                    "AWS_SECRET_ACCESS_KEY": "key",
+                    "AWS_SESSION_TOKEN": "unexpected",
+                }
             )
         create.assert_not_called()
         target.store({"AWS_ACCESS_KEY_ID": "id", "AWS_SECRET_ACCESS_KEY": "key"})
@@ -96,15 +99,25 @@ def test_prepared_receipt_path_cannot_escape_workspace(tmp_path: Path) -> None:
 
 def test_preview_never_constructs_storage_or_reads_credentials(tmp_path: Path) -> None:
     args = [
-        "plan", "--sources", str(tmp_path / "sources"), "--handoff-dir",
-        str(tmp_path / "handoffs"), "--work-root", str(tmp_path / "work"),
-        "--backend", "local",
+        "plan",
+        "--sources",
+        str(tmp_path / "sources"),
+        "--handoff-dir",
+        str(tmp_path / "handoffs"),
+        "--work-root",
+        str(tmp_path / "work"),
+        "--backend",
+        "local",
     ]
     with (
-        patch("data_platform_lab.orchestration.gdp_deploy_cli.preview_sources",
-              return_value={"writes": False}),
-        patch("data_platform_lab.orchestration.gdp_deploy_cli.prepare_deployment",
-              side_effect=AssertionError("unexpected prepare")) as prepare,
+        patch(
+            "data_platform_lab.orchestration.gdp_deploy_cli.preview_sources",
+            return_value={"writes": False},
+        ),
+        patch(
+            "data_platform_lab.orchestration.gdp_deploy_cli.prepare_deployment",
+            side_effect=AssertionError("unexpected prepare"),
+        ) as prepare,
     ):
         main(args, environ={})
         prepare.assert_not_called()

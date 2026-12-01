@@ -46,9 +46,7 @@ from data_platform_lab.storage import BlobStore, LocalBlobStore, S3BlobStore
 COUNTS = {WDI: 25, CWON: 16, A10: 7, A64: 5}
 TOTAL_BYTES = 8_518_600
 R2_PREFIX = "research/raw"
-R2_ENDPOINT = re.compile(
-    r"https://[0-9a-f]{32}(?:\.(?:eu|us))?\.r2\.cloudflarestorage\.com"
-)
+R2_ENDPOINT = re.compile(r"https://[0-9a-f]{32}(?:\.(?:eu|us))?\.r2\.cloudflarestorage\.com")
 
 
 class DeploymentError(ValueError):
@@ -99,7 +97,9 @@ class StorageTarget:
             or self.endpoint is None
             or R2_ENDPOINT.fullmatch(self.endpoint) is None
         ):
-            raise DeploymentError("Select an explicit private R2 bucket and HTTPS account endpoint.")
+            raise DeploymentError(
+                "Select an explicit private R2 bucket and HTTPS account endpoint."
+            )
         return {
             "backend": "r2",
             "bucket": self.bucket,
@@ -163,9 +163,8 @@ def _check_bronze(results: list[dict[str, Any]], *, replay: bool) -> None:
         raise DeploymentError("Bronze byte totals differ.")
     for row in results:
         expected = COUNTS[row["dataset_id"]]
-        if (
-            row["files_published"] + row["files_reused"] != expected
-            or (replay and (row["files_published"] != 0 or row["files_reused"] != expected))
+        if row["files_published"] + row["files_reused"] != expected or (
+            replay and (row["files_published"] != 0 or row["files_reused"] != expected)
         ):
             raise DeploymentError("Bronze replay did not reuse every verified object.")
 
@@ -185,13 +184,15 @@ def prepare_deployment(
     first = execute_batch(prepared, store, inputs.manifests)
     _check_bronze(first, replay=False)
     first_path = _record(
-        inputs.manifests, "bronze_first",
+        inputs.manifests,
+        "bronze_first",
         {"operation": "gdp_resilience_ingestion", "datasets": first},
     )
     replay = execute_batch(prepared, store, inputs.manifests)
     _check_bronze(replay, replay=True)
     replay_path = _record(
-        inputs.manifests, "bronze_replay",
+        inputs.manifests,
+        "bronze_replay",
         {"operation": "gdp_resilience_ingestion", "datasets": replay},
     )
     silver = curate_silver(
@@ -205,8 +206,13 @@ def prepare_deployment(
     gold = materialize_gold(gold_plan, inputs.root)
     gold_receipt = Path(gold["receipt_path"])
     publication = prepare_publication(
-        inputs.sources, inputs.handoff_dir, silver.receipt_path, inputs.root / "silver",
-        gold_receipt, inputs.root / "gold", gold_plan.vintage_sha256,
+        inputs.sources,
+        inputs.handoff_dir,
+        silver.receipt_path,
+        inputs.root / "silver",
+        gold_receipt,
+        inputs.root / "gold",
+        gold_plan.vintage_sha256,
     )
     tables = load_gold(publication)
     if fingerprint(inputs.sources) != source_digest:
@@ -229,7 +235,8 @@ def prepare_deployment(
         "gold_receipt_sha256": publication.receipt_sha256,
         "tables": {
             item.artifact.spec.name: {
-                "rows": len(item.rows), "parquet_sha256": item.artifact.sha256,
+                "rows": len(item.rows),
+                "parquet_sha256": item.artifact.sha256,
                 "content_sha256": item.content_sha256,
             }
             for item in tables
@@ -269,14 +276,22 @@ def selected_publication(
     ):
         raise DeploymentError("Preparation differs from the explicit input selection.")
     silver = _receipt_path(
-        inputs, receipt["silver_receipt"], "gdp_resilience_silver_", receipt["silver_receipt_sha256"]
+        inputs,
+        receipt["silver_receipt"],
+        "gdp_resilience_silver_",
+        receipt["silver_receipt_sha256"],
     )
     gold = _receipt_path(
         inputs, receipt["gold_receipt"], "gdp_resilience_gold_", receipt["gold_receipt_sha256"]
     )
     plan = prepare_publication(
-        inputs.sources, inputs.handoff_dir, silver, inputs.root / "silver",
-        gold, inputs.root / "gold", vintage,
+        inputs.sources,
+        inputs.handoff_dir,
+        silver,
+        inputs.root / "silver",
+        gold,
+        inputs.root / "gold",
+        vintage,
     )
     return plan, receipt
 
@@ -339,7 +354,9 @@ def initialize_target(target: DatabaseTarget, environ: Mapping[str, str]) -> dic
     dsn = target.dsn(environ, "ADMIN")
     with psycopg.connect(dsn, autocommit=False, connect_timeout=10) as connection:
         if (connection.info.host, connection.info.dbname, connection.info.port) != (
-            target.host, target.database, target.port
+            target.host,
+            target.database,
+            target.port,
         ):
             raise DeploymentError("Connected endpoint differs from the reviewed target.")
         return initialize_schema(connection)
@@ -366,7 +383,8 @@ def deploy_database(
     tables = load_gold(plan)
     expected = {
         item.artifact.spec.name: {
-            "rows": len(item.rows), "parquet_sha256": item.artifact.sha256,
+            "rows": len(item.rows),
+            "parquet_sha256": item.artifact.sha256,
             "content_sha256": item.content_sha256,
         }
         for item in tables
@@ -387,7 +405,9 @@ def deploy_database(
             connection.rollback()
         with psycopg.connect(writer_dsn, autocommit=False, connect_timeout=10) as connection:
             if (connection.info.host, connection.info.dbname, connection.info.port) != (
-                target.host, target.database, target.port
+                target.host,
+                target.database,
+                target.port,
             ):
                 raise DeploymentError("Connected endpoint differs from the reviewed target.")
             _begin(connection, readonly=True)
@@ -412,15 +432,22 @@ def deploy_database(
                 if permissions != (True, name != "schema_contract", False, False):
                     raise DeploymentError("Writer effective privileges are invalid.")
             connection.rollback()
-            result = publish(connection, plan, tables, target_id=target.target_id, verify_only=False)
-        path = _record(inputs.manifests, "publication", {
-            **result, "gold_receipt_sha256": plan.receipt_sha256,
-            "created_at": datetime.now(UTC).isoformat(),
-        })
+            result = publish(
+                connection, plan, tables, target_id=target.target_id, verify_only=False
+            )
+        path = _record(
+            inputs.manifests,
+            "publication",
+            {
+                **result,
+                "gold_receipt_sha256": plan.receipt_sha256,
+                "created_at": datetime.now(UTC).isoformat(),
+            },
+        )
         publication_path: str | None = str(path)
     else:
         publication_path = None
-    accepted, = reader.discover()
+    (accepted,) = reader.discover()
     verified = {
         "operation": "verify",
         "status": "verified",

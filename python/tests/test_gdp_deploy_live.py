@@ -33,16 +33,24 @@ def test_staged_deployment(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     handoffs = Path(os.environ["DPL_GDP_DEPLOY_HANDOFFS"])
     root = tmp_path / "work"
     common = [
-        "--sources", str(sources), "--handoff-dir", str(handoffs),
-        "--work-root", str(root),
+        "--sources",
+        str(sources),
+        "--handoff-dir",
+        str(handoffs),
+        "--work-root",
+        str(root),
     ]
     storage = ["--backend", "local"]
     existing = os.environ.get("DPL_GDP_DEPLOY_OBJECT_ROOT")
     if existing:
         storage += ["--object-root", existing]
     target = [
-        "--target-id", "local-ci-gdp-deployment", "--db-host", "127.0.0.1",
-        "--db-name", "dpl_gdp_deploy_ci",
+        "--target-id",
+        "local-ci-gdp-deployment",
+        "--db-host",
+        "127.0.0.1",
+        "--db-name",
+        "dpl_gdp_deploy_ci",
     ]
 
     def run(args: list[str], *, credentials: bool = False) -> dict[str, object]:
@@ -60,8 +68,10 @@ def test_staged_deployment(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     receipt = Path(str(prepared["prepared_path"]))
     assert receipt.is_file()
     pins = [
-        "--prepared-receipt", str(receipt),
-        "--vintage-sha256", str(prepared["vintage_sha256"]),
+        "--prepared-receipt",
+        str(receipt),
+        "--vintage-sha256",
+        str(prepared["vintage_sha256"]),
     ]
     projected = run(["preview", *common, *pins])
     assert projected["tables"] == prepared["tables"]
@@ -87,10 +97,14 @@ def test_staged_deployment(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     evidence.write_text(
         json.dumps(
             {
-                "prepared": prepared, "published": publication, "replay": replay,
-                "verified": checked, "test_target": "disposable_local",
+                "prepared": prepared,
+                "published": publication,
+                "replay": replay,
+                "verified": checked,
+                "test_target": "disposable_local",
             },
             indent=2,
-        ) + "\n",
+        )
+        + "\n",
         encoding="utf-8",
     )
