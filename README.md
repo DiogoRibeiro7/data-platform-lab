@@ -213,6 +213,12 @@ defines the intended contract for a club-season panel of who controls the first-
 the big five leagues and Liga Portugal; its first snapshot (2026/27) is already a canonical
 registry dataset, so it is blocked only on a trusted handoff and a second season.
 
+The [Europe quality-of-life country panel proposal](docs/europe-quality-of-life-proposal.md)
+defines the intended contract for a country-year panel of income, prices, health, safety, climate,
+air quality, well-being, migration and tourism for the EU 27, Norway, Switzerland and Iceland; its
+first vintage (thirteen Eurostat responses retrieved on 1 December 2026) is already a canonical
+registry dataset, so it is blocked only on a trusted handoff and a second vintage.
+
 The [structural-break forecasting benchmark proposal](docs/structural-break-benchmark-proposal.md)
 defines the intended contract for 1,300 simulated AR(1) series with a known break and their ground
 truth, scored against an oracle forecast; the benchmark is a canonical registry dataset on an
