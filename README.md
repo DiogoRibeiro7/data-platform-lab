@@ -301,6 +301,9 @@ archives verified Silver/Gold Parquet and resolves exact article contracts
 from a shared private R2 or local archive into a reusable offline cache. The [deployment runbook](docs/gdp-resilience-deployment.md)
 composes the verified stages into explicit preparation, initialization,
 publication and read-only verification commands for private R2 and Neon development.
+The [S&P 500 buybacks and CEO pay proposal](docs/sp500-buybacks-ceo-pay-proposal.md) defines the
+intended contract for three small annual series transcribed from web pages; it is blocked on
+reuse terms, a downloadable upstream file and a trusted handoff.
 
 ## DuckDB/Parquet analytical layer
 
