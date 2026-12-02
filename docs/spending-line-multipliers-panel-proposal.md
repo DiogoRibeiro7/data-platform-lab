@@ -20,7 +20,7 @@ revises the quarterly accounts every release, so a dated copy is the only way to
 
 | Property | Selected value |
 | --- | --- |
-| New registry dataset | `eurostat-government-spending-lines-2026-12-02` (branch `consumer/medium-blog-spending-line-multipliers`, commit `1fb3eeaa`; record the merge commit here once it exists) |
+| New registry dataset | `eurostat-government-spending-lines-2026-12-02` (branch `consumer/medium-blog-spending-line-multipliers`, commit `1fb3eeaa`, record the merge commit here once it exists) |
 | Reused registry datasets | `eurostat-government-subsector-accounts-2026-12-01` (commit `f45d692f`), `eurostat-government-spending-gdp-2026-11-28` (commit `09351da3`), `ec-ameco-autumn-2026-2026-11-27` (commit `572cdcfc`) and the external reference `ec-ameco-vintages-2011-2021` |
 | Quarterly expenditure | Eurostat `gov_10q_ggnfa`, S13, million euro, not seasonally adjusted, 18 transactions (TE, TR, D1PAY, D62PAY, D632PAY, P2, D3PAY, P51G, D41PAY and the remaining expenditure items), 1995-Q1 to 2026-Q2 |
 | Quarterly output | Eurostat `namq_10_gdp`, seasonally and calendar adjusted, 2020 chain-linked volumes and current prices: GDP, household and NPISH consumption, government consumption, investment, exports and imports |
@@ -30,7 +30,7 @@ revises the quarterly accounts every release, so a dated copy is the only way to
 Source characteristics the platform must preserve rather than repair:
 
 - Eurostat publishes the quarterly transactions seasonally adjusted for four member states only. Keep the raw
-  series in bronze and silver; a seasonal adjustment is an analytical choice and belongs in the consumer.
+  series in bronze and silver. A seasonal adjustment is an analytical choice and belongs in the consumer.
 - Extra months' pay (June and December in several countries) and their suspension or spreading in 2012-2013
   (Spain, Portugal) change the seasonal pattern of compensation of employees. Do not smooth these.
 - Quarterly government data start in 1995 for some countries, 1999 for most, 2001 for Austria and 2002 for
@@ -45,8 +45,8 @@ Source characteristics the platform must preserve rather than repair:
 ## Intended contract
 
 Silver tables: `government_quarterly` keyed by `member_state`, `quarter`, `transaction` with the raw value in
-million euro; `national_accounts_quarterly` keyed by `member_state`, `quarter`, `item`, `unit`;
-`social_protection_annual` keyed by `member_state`, `year`, `cofog`, `transaction`; `forecast_vintage` keyed by
+million euro, `national_accounts_quarterly` keyed by `member_state`, `quarter`, `item`, `unit`,
+`social_protection_annual` keyed by `member_state`, `year`, `cofog`, `transaction`, and `forecast_vintage` keyed by
 `release`, `member_state`, `series`, `year`. Gold views: each line in real terms deflated by the GDP deflator,
 its quarterly change as a share of the previous quarter's GDP, the old-age and survivors' share of cash benefits,
 and, for each release and target year, the planned real change of each line and the growth forecast with its
