@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from data_platform_lab.curation.gdp_gold import _connect, load_silver, prepare_gold
+from data_platform_lab.curation.gdp_gold import load_silver, prepare_gold
+from data_platform_lab.curation.gdp_silver import _connect
 from data_platform_lab.orchestration.gdp_deploy import Inputs, selected_publication
 from data_platform_lab.research.catalog import (
     MAX_ARTIFACT,
