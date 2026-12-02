@@ -1,11 +1,12 @@
 # SEC EDGAR buyback announcements and insider sales: source proposal
 
-Status: **proposal only; no ingestion, curation or serving is enabled.**
+Status: **proposal only, no ingestion, curation or serving is enabled.**
 
-The registry has an external-reference record, `sec-edgar-8k-form4-buyback-events`, added on
-branch `source/sec-edgar-8k-form4-buyback-events` of `DiogoRibeiro7/data` (record the merge
-commit here once it exists). It has `storage: authoritative-upstream` and `redistribution: allowed`:
+The registry has an external-reference record, `sec-edgar-8k-form4-buyback-events`, merged into
+`DiogoRibeiro7/data` main by PR #332 (merge commit `ee4bcc3ca6d75e322ba86b9a97fcf6135933c70b`). It has `storage: authoritative-upstream` and `redistribution: allowed`:
 the SEC treats information on sec.gov as public and asks for citation.
+Form 4 filings name the reporting insiders. They are public under Section 16 of the Securities
+Exchange Act of 1934, and the consumer keeps owner CIK codes, role flags and officer titles, never names.
 
 ## Proposed use
 
@@ -25,7 +26,7 @@ shares sold in the 10 trading days before and after, and the daily count from da
 - Historical S&P 500 membership instead of today's list, so removed firms are included.
 - One pinned run of the event table with its run identifier and a hash, so analyses can replay
   without re-fetching hundreds of thousands of filings.
-- A recall check for announcements made outside 8-Ks (annual report, website release); the
+- A recall check for announcements made outside 8-Ks (annual report, website release), the
   detector finds at least one announcement for about 78 percent of firms with data.
 
 ## Why this stays a proposal

@@ -285,7 +285,7 @@ study figures, Love Parade attendance, Movement festival figures and a dated lis
 recognised or funded techno in Germany, Berlin and Detroit. The canonical snapshot is registered;
 platform ingestion is not enabled.
 The [SEC EDGAR buyback events proposal](docs/sec-edgar-buyback-events-proposal.md) describes an
-event table of buyback announcements and insider sales for S&P 500 firms; the inputs are public
+event table of buyback announcements and insider sales for S&P 500 firms. The inputs are public
 filings, and the open points are historical index membership and one pinned run.
 
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
@@ -304,8 +304,9 @@ archives verified Silver/Gold Parquet and resolves exact article contracts
 from a shared private R2 or local archive into a reusable offline cache. The [deployment runbook](docs/gdp-resilience-deployment.md)
 composes the verified stages into explicit preparation, initialization,
 publication and read-only verification commands for private R2 and Neon development.
+
 The [S&P 500 buybacks and CEO pay proposal](docs/sp500-buybacks-ceo-pay-proposal.md) defines the
-intended contract for three small annual series transcribed from web pages; it is blocked on
+intended contract for three small annual series transcribed from web pages. It is blocked on
 reuse terms, a downloadable upstream file and a trusted handoff.
 
 ## DuckDB/Parquet analytical layer
