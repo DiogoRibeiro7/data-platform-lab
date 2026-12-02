@@ -66,7 +66,7 @@ def test_ons_archive_search_pin_and_offline_cache(tmp_path: Path) -> None:
     assert sha256(resolved.path.read_bytes()) == pin.parquet_sha256
     assert resolved.selected_columns == pin.columns
     offline = DataCatalog(root)
-    with patch.object(archive, "get_bytes", side_effect=AssertionError("unexpected network")):
+    with patch("data_platform_lab.research.catalog._read", side_effect=AssertionError("unexpected archive read")):
         assert offline.load(pin).path == resolved.path
         assert catalog.load(pin).path == resolved.path
     # An existing corrupted cache is never silently replaced from the archive.
