@@ -12,7 +12,7 @@ PostgreSQL publication or serving.
 The registry holds both as canonical datasets, `eurostat-portugal-births-age-groups-2026-12-02` and
 `portugal-electronic-music-1990s-2026-12-02`, added on branch
 `data/portugal-electronic-music-1990s-2026-12-02` of `DiogoRibeiro7/data` at commit
-`3161e1172102f78197a5c36156fdaa30e1a5b286` (record the merge commit here once it exists). The
+`d34e2bc4d780503731bdd1ea5302ad1e48fa5da0` (record the merge commit here once it exists). The
 Eurostat files are stored under Eurostat's free re-use policy and the music tables are an author
 compilation under CC BY 4.0, so stored snapshots already exist and redistribution is settled.
 
