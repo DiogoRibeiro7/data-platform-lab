@@ -291,6 +291,12 @@ lodgings and the concentration of hotel beds in Ibiza and Formentera 1960-2000, 
 2000-2025 and by month in 2025, IMS club ticketing 2019-2025 and a dated timeline of venues and owners.
 The canonical snapshot is registered. Platform ingestion is not enabled.
 
+The [Portuguese electronic music and age structure proposal](docs/portugal-electronic-music-1990s-proposal.md)
+defines the intended contract for two datasets used together: Eurostat's live births and population by
+five-year age group for Portugal, 1960-2025, with the 2022 break in series, and three hand-compiled tables
+on Portuguese electronic dance music (a dated timeline 1982-2026, reported figures with their basis and
+Kaos Records catalogue milestones). The canonical snapshots are registered. Platform ingestion is not enabled.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
