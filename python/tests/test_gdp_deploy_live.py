@@ -98,8 +98,15 @@ def test_staged_deployment(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     # Archive all ten actual verified GDP tables without a database connection.
     archive = tmp_path / "research-archive"
     cache = tmp_path / "research-cache"
-    archive_args = ["archive-gdp", *common, *pins, "--backend", "local",
-                    "--archive-root", str(archive)]
+    archive_args = [
+        "archive-gdp",
+        *common,
+        *pins,
+        "--backend",
+        "local",
+        "--archive-root",
+        str(archive),
+    ]
     research_main(archive_args, environ={})
     archive_plan = json.loads(capsys.readouterr().out)
     assert archive_plan["writes"] is False and not archive.exists()
@@ -113,28 +120,36 @@ def test_staged_deployment(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     archive_replay = json.loads(capsys.readouterr().out)
     assert archive_replay["catalog_sha256"] == archived["catalog_sha256"]
     assert archive_replay["files_reused"] == 10 and not archive_replay["catalogue_published"]
-    reader_args = ["--backend", "local", "--archive-root", str(archive),
-                   "--cache-root", str(cache)]
+    reader_args = ["--backend", "local", "--archive-root", str(archive), "--cache-root", str(cache)]
     research_main(["search", "--query", "GDP per capita", *reader_args], environ={})
     discovered = json.loads(capsys.readouterr().out)["datasets"]
-    (economy,) = [row for row in discovered if row["dataset_id"] ==
-                  "gdp-resilience.country_economy_year"]
+    (economy,) = [
+        row for row in discovered if row["dataset_id"] == "gdp-resilience.country_economy_year"
+    ]
     assert economy["rows"] == 1023 and "PRT" in economy["geographies"]
     assert economy["first_year"] == 1995 and economy["last_year"] == 2025
     contract = tmp_path / "article-data.json"
-    contract.write_text(json.dumps({
-        "schema_version": 1, "article_id": "gdp-reuse-test",
-        "datasets": [{
-            "name": "gdp", "dataset_id": economy["dataset_id"],
-            "catalog_sha256": economy["catalog_sha256"],
-            "parquet_sha256": economy["parquet_sha256"],
-            "columns": ["country_iso3", "year", "real_gdp_per_capita_2015_usd"],
-        }],
-    }), encoding="utf-8")
+    contract.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "article_id": "gdp-reuse-test",
+                "datasets": [
+                    {
+                        "name": "gdp",
+                        "dataset_id": economy["dataset_id"],
+                        "catalog_sha256": economy["catalog_sha256"],
+                        "parquet_sha256": economy["parquet_sha256"],
+                        "columns": ["country_iso3", "year", "real_gdp_per_capita_2015_usd"],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
     research_main(["resolve", "--contract", str(contract), *reader_args], environ={})
     resolved = json.loads(capsys.readouterr().out)
-    research_main(["resolve", "--contract", str(contract), "--cache-root", str(cache)],
-                  environ={})
+    research_main(["resolve", "--contract", str(contract), "--cache-root", str(cache)], environ={})
     assert json.loads(capsys.readouterr().out) == resolved
     import duckdb
 
@@ -156,7 +171,10 @@ def test_staged_deployment(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         )
         output = subprocess.run(
             ["Rscript", "--vanilla", "-e", code, str(script), str(contract), str(cache)],
-            capture_output=True, text=True, timeout=60, check=True,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=True,
         )
         r_result = json.loads(output.stdout)
         assert r_result["article_id"] == resolved["article_id"]

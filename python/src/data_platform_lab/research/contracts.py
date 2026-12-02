@@ -57,8 +57,13 @@ def read_contract(path: Path) -> ArticleContract:
         if (
             not isinstance(item, dict)
             or not {"name", "dataset_id", "catalog_sha256", "parquet_sha256"} <= set(item)
-            or not set(item) <= {
-                "name", "dataset_id", "catalog_sha256", "parquet_sha256", "columns",
+            or not set(item)
+            <= {
+                "name",
+                "dataset_id",
+                "catalog_sha256",
+                "parquet_sha256",
+                "columns",
             }
             or not isinstance(item["name"], str)
             or not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", item["name"])
@@ -70,8 +75,10 @@ def read_contract(path: Path) -> ArticleContract:
         if not isinstance(selected, list) or not all(isinstance(name, str) for name in selected):
             raise ResearchDataError("Invalid selected columns.")
         pin = DatasetPin(
-            item["dataset_id"], hash_value(item["catalog_sha256"]),
-            hash_value(item["parquet_sha256"]), tuple(selected),
+            item["dataset_id"],
+            hash_value(item["catalog_sha256"]),
+            hash_value(item["parquet_sha256"]),
+            tuple(selected),
         )
         pin.validate()
         aliases.add(item["name"])

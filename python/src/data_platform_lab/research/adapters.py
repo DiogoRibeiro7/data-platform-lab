@@ -41,8 +41,9 @@ def candidate(
     connection = cast(_Inspection, import_module("duckdb").connect(":memory:"))
     # Names are constants from the installed model definitions, never user SQL.
     try:
-        connection.execute("CREATE TEMP TABLE candidate AS SELECT * FROM read_parquet(?)",
-                           [str(path)])
+        connection.execute(
+            "CREATE TEMP TABLE candidate AS SELECT * FROM read_parquet(?)", [str(path)]
+        )
         fields = connection.execute("DESCRIBE candidate").fetchall()
         if tuple((row[0], row[1]) for row in fields) != definition.columns:
             raise ResearchDataError("Unexpected analytical column names or types.")
@@ -56,7 +57,8 @@ def candidate(
             raise ResearchDataError("Null or duplicated analytical natural grain.")
         finite = [
             f"({name} IS NOT NULL AND NOT isfinite({name}))"
-            for name, kind in definition.columns if kind == "DOUBLE"
+            for name, kind in definition.columns
+            if kind == "DOUBLE"
         ]
         if finite and connection.execute(
             "SELECT count(*) FROM candidate WHERE " + " OR ".join(finite)
@@ -122,7 +124,8 @@ def from_gdp(
     tables = load_gold(plan)
     actual = {
         item.artifact.spec.name: {
-            "rows": len(item.rows), "parquet_sha256": item.artifact.sha256,
+            "rows": len(item.rows),
+            "parquet_sha256": item.artifact.sha256,
             "content_sha256": item.content_sha256,
         }
         for item in tables
@@ -131,7 +134,9 @@ def from_gdp(
         raise ResearchDataError("Prepared Gold evidence differs from verified files.")
     # selected_publication already validated these receipt names and hashes.
     silver = prepare_gold(
-        inputs.sources, inputs.handoff_dir, inputs.manifests / receipt["silver_receipt"],
+        inputs.sources,
+        inputs.handoff_dir,
+        inputs.manifests / receipt["silver_receipt"],
         inputs.root / "silver",
     )
     if silver.vintage_sha256 != vintage:
@@ -145,30 +150,37 @@ def from_gdp(
     pins = inputs.preflight()
     sources = []
     for attribution in plan.attribution:
-        match, = [item for item in pins if item.pin.dataset_id == attribution["dataset_id"]]
-        sources.append({
-            **attribution,
-            "manifest_sha256": match.manifest_sha256,
-            "objects": [
-                {"path": item.source_path, "sha256": item.sha256}
-                for item in sorted(match.pin.objects, key=lambda obj: obj.source_path)
-            ],
-        })
+        (match,) = [item for item in pins if item.pin.dataset_id == attribution["dataset_id"]]
+        sources.append(
+            {
+                **attribution,
+                "manifest_sha256": match.manifest_sha256,
+                "objects": [
+                    {"path": item.source_path, "sha256": item.sha256}
+                    for item in sorted(match.pin.objects, key=lambda obj: obj.source_path)
+                ],
+            }
+        )
     candidates = [
-        candidate(DEFINITIONS[f"gdp-resilience.{item.table}"], item.path,
-                  item.sha256, item.rows)
+        candidate(DEFINITIONS[f"gdp-resilience.{item.table}"], item.path, item.sha256, item.rows)
         for item in silver.inputs
     ]
     candidates.extend(
-        candidate(DEFINITIONS[f"gdp-resilience.{item.artifact.spec.name}"],
-                  item.artifact.path, item.artifact.sha256, len(item.rows))
+        candidate(
+            DEFINITIONS[f"gdp-resilience.{item.artifact.spec.name}"],
+            item.artifact.path,
+            item.artifact.sha256,
+            len(item.rows),
+        )
         for item in tables
     )
     return _bundle("gdp-resilience", plan.vintage, sources, plan.sql_sha256, candidates)
 
 
 def from_ons(
-    root: Path, registry_commit: str, source_sha256: str,
+    root: Path,
+    registry_commit: str,
+    source_sha256: str,
 ) -> tuple[dict[str, Any], tuple[Candidate, ...]]:
     """Adapt an exact ONS v1 curation vintage using its established validation gate."""
     # The ONS catalog imports the optional analytics extra; keep metadata discovery inert.
@@ -179,25 +191,34 @@ def from_ons(
     vintage = catalog.get_vintage(key)
     catalog.verify_vintage_tables(vintage)
     stable = {
-        "dataset_id": ONS, "model_version": key.model_version,
-        "registry_commit": key.registry_commit, "source_sha256": key.source_sha256,
+        "dataset_id": ONS,
+        "model_version": key.model_version,
+        "registry_commit": key.registry_commit,
+        "source_sha256": key.source_sha256,
     }
     identity = sha256(canonical(stable))
-    sources = [{
-        "dataset_id": ONS,
-        "registry_commit": key.registry_commit,
-        "manifest_sha256": vintage.manifest_sha256,
-        "source": {
-            "publisher": vintage.source_publisher, "url": vintage.source_url,
-            "snapshot": vintage.source_snapshot, "retrieved_at": vintage.source_retrieved_at,
-        },
-        "citation": vintage.citation, "license_name": vintage.license_name,
-        "license_url": vintage.license_url,
-        "objects": [{
-            "path": f"datasets/{ONS}/raw/gross-median-weekly-pay.csv",
-            "sha256": key.source_sha256,
-        }],
-    }]
+    sources = [
+        {
+            "dataset_id": ONS,
+            "registry_commit": key.registry_commit,
+            "manifest_sha256": vintage.manifest_sha256,
+            "source": {
+                "publisher": vintage.source_publisher,
+                "url": vintage.source_url,
+                "snapshot": vintage.source_snapshot,
+                "retrieved_at": vintage.source_retrieved_at,
+            },
+            "citation": vintage.citation,
+            "license_name": vintage.license_name,
+            "license_url": vintage.license_url,
+            "objects": [
+                {
+                    "path": f"datasets/{ONS}/raw/gross-median-weekly-pay.csv",
+                    "sha256": key.source_sha256,
+                }
+            ],
+        }
+    ]
     candidates = [
         candidate(DEFINITIONS[f"ons-pay.{name}"], artifact.path, artifact.sha256, artifact.rows)
         for name, artifact in vintage.artifacts.items()

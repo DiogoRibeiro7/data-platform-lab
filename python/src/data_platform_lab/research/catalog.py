@@ -36,8 +36,10 @@ class ResearchDataError(ValueError):
 def canonical(value: object) -> bytes:
     """Canonical JSON bytes; all catalogue fingerprints use this encoding."""
     return (
-        json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
-                   allow_nan=False) + "\n"
+        json.dumps(
+            value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+        )
+        + "\n"
     ).encode("utf-8")
 
 
@@ -145,8 +147,10 @@ class TableEntry:
     def pin(self, selected_columns: tuple[str, ...] = ()) -> DatasetPin:
         """Build a reproducible dependency without selecting an implicit latest."""
         result = DatasetPin(
-            self.definition.dataset_id, self.catalog_sha256,
-            self.parquet_sha256, selected_columns,
+            self.definition.dataset_id,
+            self.catalog_sha256,
+            self.parquet_sha256,
+            selected_columns,
         )
         result.validate()
         return result
@@ -188,7 +192,8 @@ class ResolvedDataset:
 
     def describe(self) -> dict[str, object]:
         return {
-            **self.entry.describe(), "path": str(self.path),
+            **self.entry.describe(),
+            "path": str(self.path),
             "selected_columns": list(self.selected_columns),
         }
 
@@ -207,8 +212,14 @@ def _sources(raw: object, family: str) -> tuple[dict[str, Any], ...]:
         raise ResearchDataError("Incomplete catalogue source inventory.")
     for item in raw:
         if set(item) != {
-            "dataset_id", "registry_commit", "manifest_sha256", "source",
-            "citation", "license_name", "license_url", "objects",
+            "dataset_id",
+            "registry_commit",
+            "manifest_sha256",
+            "source",
+            "citation",
+            "license_name",
+            "license_url",
+            "objects",
         }:
             raise ResearchDataError("Unexpected catalogue source fields.")
         dataset = _text(item["dataset_id"])
@@ -219,7 +230,10 @@ def _sources(raw: object, family: str) -> tuple[dict[str, Any], ...]:
             _text(item[field])
         source = item["source"]
         if not isinstance(source, dict) or set(source) != {
-            "publisher", "url", "snapshot", "retrieved_at",
+            "publisher",
+            "url",
+            "snapshot",
+            "retrieved_at",
         }:
             raise ResearchDataError("Incomplete original provider attribution.")
         for value in source.values():
@@ -251,25 +265,25 @@ def parse_manifest(raw: bytes, identity: str) -> tuple[TableEntry, ...]:
     value = json.loads(raw)
     if (
         not isinstance(value, dict)
-        or set(value) != {"schema_version", "family", "vintage_sha256", "sources",
-                           "sql_sha256", "tables"}
+        or set(value)
+        != {"schema_version", "family", "vintage_sha256", "sources", "sql_sha256", "tables"}
         or type(value["schema_version"]) is not int
         or value["schema_version"] != 1
         or canonical(value) != raw
     ):
         raise ResearchDataError("Invalid canonical catalogue manifest.")
     family = _text(value["family"])
-    definitions = {
-        key: spec for key, spec in DEFINITIONS.items() if key.startswith(family + ".")
-    }
+    definitions = {key: spec for key, spec in DEFINITIONS.items() if key.startswith(family + ".")}
     if not definitions:
         raise ResearchDataError("Unsupported analytical model family.")
     vintage = hash_value(value["vintage_sha256"])
     sources = _sources(value["sources"], family)
     sql = value["sql_sha256"]
-    expected_sql = {
-        spec.name for spec in definitions.values() if spec.layer == "gold"
-    } if family == "gdp-resilience" else set()
+    expected_sql = (
+        {spec.name for spec in definitions.values() if spec.layer == "gold"}
+        if family == "gdp-resilience"
+        else set()
+    )
     if not isinstance(sql, dict) or set(sql) != expected_sql:
         raise ResearchDataError("Incomplete model SQL fingerprints.")
     for digest in sql.values():
@@ -285,8 +299,15 @@ def parse_manifest(raw: bytes, identity: str) -> tuple[TableEntry, ...]:
     entries = []
     for item in tables:
         if set(item) != {
-            "dataset_id", "parquet_sha256", "size_bytes", "rows", "first_year",
-            "last_year", "geographies", "columns", "grain",
+            "dataset_id",
+            "parquet_sha256",
+            "size_bytes",
+            "rows",
+            "first_year",
+            "last_year",
+            "geographies",
+            "columns",
+            "grain",
         }:
             raise ResearchDataError("Unexpected table metadata fields.")
         definition = definitions[item["dataset_id"]]
@@ -302,17 +323,28 @@ def parse_manifest(raw: bytes, identity: str) -> tuple[TableEntry, ...]:
         elif first is not None or last is not None:
             raise ResearchDataError("Empty table must not have a year range.")
         if (
-            not isinstance(geo, list) or len(geo) > 10_000
+            not isinstance(geo, list)
+            or len(geo) > 10_000
             or not all(isinstance(code, str) and 0 < len(code) <= 256 for code in geo)
-            or geo != sorted(set(geo)) or (rows > 0) != bool(geo)
+            or geo != sorted(set(geo))
+            or (rows > 0) != bool(geo)
         ):
             raise ResearchDataError("Invalid geographical grid coverage.")
-        entries.append(TableEntry(
-            definition, identity, vintage, hash_value(item["parquet_sha256"]),
-            size, rows, first, last, tuple(geo),
-            tuple(source for source in sources if source["dataset_id"] in definition.sources),
-            sql.get(definition.name) if definition.layer == "gold" else None,
-        ))
+        entries.append(
+            TableEntry(
+                definition,
+                identity,
+                vintage,
+                hash_value(item["parquet_sha256"]),
+                size,
+                rows,
+                first,
+                last,
+                tuple(geo),
+                tuple(source for source in sources if source["dataset_id"] in definition.sources),
+                sql.get(definition.name) if definition.layer == "gold" else None,
+            )
+        )
     return tuple(sorted(entries, key=lambda entry: entry.definition.dataset_id))
 
 
@@ -337,7 +369,9 @@ def _immutable_put(store: BlobStore, key: str, payload: bytes, maximum: int) -> 
 
 
 def publish_catalogue(
-    store: BlobStore, manifest: dict[str, Any], candidates: tuple[Candidate, ...],
+    store: BlobStore,
+    manifest: dict[str, Any],
+    candidates: tuple[Candidate, ...],
 ) -> dict[str, object]:
     """Verify all candidate metadata, archive bytes, then expose the complete catalogue."""
     raw = canonical(manifest)
@@ -345,9 +379,9 @@ def publish_catalogue(
     entries = parse_manifest(raw, identity)
     by_id = {item.metadata["dataset_id"]: item for item in candidates}
     if (
-        len(candidates) != len(entries) or set(by_id) != {
-            entry.definition.dataset_id for entry in entries
-        } or manifest["tables"] != [item.metadata for item in candidates]
+        len(candidates) != len(entries)
+        or set(by_id) != {entry.definition.dataset_id for entry in entries}
+        or manifest["tables"] != [item.metadata for item in candidates]
     ):
         raise ResearchDataError("Candidate inventory differs from manifest.")
     # All local files and existing immutable destinations are checked before any write.
@@ -366,13 +400,16 @@ def publish_catalogue(
         payload = read_file(by_id[entry.definition.dataset_id].path, MAX_ARTIFACT)
         if len(payload) != entry.size_bytes or sha256(payload) != entry.parquet_sha256:
             raise ResearchDataError("Candidate changed during archival.")
-        published += int(_immutable_put(store, _artifact_key(entry.parquet_sha256),
-                                        payload, MAX_ARTIFACT))
+        published += int(
+            _immutable_put(store, _artifact_key(entry.parquet_sha256), payload, MAX_ARTIFACT)
+        )
     created = _immutable_put(store, manifest_key, raw, MAX_MANIFEST)
     return {
-        "catalog_sha256": identity, "vintage_sha256": manifest["vintage_sha256"],
+        "catalog_sha256": identity,
+        "vintage_sha256": manifest["vintage_sha256"],
         "tables": [entry.describe() for entry in entries],
-        "files_published": published, "files_reused": len(entries) - published,
+        "files_published": published,
+        "files_reused": len(entries) - published,
         "catalogue_published": created,
     }
 
@@ -448,9 +485,11 @@ class DataCatalog:
         """Search names, descriptions, columns, units and canonical dataset IDs."""
         terms = query.lower().split()
         return tuple(
-            entry for entry in self.list()
-            if all(term in json.dumps(entry.describe(), ensure_ascii=False).lower()
-                   for term in terms)
+            entry
+            for entry in self.list()
+            if all(
+                term in json.dumps(entry.describe(), ensure_ascii=False).lower() for term in terms
+            )
         )
 
     def load(self, pin: DatasetPin) -> ResolvedDataset:
@@ -474,6 +513,6 @@ class DataCatalog:
             raise ResearchDataError("Parquet checksum or size differs from the selected version.")
         if not existing:
             _cache_write(path, payload, entry.size_bytes)
-        return ResolvedDataset(entry, path, pin.columns or tuple(
-            name for name, _ in entry.definition.columns
-        ))
+        return ResolvedDataset(
+            entry, path, pin.columns or tuple(name for name, _ in entry.definition.columns)
+        )

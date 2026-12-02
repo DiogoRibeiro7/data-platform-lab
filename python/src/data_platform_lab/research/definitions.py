@@ -39,26 +39,44 @@ class Definition:
 def _gdp_gold(name: str, description: str, geography: str, sources: tuple[str, ...]) -> Definition:
     spec = TABLES[name]
     return Definition(
-        f"gdp-resilience.{name}", "gold", description, spec.columns, spec.keys,
-        "year", geography, sources, f"dpl_gdp_v1.{name}",
+        f"gdp-resilience.{name}",
+        "gold",
+        description,
+        spec.columns,
+        spec.keys,
+        "year",
+        geography,
+        sources,
+        f"dpl_gdp_v1.{name}",
     )
 
 
 def _gdp_silver(name: str, source: str, description: str, *, wb: bool) -> Definition:
     return Definition(
-        f"gdp-resilience.{name}", "silver", description,
+        f"gdp-resilience.{name}",
+        "silver",
+        description,
         WORLD_BANK_COLUMNS if wb else EUROSTAT_COLUMNS,
         tuple((WORLD_BANK_KEY if wb else EUROSTAT_KEY).split(", ")),
-        "year", "country_iso3" if wb else "geo", (source,),
+        "year",
+        "country_iso3" if wb else "geo",
+        (source,),
     )
 
 
-def _ons(name: str, fields: str, grain: tuple[str, ...], geography: str,
-         description: str, *, gold: bool) -> Definition:
+def _ons(
+    name: str, fields: str, grain: tuple[str, ...], geography: str, description: str, *, gold: bool
+) -> Definition:
     columns = tuple((item.split(":")[0], item.split(":")[1]) for item in fields.split())
     return Definition(
-        f"ons-pay.{name}", "gold" if gold else "silver", description,
-        columns, grain, "pay_year", geography, (ONS,),
+        f"ons-pay.{name}",
+        "gold" if gold else "silver",
+        description,
+        columns,
+        grain,
+        "pay_year",
+        geography,
+        (ONS,),
         f"public.ons_pay_{name}" if gold else None,
     )
 
@@ -69,25 +87,33 @@ DEFINITIONS = {
         _gdp_gold(
             "country_economy_year",
             "GDP, population, real GDP per capita, growth, sector shares and concentration",
-            "country_iso3", (WDI,),
+            "country_iso3",
+            (WDI,),
         ),
         _gdp_gold(
             "country_wealth_year",
             "Real chained wealth per capita, capital components and GDP growth comparison",
-            "country_iso3", (CWON, WDI),
+            "country_iso3",
+            (CWON, WDI),
         ),
         _gdp_gold(
             "eurostat_sector_year",
             "European industry gross value added, hours worked, sector shares and productivity",
-            "geo", (A10, A64),
+            "geo",
+            (A10, A64),
         ),
         _gdp_gold(
             "eurostat_concentration_year",
             "European industry concentration HHI, effective sectors and reconciliation residuals",
-            "geo", (A10, A64),
+            "geo",
+            (A10, A64),
         ),
-        _gdp_silver("wdi_observations", WDI, "World Bank WDI GDP and population indicators", wb=True),
-        _gdp_silver("cwon_observations", CWON, "World Bank comprehensive wealth indicators", wb=True),
+        _gdp_silver(
+            "wdi_observations", WDI, "World Bank WDI GDP and population indicators", wb=True
+        ),
+        _gdp_silver(
+            "cwon_observations", CWON, "World Bank comprehensive wealth indicators", wb=True
+        ),
         _gdp_silver("nama_10_a10", A10, "Eurostat A10 gross value added observations", wb=False),
         _gdp_silver("nama_10_a10_e", A10, "Eurostat A10 employment and hours", wb=False),
         _gdp_silver("nama_10_a64", A64, "Eurostat A64 industry national accounts", wb=False),
@@ -97,7 +123,8 @@ DEFINITIONS = {
             """area_code:VARCHAR area_name:VARCHAR geography:VARCHAR reference_date:DATE
             pay_year:INTEGER weekly_pay_gbp:DOUBLE lci_95_gbp:DOUBLE uci_95_gbp:DOUBLE
             status_code:VARCHAR notes:VARCHAR source_sha256:VARCHAR registry_commit:VARCHAR""",
-            ("area_code", "reference_date"), "area_code",
+            ("area_code", "reference_date"),
+            "area_code",
             "ONS nominal gross median weekly pay, confidence intervals and suppression flags",
             gold=False,
         ),
@@ -107,7 +134,8 @@ DEFINITIONS = {
             areas_without_pay:BIGINT min_area_weekly_pay_gbp:DOUBLE
             median_area_weekly_pay_gbp:DOUBLE max_area_weekly_pay_gbp:DOUBLE
             source_sha256:VARCHAR registry_commit:VARCHAR""",
-            ("geography", "pay_year"), "geography",
+            ("geography", "pay_year"),
+            "geography",
             "Unweighted distributions of area-level weekly pay by geography type; not national pay",
             gold=True,
         ),
@@ -117,7 +145,8 @@ DEFINITIONS = {
             weekly_pay_gbp:DOUBLE status_code:VARCHAR previous_year:INTEGER
             previous_weekly_pay_gbp:DOUBLE yoy_nominal_pct:DOUBLE
             source_sha256:VARCHAR registry_commit:VARCHAR""",
-            ("area_code", "pay_year"), "area_code",
+            ("area_code", "pay_year"),
+            "area_code",
             "Local authority nominal weekly pay and adjacent-year percentage changes",
             gold=True,
         ),
@@ -178,21 +207,24 @@ def unit(name: str) -> str | None:
 
 def columns(definition: Definition) -> list[dict[str, str | None]]:
     """Return machine-readable names, physical types and unit metadata."""
-    return [
-        {"name": name, "type": dtype, "unit": unit(name)}
-        for name, dtype in definition.columns
-    ]
+    return [{"name": name, "type": dtype, "unit": unit(name)} for name, dtype in definition.columns]
 
 
 def describe_models() -> list[dict[str, object]]:
     """Advertise supported definitions, not proof of any archived deployment."""
     return [
         {
-            "dataset_id": item.dataset_id, "model_version": 1, "layer": item.layer,
-            "description": item.description, "grain": list(item.grain),
-            "columns": columns(item), "source_dataset_ids": list(item.sources),
-            "year_column": item.year_column, "geography_column": item.geography_column,
-            "postgres_relation": item.postgres_relation, "state": "model_defined",
+            "dataset_id": item.dataset_id,
+            "model_version": 1,
+            "layer": item.layer,
+            "description": item.description,
+            "grain": list(item.grain),
+            "columns": columns(item),
+            "source_dataset_ids": list(item.sources),
+            "year_column": item.year_column,
+            "geography_column": item.geography_column,
+            "postgres_relation": item.postgres_relation,
+            "state": "model_defined",
         }
         for item in sorted(DEFINITIONS.values(), key=lambda value: value.dataset_id)
     ]

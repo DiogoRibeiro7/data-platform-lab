@@ -26,7 +26,10 @@ CURATED_PREFIX = "research/curated"
 
 
 def _store(
-    args: argparse.Namespace, settings: Mapping[str, str], *, write: bool,
+    args: argparse.Namespace,
+    settings: Mapping[str, str],
+    *,
+    write: bool,
 ) -> BlobStore | None:
     """Construct an explicit archive backend, with no database or provider fallback."""
     if args.backend == "offline":
@@ -45,8 +48,12 @@ def _store(
         raise ResearchDataError("Supply the private bucket-scoped R2 credentials.")
     assert bucket is not None and endpoint is not None
     return S3BlobStore.from_boto3(
-        bucket=bucket, endpoint_url=endpoint, region_name="auto",
-        access_key_id=key, secret_access_key=secret, key_prefix=CURATED_PREFIX,
+        bucket=bucket,
+        endpoint_url=endpoint,
+        region_name="auto",
+        access_key_id=key,
+        secret_access_key=secret,
+        key_prefix=CURATED_PREFIX,
     )
 
 
@@ -54,8 +61,8 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
     """Preview archival locally by default; only --apply writes an archive."""
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument(
-        "operation", choices=("models", "list", "search", "archive-gdp",
-                              "archive-ons", "load", "resolve"),
+        "operation",
+        choices=("models", "list", "search", "archive-gdp", "archive-ons", "load", "resolve"),
     )
     parser.add_argument("--backend", choices=("offline", "local", "r2"), default="offline")
     parser.add_argument("--archive-root", type=Path)
@@ -87,18 +94,28 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
             result: dict[str, object] = {"models": describe_models()}
         elif args.operation in ("archive-gdp", "archive-ons"):
             if args.operation == "archive-gdp":
-                if not all((args.sources, args.handoff_dir, args.work_root,
-                            args.prepared_receipt, args.vintage_sha256)):
+                if not all(
+                    (
+                        args.sources,
+                        args.handoff_dir,
+                        args.work_root,
+                        args.prepared_receipt,
+                        args.vintage_sha256,
+                    )
+                ):
                     parser.error("Select the exact GDP preparation receipt, workspace and vintage.")
                 manifest, candidates = from_gdp(
                     Inputs(args.sources, args.handoff_dir, args.work_root.resolve()),
-                    args.prepared_receipt, args.vintage_sha256,
+                    args.prepared_receipt,
+                    args.vintage_sha256,
                 )
             else:
                 if not all((args.work_root, args.registry_commit, args.source_sha256)):
                     parser.error("Select the exact ONS curation root and registry/source pins.")
                 manifest, candidates = from_ons(
-                    args.work_root.resolve(), args.registry_commit, args.source_sha256,
+                    args.work_root.resolve(),
+                    args.registry_commit,
+                    args.source_sha256,
                 )
             raw = canonical(manifest)
             identity = sha256(raw)
@@ -108,8 +125,10 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                 result = publish_catalogue(store, manifest, candidates)
             else:
                 result = {
-                    "operation": "archive_plan", "writes": False,
-                    "catalog_sha256": identity, "vintage_sha256": manifest["vintage_sha256"],
+                    "operation": "archive_plan",
+                    "writes": False,
+                    "catalog_sha256": identity,
+                    "vintage_sha256": manifest["vintage_sha256"],
                     "tables": [entry.describe() for entry in parse_manifest(raw, identity)],
                 }
         else:
@@ -122,7 +141,10 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                 if not all((args.dataset_id, args.catalog_sha256, args.parquet_sha256)):
                     parser.error("Select the exact dataset, catalogue and artifact SHA-256.")
                 pin = DatasetPin(
-                    args.dataset_id, args.catalog_sha256, args.parquet_sha256, tuple(args.column),
+                    args.dataset_id,
+                    args.catalog_sha256,
+                    args.parquet_sha256,
+                    tuple(args.column),
                 )
                 pin.validate()
             catalog = DataCatalog(args.cache_root, store=_store(args, settings, write=False))
@@ -138,7 +160,9 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                 result = resolve_contract(catalog, contract)
     except Exception:
         # Remote driver errors may contain credential-bearing values.
-        parser.exit(1, "Research data operation failed; check exact pins, model and archive access.\n")
+        parser.exit(
+            1, "Research data operation failed; check exact pins, model and archive access.\n"
+        )
     print(canonical(result).decode("utf-8"), end="")
 
 

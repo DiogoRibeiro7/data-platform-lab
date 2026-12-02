@@ -27,6 +27,7 @@ from data_platform_lab.orchestration.ons_pay_postgres_cli import main as ons_pay
 from data_platform_lab.orchestration.ons_pay_refresh_cli import main as ons_pay_refresh_main
 from data_platform_lab.orchestration.ons_pay_transform_cli import main as ons_pay_transform_main
 from data_platform_lab.recovery.cli import main as recovery_main
+from data_platform_lab.research.cli import main as research_data_main
 from data_platform_lab.serving.cli import main as ons_pay_serve_main
 from data_platform_lab.serving.gdp_postgres_cli import main as gdp_resilience_postgres_main
 from data_platform_lab.serving.gdp_reader_cli import main as gdp_resilience_serve_main
@@ -36,7 +37,6 @@ from data_platform_lab.serving.publish_cli import main as ons_pay_publish_main
 from data_platform_lab.serving.publish_evidence_cli import main as ons_pay_publication_history_main
 from data_platform_lab.serving.publish_plan_cli import main as ons_pay_publish_plan_main
 from data_platform_lab.serving.release_cli import main as ons_pay_release_main
-from data_platform_lab.research.cli import main as research_data_main
 from data_platform_lab.storage.cli import main as storage_main
 from data_platform_lab.streaming.cli import main as streaming_main
 from data_platform_lab.warehouse.cli import main as warehouse_main

@@ -66,7 +66,10 @@ def test_ons_archive_search_pin_and_offline_cache(tmp_path: Path) -> None:
     assert sha256(resolved.path.read_bytes()) == pin.parquet_sha256
     assert resolved.selected_columns == pin.columns
     offline = DataCatalog(root)
-    with patch("data_platform_lab.research.catalog._read", side_effect=AssertionError("unexpected archive read")):
+    with patch(
+        "data_platform_lab.research.catalog._read",
+        side_effect=AssertionError("unexpected archive read"),
+    ):
         assert offline.load(pin).path == resolved.path
         assert catalog.load(pin).path == resolved.path
     # An existing corrupted cache is never silently replaced from the archive.
@@ -83,11 +86,15 @@ def test_article_contract_selects_exact_artifact_and_alias(tmp_path: Path) -> No
     document = {
         "schema_version": 1,
         "article_id": "wage-comparison",
-        "datasets": [{
-            "name": "pay", "dataset_id": entry.definition.dataset_id,
-            "catalog_sha256": entry.catalog_sha256, "parquet_sha256": entry.parquet_sha256,
-            "columns": ["pay_year", "median_area_weekly_pay_gbp"],
-        }],
+        "datasets": [
+            {
+                "name": "pay",
+                "dataset_id": entry.definition.dataset_id,
+                "catalog_sha256": entry.catalog_sha256,
+                "parquet_sha256": entry.parquet_sha256,
+                "columns": ["pay_year", "median_area_weekly_pay_gbp"],
+            }
+        ],
     }
     path = tmp_path / "article-data.json"
     path.write_bytes(canonical(document))
@@ -119,7 +126,7 @@ def test_archive_refuses_drift_and_missing_objects(tmp_path: Path) -> None:
     with pytest.raises(ResearchDataError, match="inventory"):
         parse_manifest(malformed, sha256(malformed))
     catalog = DataCatalog(tmp_path / "cache", store=archive)
-    entry, = catalog.search("unweighted")
+    (entry,) = catalog.search("unweighted")
     artifact = archive.root / f"{ARTIFACT_PREFIX}/{entry.parquet_sha256}.parquet"
     artifact.write_bytes(b"corrupt")
     with pytest.raises(ResearchDataError, match="checksum or size"):
