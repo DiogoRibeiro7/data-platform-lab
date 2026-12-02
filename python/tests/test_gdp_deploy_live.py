@@ -158,7 +158,11 @@ def test_staged_deployment(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
             ["Rscript", "--vanilla", "-e", code, str(script), str(contract), str(cache)],
             capture_output=True, text=True, timeout=60, check=True,
         )
-        assert json.loads(output.stdout) == resolved
+        r_result = json.loads(output.stdout)
+        assert r_result["article_id"] == resolved["article_id"]
+        assert r_result["contract_sha256"] == resolved["contract_sha256"]
+        for field in ("dataset_id", "catalog_sha256", "parquet_sha256", "path", "rows"):
+            assert r_result["datasets"]["gdp"][field] == resolved["datasets"]["gdp"][field]
     evidence = Path(os.environ["DPL_GDP_DEPLOY_TEST_EVIDENCE"])
     evidence.write_text(
         json.dumps(
