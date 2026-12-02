@@ -1,7 +1,7 @@
 # EU funds absorption panel: canonical source proposal
 
-Status: **blocked on a merge and a trusted handoff**. Three of the four inputs are canonical datasets of the
-data registry on an unmerged branch, and the fourth (AMECO) is already canonical on `main`. This proposal
+Status: **blocked on a trusted handoff**. All four inputs are canonical datasets on the registry's `main` (the
+three new ones merged at `332a775`, AMECO at `572cdcfc`). This proposal
 defines the intended consumer contract for a member-state panel of how fast EU funds are selected, spent and
 paid, next to administrative capacity and fiscal space. It does not enable ingestion, curation, PostgreSQL
 publication or serving.
@@ -19,7 +19,7 @@ period and the 2028-2034 frame will need the same panel.
 
 | Property | Selected value |
 | --- | --- |
-| Registry datasets | `ec-cohesion-absorption-2026-12-01`, `eurostat-rrf-government-flows-2026-12-01` and `world-bank-wgi-2026-12-01` (branch `consumer/medium-blog-eu-funds-absorption`, commit `b41876fb`, record the merge commit here once it exists) and `ec-ameco-autumn-2026-2026-11-27` (commit `572cdcfc`) |
+| Registry datasets | `ec-cohesion-absorption-2026-12-01`, `eurostat-rrf-government-flows-2026-12-01` and `world-bank-wgi-2026-12-01` (added at commit `b41876fb`, merged to `main` at `332a775`) and `ec-ameco-autumn-2026-2026-11-27` (commit `572cdcfc`) |
 | Cohesion payments | Annual EU payments by member state, 2007-2013 (`kk86-ceun`), programme allocations and closure payments, 2007-2013 (`aqhg-azqx`), programme payments by year, 2014-2020 (`gayr-92qh`) and 2021-2027 (`pbbz-hmfu`) |
 | Selection and spending | Planned amounts, cost of selected projects and eligible expenditure declared, by member state and fund: 2014-2020 by year (`99js-gm52`), 2021-2027 by reporting cycle (`3git-md5z`, intervention-field rows) |
 | Recovery and Resilience Facility | Eurostat `gov_rrf_fa` (funds received, positions) and `gov_rrf_use` (expenditure financed), grants and loans, in euro, % of GDP and % of allocation |
@@ -52,7 +52,6 @@ the matching capacity and fiscal-space covariates.
 
 ## Handoff requested
 
-1. Merge the registry branch and record the merge commit above.
-2. Hand off the three datasets at that commit and AMECO at its commit, ingest the raw files without
+1. Hand off the three datasets at `332a775` and AMECO at its commit, ingest the raw files without
    modification and build the silver tables.
-3. Register the platform as a consumer of the four datasets.
+2. Register the platform as a consumer of the four datasets.
