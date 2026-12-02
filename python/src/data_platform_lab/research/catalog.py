@@ -423,7 +423,7 @@ class DataCatalog:
 
     def list(self) -> tuple[TableEntry, ...]:
         """List every exact archived version; never infer a latest version."""
-        identities = set()
+        identities: set[str] = set()
         directory = self._cache_path(CATALOG_PREFIX)
         if directory.exists():
             identities.update(hash_value(path.stem) for path in directory.glob("*.json"))
