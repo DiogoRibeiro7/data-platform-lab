@@ -284,6 +284,9 @@ defines the intended contract for five hand-compiled tables: Berlin tourism, the
 study figures, Love Parade attendance, Movement festival figures and a dated list of public acts that
 recognised or funded techno in Germany, Berlin and Detroit. The canonical snapshot is registered;
 platform ingestion is not enabled.
+The [SEC EDGAR buyback events proposal](docs/sec-edgar-buyback-events-proposal.md) describes an
+event table of buyback announcements and insider sales for S&P 500 firms; the inputs are public
+filings, and the open points are historical index membership and one pinned run.
 
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
