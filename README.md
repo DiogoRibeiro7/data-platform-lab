@@ -279,6 +279,12 @@ positions and matched cross-national opinion similarities. Ten research input fi
 are recorded as external references. Platform ingestion remains blocked on source-specific
 rights approval, canonical promotion and a trusted handoff; no database or storage writes are enabled.
 
+The [techno heritage in Detroit and Berlin proposal](docs/detroit-berlin-techno-heritage-proposal.md)
+defines the intended contract for five hand-compiled tables: Berlin tourism, the Clubcommission
+study figures, Love Parade attendance, Movement festival figures and a dated list of public acts that
+recognised or funded techno in Germany, Berlin and Detroit. The canonical snapshot is registered;
+platform ingestion is not enabled.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
