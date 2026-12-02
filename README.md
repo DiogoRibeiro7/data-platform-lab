@@ -263,8 +263,15 @@ inputs are canonical registry datasets on `main`, so it is blocked only on a tru
 The [EU funds absorption panel proposal](docs/eu-funds-absorption-panel-proposal.md) defines the intended
 contract for a member-state panel of how fast EU funds are selected, spent and paid (cohesion policy 2007-2013,
 2014-2020 and 2021-2027, and the Recovery and Resilience Facility in government accounts), next to
-administrative capacity (Worldwide Governance Indicators) and fiscal space (AMECO). The three new inputs are
-canonical registry datasets on an unmerged branch, so it is blocked on that merge and a trusted handoff.
+administrative capacity (Worldwide Governance Indicators) and fiscal space (AMECO). All four inputs are
+canonical registry datasets on `main`, so it is blocked only on a trusted handoff.
+
+The [spending-line multipliers panel proposal](docs/spending-line-multipliers-panel-proposal.md) defines the
+intended contract for a quarterly EU27 panel of general government expenditure by ESA transaction (wages, cash
+benefits, transfers in kind, intermediate consumption, subsidies, investment) next to GDP and private
+consumption, an annual split of cash benefits by social protection function, and the Commission's archived
+autumn forecasts of each line. The new input is a canonical registry dataset on an unmerged branch, so it is
+blocked on that merge and a trusted handoff.
 
 The [LLM political reference proposal](docs/llm-political-reference-proposal.md)
 defines a reusable contract for published model questionnaire summaries, European party-wave
