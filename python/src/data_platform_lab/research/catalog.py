@@ -140,6 +140,7 @@ class TableEntry:
     last_year: int | None
     geographies: tuple[str, ...]
     sources: tuple[dict[str, Any], ...]
+    model_sql_sha256: str | None
 
     def pin(self, selected_columns: tuple[str, ...] = ()) -> DatasetPin:
         """Build a reproducible dependency without selecting an implicit latest."""
@@ -170,6 +171,8 @@ class TableEntry:
             "vintage_sha256": self.vintage_sha256,
             "parquet_sha256": self.parquet_sha256,
             "sources": list(self.sources),
+            "registry_repository": "DiogoRibeiro7/data",
+            "model_sql_sha256": self.model_sql_sha256,
             "postgres_relation": self.definition.postgres_relation,
             "state": "archived_parquet",
         }
@@ -308,6 +311,7 @@ def parse_manifest(raw: bytes, identity: str) -> tuple[TableEntry, ...]:
             definition, identity, vintage, hash_value(item["parquet_sha256"]),
             size, rows, first, last, tuple(geo),
             tuple(source for source in sources if source["dataset_id"] in definition.sources),
+            sql.get(definition.name) if definition.layer == "gold" else None,
         ))
     return tuple(sorted(entries, key=lambda entry: entry.definition.dataset_id))
 
@@ -428,6 +432,8 @@ class DataCatalog:
             if len(objects) > MAX_CATALOGUES:
                 raise ResearchDataError("Catalogue discovery exceeds its manifest budget.")
             for obj in objects:
+                if not obj.key.startswith(CATALOG_PREFIX + "/"):
+                    continue
                 match = re.fullmatch(CATALOG_PREFIX + r"/([0-9a-f]{64})\.json", obj.key)
                 if match is None or obj.size_bytes > MAX_MANIFEST:
                     raise ResearchDataError("Unexpected catalogue object.")
