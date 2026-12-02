@@ -36,6 +36,7 @@ from data_platform_lab.serving.publish_cli import main as ons_pay_publish_main
 from data_platform_lab.serving.publish_evidence_cli import main as ons_pay_publication_history_main
 from data_platform_lab.serving.publish_plan_cli import main as ons_pay_publish_plan_main
 from data_platform_lab.serving.release_cli import main as ons_pay_release_main
+from data_platform_lab.research.cli import main as research_data_main
 from data_platform_lab.storage.cli import main as storage_main
 from data_platform_lab.streaming.cli import main as streaming_main
 from data_platform_lab.warehouse.cli import main as warehouse_main
@@ -70,6 +71,7 @@ _COMMANDS: dict[str, CommandHandler] = {
     "ons-pay-transform": ons_pay_transform_main,
     "recovery": recovery_main,
     "registry-ingest": registry_ingest_main,
+    "research-data": research_data_main,
     "storage": storage_main,
     "stream": streaming_main,
     "warehouse": warehouse_main,
