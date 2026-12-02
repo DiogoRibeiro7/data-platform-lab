@@ -285,6 +285,12 @@ study figures, Love Parade attendance, Movement festival figures and a dated lis
 recognised or funded techno in Germany, Berlin and Detroit. The canonical snapshot is registered;
 platform ingestion is not enabled.
 
+The [Ibiza tourism, hotel concentration and club ticketing proposal](docs/ibiza-tourism-clubs-history-proposal.md)
+defines the intended contract for ten hand-compiled tables: Ibiza's population 1900-2025, tourist
+lodgings and the concentration of hotel beds in Ibiza and Formentera 1960-2000, airport passengers
+2000-2025 and by month in 2025, IMS club ticketing 2019-2025 and a dated timeline of venues and owners.
+The canonical snapshot is registered. Platform ingestion is not enabled.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
