@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 from pathlib import Path
 
 import pytest
 
 from data_platform_lab.orchestration.gdp_deploy_cli import main
+from data_platform_lab.research.cli import main as research_main
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("DPL_GDP_DEPLOY_TEST") != "1",
@@ -93,6 +95,70 @@ def test_staged_deployment(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     checked = run(["verify", *common, *pins, *target], credentials=True)
     assert checked["status"] == "verified" and checked["publication_receipt"] is None
     assert checked["tables"] == first["tables"]
+    # Archive all ten actual verified GDP tables without a database connection.
+    archive = tmp_path / "research-archive"
+    cache = tmp_path / "research-cache"
+    archive_args = ["archive-gdp", *common, *pins, "--backend", "local",
+                    "--archive-root", str(archive)]
+    research_main(archive_args, environ={})
+    archive_plan = json.loads(capsys.readouterr().out)
+    assert archive_plan["writes"] is False and not archive.exists()
+    research_main([*archive_args, "--apply"], environ={})
+    archived = json.loads(capsys.readouterr().out)
+    assert archived["catalog_sha256"] == archive_plan["catalog_sha256"]
+    assert archived["files_published"] == 10
+    assert sum(row["rows"] for row in archived["tables"] if row["layer"] == "gold") == 34865
+    assert sum(row["rows"] for row in archived["tables"] if row["layer"] == "silver") == 331134
+    research_main([*archive_args, "--apply"], environ={})
+    archive_replay = json.loads(capsys.readouterr().out)
+    assert archive_replay["catalog_sha256"] == archived["catalog_sha256"]
+    assert archive_replay["files_reused"] == 10 and not archive_replay["catalogue_published"]
+    reader_args = ["--backend", "local", "--archive-root", str(archive),
+                   "--cache-root", str(cache)]
+    research_main(["search", "--query", "GDP per capita", *reader_args], environ={})
+    discovered = json.loads(capsys.readouterr().out)["datasets"]
+    (economy,) = [row for row in discovered if row["dataset_id"] ==
+                  "gdp-resilience.country_economy_year"]
+    assert economy["rows"] == 1023 and "PRT" in economy["geographies"]
+    assert economy["first_year"] == 1995 and economy["last_year"] == 2025
+    contract = tmp_path / "article-data.json"
+    contract.write_text(json.dumps({
+        "schema_version": 1, "article_id": "gdp-reuse-test",
+        "datasets": [{
+            "name": "gdp", "dataset_id": economy["dataset_id"],
+            "catalog_sha256": economy["catalog_sha256"],
+            "parquet_sha256": economy["parquet_sha256"],
+            "columns": ["country_iso3", "year", "real_gdp_per_capita_2015_usd"],
+        }],
+    }), encoding="utf-8")
+    research_main(["resolve", "--contract", str(contract), *reader_args], environ={})
+    resolved = json.loads(capsys.readouterr().out)
+    research_main(["resolve", "--contract", str(contract), "--cache-root", str(cache)],
+                  environ={})
+    assert json.loads(capsys.readouterr().out) == resolved
+    import duckdb
+
+    with duckdb.connect(":memory:") as connection:
+        count = connection.execute(
+            "SELECT count(*) FROM read_parquet(?) WHERE country_iso3='PRT'",
+            [resolved["datasets"]["gdp"]["path"]],
+        ).fetchone()
+        assert count == (31,)
+    r_tested = os.environ.get("DPL_GDP_TEST_R") == "1"
+    if r_tested:
+        script = Path(__file__).resolve().parents[2] / "scripts/research_data.R"
+        # Test R's independent dependency-resolution interface; Arrow is optional.
+        code = (
+            "args <- commandArgs(trailingOnly=TRUE); source(args[[1]]); "
+            "x <- resolve_research_data(args[[2]], args[[3]]); "
+            "stopifnot(x$datasets$gdp$rows == 1023L); "
+            "cat(jsonlite::toJSON(x, auto_unbox=TRUE, null='null', digits=NA))"
+        )
+        output = subprocess.run(
+            ["Rscript", "--vanilla", "-e", code, str(script), str(contract), str(cache)],
+            capture_output=True, text=True, timeout=60, check=True,
+        )
+        assert json.loads(output.stdout) == resolved
     evidence = Path(os.environ["DPL_GDP_DEPLOY_TEST_EVIDENCE"])
     evidence.write_text(
         json.dumps(
@@ -102,6 +168,10 @@ def test_staged_deployment(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
                 "replay": replay,
                 "verified": checked,
                 "test_target": "disposable_local",
+                "research_catalog_sha256": archived["catalog_sha256"],
+                "research_archived_tables": len(archived["tables"]),
+                "research_offline_reuse": True,
+                "research_r_resolver": r_tested,
             },
             indent=2,
         )
