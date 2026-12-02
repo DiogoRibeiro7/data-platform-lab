@@ -20,6 +20,9 @@ on:
       - "python/tests/test_gdp_reader.py"
       - "python/src/data_platform_lab/orchestration/gdp_deploy*.py"
       - "python/tests/test_gdp_deploy*.py"
+      - "python/src/data_platform_lab/research/**"
+      - "python/tests/test_research_catalog*.py"
+      - "scripts/research_data.R"
       - "scripts/gdp_reader.py"
       - "scripts/gdp_reader.R"
       - "python/pyproject.toml"
@@ -45,6 +48,9 @@ on:
       - "python/tests/test_gdp_reader.py"
       - "python/src/data_platform_lab/orchestration/gdp_deploy*.py"
       - "python/tests/test_gdp_deploy*.py"
+      - "python/src/data_platform_lab/research/**"
+      - "python/tests/test_research_catalog*.py"
+      - "scripts/research_data.R"
       - "scripts/gdp_reader.py"
       - "scripts/gdp_reader.R"
       - "python/pyproject.toml"
@@ -437,6 +443,7 @@ jobs:
         shell: bash
         env:
           DPL_GDP_DEPLOY_TEST: "1"
+          DPL_GDP_TEST_R: "1"
           DPL_GDP_DEPLOY_ADMIN_DSN: postgresql://gdp_ci_admin:gdp_ci_only@127.0.0.1:5432/dpl_gdp_deploy_ci
           DPL_GDP_DEPLOY_WRITER_DSN: postgresql://gdp_ci_writer:gdp_ci_only@127.0.0.1:5432/dpl_gdp_deploy_ci
           DPL_GDP_DEPLOY_READER_DSN: postgresql://gdp_ci_reader:gdp_ci_only@127.0.0.1:5432/dpl_gdp_deploy_ci
@@ -454,7 +461,7 @@ jobs:
           ) as conn:
               conn.execute("CREATE DATABASE dpl_gdp_deploy_ci")
           PY
-          poetry run pytest -q tests/test_gdp_deploy.py tests/test_gdp_deploy_live.py
+          poetry run pytest -q tests/test_gdp_deploy.py tests/test_gdp_deploy_live.py tests/test_research_catalog.py
 
       - name: Upload Gold Parquet tables
         uses: actions/upload-artifact@v4

@@ -14,6 +14,8 @@ on:
       - "python/src/data_platform_lab/curation/**"
       - "python/src/data_platform_lab/observability/ons_pay_load_verification*.py"
       - "python/tests/test_ons_pay_s3*.py"
+      - "python/src/data_platform_lab/research/**"
+      - "python/tests/test_research_catalog_s3_live.py"
       - "python/src/data_platform_lab/cli/main.py"
       - "javascript/package.json"
       - "javascript/yarn.lock"
@@ -32,6 +34,8 @@ on:
       - "python/src/data_platform_lab/curation/**"
       - "python/src/data_platform_lab/observability/ons_pay_load_verification*.py"
       - "python/tests/test_ons_pay_s3*.py"
+      - "python/src/data_platform_lab/research/**"
+      - "python/tests/test_research_catalog_s3_live.py"
       - "python/src/data_platform_lab/cli/main.py"
       - "javascript/package.json"
       - "javascript/yarn.lock"
@@ -79,7 +83,7 @@ jobs:
           set -a
           source ../infra/garage/dev.env
           set +a
-          ONS_PAY_LIVE_S3=1 poetry run pytest tests/test_ons_pay_s3_live.py -q
+          ONS_PAY_LIVE_S3=1 poetry run pytest tests/test_ons_pay_s3_live.py tests/test_research_catalog_s3_live.py -q
 
       - uses: actions/setup-node@v4
         with:
