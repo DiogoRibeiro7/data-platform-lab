@@ -300,6 +300,12 @@ five-year age group for Portugal, 1960-2025, with the 2022 break in series, and 
 on Portuguese electronic dance music (a dated timeline 1982-2026, reported figures with their basis and
 Kaos Records catalogue milestones). The canonical snapshots are registered. Platform ingestion is not enabled.
 
+The [New York dance clubs and NYPD murders proposal](docs/new-york-dance-clubs-proposal.md)
+defines the intended contract for two datasets used together with the registered BLS rent snapshot:
+hand-compiled tables of New York dance venues and parties with coded closing causes, dated licensing,
+policing and zoning events and reported figures, and the NYPD historical murder table, 1939-2017,
+transcribed from a 2018 press release. The canonical snapshots are registered. Platform ingestion is not enabled.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
