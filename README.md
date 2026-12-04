@@ -300,6 +300,12 @@ five-year age group for Portugal, 1960-2025, with the 2022 break in series, and 
 on Portuguese electronic dance music (a dated timeline 1982-2026, reported figures with their basis and
 Kaos Records catalogue milestones). The canonical snapshots are registered. Platform ingestion is not enabled.
 
+The [US and German GDP, household balance sheets and share prices proposal](docs/us-germany-gdp-gap-proposal.md)
+defines the intended contract for an annual United States and Germany panel joining AMECO national accounts,
+the OECD household financial dashboard and OECD and Shiller share prices, with the West German link, the
+Deutsche Mark conversion and the forecast years kept explicit. One of the three canonical snapshots is on a
+registry branch. Platform ingestion is not enabled.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
