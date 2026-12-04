@@ -312,6 +312,12 @@ hand-compiled tables of New York dance venues and parties with coded closing cau
 policing and zoning events and reported figures, and the NYPD historical murder table, 1939-2017,
 transcribed from a 2018 press release. The canonical snapshots are registered. Platform ingestion is not enabled.
 
+The [San Francisco AIDS deaths, Ellis Act evictions and dance floors proposal](docs/san-francisco-dance-floor-proposal.md)
+defines the intended contract for three datasets used together with the registered BLS rent snapshot:
+the SFDPH table of AIDS diagnoses, deaths and persons living with AIDS, 1980-2025, Ellis Act eviction notices
+by Rent Board year, 1997-98 to 2025-26, and hand-compiled tables of venues, dated events, the population of
+Burning Man and reported figures. The canonical snapshots are registered. Platform ingestion is not enabled.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
