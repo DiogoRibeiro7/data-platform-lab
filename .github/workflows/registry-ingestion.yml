@@ -12,11 +12,10 @@ name: Registry ingestion to R2
 # publish with `archive-generic --backend r2 --apply`: content-addressed Parquet first, the
 # complete catalogue last, matching objects reused, so a rerun is safe. One writer at a time.
 #
-# Credentials come from the repository's existing R2 settings under whichever name is set, platform
-# names first: key pair DPL_CURATED_ACCESS_KEY_ID / DPL_CURATED_SECRET_ACCESS_KEY, AWS_ACCESS_KEY_ID /
-# AWS_SECRET_ACCESS_KEY or R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY (secrets), bucket DPL_S3_BUCKET or
-# R2_BUCKET and endpoint DPL_S3_ENDPOINT_URL, R2_ENDPOINT or R2_ACCOUNT_ID (secrets or variables).
-# The run summary says which names were used, never their values.
+# R2 credentials use the same repository secrets as the registry's R2 workflows (r2-mirror.yml,
+# r2-restricted-backup.yml in DiogoRibeiro7/data): R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
+# R2_SECRET_ACCESS_KEY and R2_BUCKET, with R2_ENDPOINT optional (default
+# https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com). They reach only the publication step.
 
 on:
   pull_request:
@@ -161,28 +160,21 @@ jobs:
               print(f"| `{table['dataset_id']}` | {table['rows']} | `{table['parquet_sha256']}` |")
           PY
 
-      - name: Check the R2 settings
+      - name: Check the R2 secrets
         id: secrets
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)
         env:
-          HAS_DPL_CURATED_KEY: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID != '' && secrets.DPL_CURATED_SECRET_ACCESS_KEY != '' }}
-          HAS_AWS_KEY: ${{ secrets.AWS_ACCESS_KEY_ID != '' && secrets.AWS_SECRET_ACCESS_KEY != '' }}
-          HAS_R2_KEY: ${{ secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' }}
-          HAS_DPL_BUCKET: ${{ secrets.DPL_S3_BUCKET != '' || vars.DPL_S3_BUCKET != '' }}
-          HAS_R2_BUCKET: ${{ secrets.R2_BUCKET != '' || vars.R2_BUCKET != '' }}
-          HAS_DPL_ENDPOINT: ${{ secrets.DPL_S3_ENDPOINT_URL != '' || vars.DPL_S3_ENDPOINT_URL != '' }}
-          HAS_R2_ENDPOINT: ${{ secrets.R2_ENDPOINT != '' || vars.R2_ENDPOINT != '' }}
-          HAS_R2_ACCOUNT: ${{ secrets.R2_ACCOUNT_ID != '' || vars.R2_ACCOUNT_ID != '' }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
-          pick() { for pair in "$@"; do [ "${pair#*=}" = "true" ] && { echo "${pair%%=*}"; return; }; done; echo ""; }
-          key="$(pick DPL_CURATED_ACCESS_KEY_ID=$HAS_DPL_CURATED_KEY AWS_ACCESS_KEY_ID=$HAS_AWS_KEY R2_ACCESS_KEY_ID=$HAS_R2_KEY)"
-          bucket="$(pick DPL_S3_BUCKET=$HAS_DPL_BUCKET R2_BUCKET=$HAS_R2_BUCKET)"
-          endpoint="$(pick DPL_S3_ENDPOINT_URL=$HAS_DPL_ENDPOINT R2_ENDPOINT=$HAS_R2_ENDPOINT R2_ACCOUNT_ID=$HAS_R2_ACCOUNT)"
-          {
-            echo "R2 settings used: key pair \`${key:-none}\`, bucket \`${bucket:-none}\`, endpoint \`${endpoint:-none}\`."
-          } >> "$GITHUB_STEP_SUMMARY"
-          if [ -z "$key" ] || [ -z "$bucket" ] || [ -z "$endpoint" ]; then
-            echo "::error::No R2 key pair, bucket or endpoint is set under any accepted name (see the workflow header)."
+          missing=""
+          for name in R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Repository secrets not set:$missing"
             exit 1
           fi
           echo "publish=true" >> "$GITHUB_OUTPUT"
@@ -191,15 +183,15 @@ jobs:
         if: steps.secrets.outputs.publish == 'true'
         working-directory: python
         env:
-          ENDPOINT_URL: ${{ secrets.DPL_S3_ENDPOINT_URL || vars.DPL_S3_ENDPOINT_URL || secrets.R2_ENDPOINT || vars.R2_ENDPOINT }}
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID || vars.R2_ACCOUNT_ID }}
-          DPL_S3_BUCKET: ${{ secrets.DPL_S3_BUCKET || vars.DPL_S3_BUCKET || secrets.R2_BUCKET || vars.R2_BUCKET }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID || secrets.AWS_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID && secrets.DPL_CURATED_SECRET_ACCESS_KEY || secrets.AWS_ACCESS_KEY_ID && secrets.AWS_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          DPL_S3_BUCKET: ${{ secrets.R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
         run: |
           set -euo pipefail
-          export DPL_S3_ENDPOINT_URL="${ENDPOINT_URL:-https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com}"
+          export DPL_S3_ENDPOINT_URL="${R2_ENDPOINT:-https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com}"
           mapfile -t args < "$WORK/archive-args"
           poetry run data-platform-lab research-data archive-generic "${args[@]}" --backend r2 --apply \
             > "$WORK/archive-result.json"

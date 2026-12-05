@@ -35,19 +35,13 @@ artifact for 90 days. The registry, the recipe and the job file remain the durab
 
 ## Credentials
 
-The workflow uses the R2 credentials already stored in the repository, under whichever name is set,
-platform names first:
-
-| Setting | Accepted names |
-| --- | --- |
-| Key pair (secrets) | `DPL_CURATED_ACCESS_KEY_ID` + `DPL_CURATED_SECRET_ACCESS_KEY`, `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`, or `R2_ACCESS_KEY_ID` + `R2_SECRET_ACCESS_KEY` |
-| Bucket (secret or variable) | `DPL_S3_BUCKET` or `R2_BUCKET` |
-| Endpoint (secret or variable) | `DPL_S3_ENDPOINT_URL`, `R2_ENDPOINT`, or `R2_ACCOUNT_ID` (endpoint `https://<account>.r2.cloudflarestorage.com`) |
-
-They are mapped to the platform's `DPL_S3_BUCKET`, `DPL_S3_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID` and
-`AWS_SECRET_ACCESS_KEY` only in the publication step, which runs only on `main` and manual runs.
-The run summary names the settings it used, never their values, and a missing setting fails the
-run with the accepted names.
+The publication step uses the same repository secrets as the registry's R2 workflows
+(`r2-mirror.yml` and `r2-restricted-backup.yml` in [DiogoRibeiro7/data](https://github.com/DiogoRibeiro7/data)):
+`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`, with `R2_ENDPOINT` optional
+(default `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`). They are mapped to the platform's
+`DPL_S3_BUCKET`, `DPL_S3_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` only in that
+step, which runs only on `main` and manual runs. A missing secret fails the run with its name, never
+its value. The archive is written under the `research/curated` prefix of that bucket.
 
 ## Jobs
 
