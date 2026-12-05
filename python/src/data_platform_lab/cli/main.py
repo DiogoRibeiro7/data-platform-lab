@@ -24,6 +24,7 @@ from data_platform_lab.observability.ons_pay_publication_status_cli import (
     main as ons_pay_publication_status_main,
 )
 from data_platform_lab.orchestration.gdp_deploy_cli import main as gdp_resilience_deploy_main
+from data_platform_lab.orchestration.neon_production import main as neon_production_main
 from data_platform_lab.orchestration.ons_pay_postgres_cli import main as ons_pay_postgres_main
 from data_platform_lab.orchestration.ons_pay_refresh_cli import main as ons_pay_refresh_main
 from data_platform_lab.orchestration.ons_pay_transform_cli import main as ons_pay_transform_main
@@ -58,6 +59,7 @@ _COMMANDS: dict[str, CommandHandler] = {
     "generic-curate": generic_curate_main,
     "iceberg": iceberg_main,
     "metadata": metadata_main,
+    "neon-production": neon_production_main,
     "postgres-service": postgres_service_main,
     "ons-pay-compare": ons_pay_compare_main,
     "ons-pay-curate": ons_pay_curate_main,

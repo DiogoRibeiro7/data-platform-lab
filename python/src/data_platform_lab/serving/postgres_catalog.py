@@ -255,6 +255,29 @@ class PostgresCatalog(CuratedCatalog):
         with self._session() as connection:
             return self._accepted(key, self._index(connection, key))[0]
 
+    def verify_vintage(self, key: VintageKey) -> dict[str, object]:
+        """Reconcile both accepted Gold tables in one independent read-only snapshot."""
+        _key(key)
+        with self._session() as connection:
+            vintage, plans = self._accepted(key, self._index(connection, key))
+            tables: dict[str, object] = {}
+            for name, plan in plans.items():
+                report = reconcile_postgres(plan, connection)
+                if not report.passed:
+                    raise CatalogError("PostgreSQL vintage differs from its accepted baseline")
+                tables[name] = {
+                    "rows": report.observed_count,
+                    "sink_snapshot_sha256": report.observed_sink_sha256,
+                }
+            return {
+                "status": "verified",
+                "target_id": vintage.target_id,
+                "registry_commit": key.registry_commit,
+                "source_sha256": key.source_sha256,
+                "model_version": key.model_version,
+                "tables": tables,
+            }
+
     def _page(
         self,
         vintage: CuratedVintage,

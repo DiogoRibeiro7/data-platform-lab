@@ -304,9 +304,13 @@ class DatabaseTarget:
     host: str
     database: str
     port: int = 5432
+    production: bool = False
 
     def validate(self) -> None:
-        if not re.fullmatch(r"(?:local|neon-dev)-[a-z0-9][a-z0-9-]{0,62}", self.target_id):
+        if self.production:
+            if self.target_id != "neon-prod-gdp":
+                raise DeploymentError("Select the explicit production GDP target.")
+        elif not re.fullmatch(r"(?:local|neon-dev)-[a-z0-9][a-z0-9-]{0,62}", self.target_id):
             raise DeploymentError("Select a local-* or neon-dev-* target.")
         if not re.fullmatch(r"[a-zA-Z0-9_-]{1,63}", self.database) or not 1 <= self.port <= 65535:
             raise DeploymentError("Select the exact database and port.")
@@ -318,7 +322,7 @@ class DatabaseTarget:
             or "-pooler" in self.host
             or self.port != 5432
         ):
-            raise DeploymentError("Select the reviewed direct Neon development hostname.")
+            raise DeploymentError("Select the reviewed direct Neon hostname.")
 
     def dsn(self, environ: Mapping[str, str], role: str) -> str:
         """Check dedicated explicit connection settings before opening any connection."""
@@ -327,7 +331,8 @@ class DatabaseTarget:
         self.validate()
         if role not in ("ADMIN", "WRITER", "READER"):
             raise DeploymentError("Unknown connection role.")
-        value = environ.get(f"DPL_GDP_POSTGRES_{role}_DSN")
+        prefix = "DPL_PRODUCTION" if self.production else "DPL_GDP_POSTGRES"
+        value = environ.get(f"{prefix}_{role}_DSN")
         if not value:
             raise DeploymentError("Set the dedicated GDP connection variable.")
         try:
@@ -341,7 +346,7 @@ class DatabaseTarget:
             or not settings.get("user")
             or any(settings.get(key) for key in ("service", "hostaddr", "options"))
             or any(environ.get(key) for key in ("PGHOSTADDR", "PGSERVICE", "PGOPTIONS"))
-            or (self.target_id.startswith("neon-dev-") and settings.get("sslmode") != "verify-full")
+            or (self.target_id.startswith("neon-") and settings.get("sslmode") != "verify-full")
         ):
             raise DeploymentError("Connection settings do not match the reviewed direct target.")
         return value
@@ -392,7 +397,9 @@ def deploy_database(
     if expected != evidence["tables"]:
         raise DeploymentError("Prepared table identities differ from Gold evidence.")
     reader_dsn = target.dsn(environ, "READER")
-    reader = GDPReader(plan, tables, dsn=reader_dsn, target_id=target.target_id)
+    reader = GDPReader(
+        plan, tables, dsn=reader_dsn, target_id=target.target_id, production=target.production
+    )
     if not verify_only:
         writer_dsn = target.dsn(environ, "WRITER")
         if conninfo_to_dict(writer_dsn)["user"] == conninfo_to_dict(reader_dsn)["user"]:
@@ -433,7 +440,12 @@ def deploy_database(
                     raise DeploymentError("Writer effective privileges are invalid.")
             connection.rollback()
             result = publish(
-                connection, plan, tables, target_id=target.target_id, verify_only=False
+                connection,
+                plan,
+                tables,
+                target_id=target.target_id,
+                verify_only=False,
+                production=target.production,
             )
         path = _record(
             inputs.manifests,

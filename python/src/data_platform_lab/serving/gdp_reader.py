@@ -173,10 +173,14 @@ class GDPReader:
         *,
         dsn: str,
         target_id: str,
+        production: bool = False,
     ) -> None:
-        if not dsn.strip() or not re.fullmatch(
-            r"(?:local|neon-dev)-[a-z0-9][a-z0-9-]{0,62}", target_id
-        ):
+        if production:
+            valid_target = target_id == "neon-prod-gdp"
+        else:
+            match = re.fullmatch(r"(?:local|neon-dev)-[a-z0-9][a-z0-9-]{0,62}", target_id)
+            valid_target = match is not None
+        if not dsn.strip() or not valid_target:
             raise SelectionError("Select a dedicated reader and exact target.")
         if tuple(item.artifact for item in tables) != plan.artifacts or {
             item.artifact.spec.name for item in tables
