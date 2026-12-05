@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
@@ -103,3 +105,23 @@ def test_ons_preview_reads_existing_curated_artifacts(
     assert report["writes"] is False
     assert report["tables"]["geography_year"]["rows"] == 5
     assert report["tables"]["local_authority_yoy"]["rows"] == 6
+
+
+def test_unified_cli_and_production_plan_do_not_import_optional_clients() -> None:
+    """Protect base-install commands and the inert production plan from eager imports."""
+    script = f"""
+import importlib.abc
+import sys
+
+class BlockClients(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname.split(".")[0] in {{"duckdb", "psycopg", "pymongo", "fastapi"}}:
+            raise AssertionError("Unexpected client import: " + fullname)
+
+sys.meta_path.insert(0, BlockClients())
+from data_platform_lab.cli.main import main
+main({["neon-production", "plan", *ARGS]!r})
+"""
+    result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["database_connected"] is False

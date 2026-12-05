@@ -19,7 +19,6 @@ from data_platform_lab.orchestration.gdp_deploy import (
     deploy_database,
     selected_publication,
 )
-from data_platform_lab.serving.catalog import VintageKey
 from data_platform_lab.serving.gdp_postgres import (
     SCHEMA,
     TABLES,
@@ -30,7 +29,6 @@ from data_platform_lab.serving.gdp_postgres import (
     verify_schema,
 )
 from data_platform_lab.serving.gdp_reader import require_reader
-from data_platform_lab.serving.postgres_catalog import PostgresCatalog, _reader
 from data_platform_lab.serving.postgres_service import (
     apply_migrations,
     preview_service,
@@ -38,14 +36,12 @@ from data_platform_lab.serving.postgres_service import (
 )
 from data_platform_lab.serving.publish_cli import run_publication
 from data_platform_lab.serving.publish_evidence import validate_attempt_id
-from data_platform_lab.serving.publish_plan import PublishPlan, plan_ons_pay_publishing
-from data_platform_lab.serving.publish_reconcile import (
-    expected_sink_fingerprint,
-    reconcile_postgres,
-)
 
 if TYPE_CHECKING:
     from psycopg import Connection
+
+    from data_platform_lab.serving.catalog import VintageKey
+    from data_platform_lab.serving.publish_plan import PublishPlan
 
 GDP_TARGET = "neon-prod-gdp"
 ONS_TARGET = "neon-prod-ons"
@@ -82,8 +78,10 @@ def _status(target: DatabaseTarget, settings: Mapping[str, str]) -> dict[str, ob
         _begin(connection, readonly=True)
         try:
             if ons["status"] == "ready":
+                from data_platform_lab.serving.postgres_catalog import _reader
+
                 _reader(connection)
-            gdp_relations = (f"{SCHEMA}.schema_contract", f"{SCHEMA}.vintages")
+            gdp_relations: tuple[str, ...] = (f"{SCHEMA}.schema_contract", f"{SCHEMA}.vintages")
             gdp_relations += tuple(f"{SCHEMA}.{name}" for name in TABLES)
             present = connection.execute(
                 "SELECT count(*) FROM unnest(%s::text[]) name "
@@ -94,7 +92,7 @@ def _status(target: DatabaseTarget, settings: Mapping[str, str]) -> dict[str, ob
             if gdp_ready:
                 require_reader(connection)
                 verify_schema(connection)
-            relations = []
+            relations: list[str] = []
             if ons["status"] == "ready":
                 relations.extend(f"public.ons_pay_{name}" for name in ons_workflow.TABLES)
             if gdp_ready:
@@ -121,6 +119,8 @@ def _status(target: DatabaseTarget, settings: Mapping[str, str]) -> dict[str, ob
 
 def _ons_plans(root: Path, key: VintageKey) -> tuple[PublishPlan, ...]:
     """Load and validate both existing curated plans before opening any database."""
+    from data_platform_lab.serving.publish_plan import plan_ons_pay_publishing
+
     return tuple(
         plan_ons_pay_publishing(data_root=root, vintage=key, table=table, shape="relational")
         for table in ons_workflow.TABLES
@@ -128,6 +128,8 @@ def _ons_plans(root: Path, key: VintageKey) -> tuple[PublishPlan, ...]:
 
 
 def _ons_preview(plans: tuple[PublishPlan, ...]) -> dict[str, object]:
+    from data_platform_lab.serving.publish_reconcile import expected_sink_fingerprint
+
     return {
         "status": "previewed",
         "writes": False,
@@ -143,6 +145,8 @@ def _ons_preview(plans: tuple[PublishPlan, ...]) -> dict[str, object]:
 
 
 def _verify_ons_reader(target: DatabaseTarget, dsn: str) -> None:
+    from data_platform_lab.serving.postgres_catalog import _reader
+
     with _connect(target, dsn) as connection:
         if verify_service(connection)["status"] != "ready":
             raise DeploymentError("Production ONS schema is not ready.")
@@ -207,6 +211,9 @@ def _publish_ons(
     """Publish from existing local Parquet, index accepted evidence, then verify as reader."""
     from psycopg.conninfo import conninfo_to_dict
 
+    from data_platform_lab.serving.postgres_catalog import PostgresCatalog
+    from data_platform_lab.serving.publish_reconcile import reconcile_postgres
+
     if os.name != "posix":
         raise DeploymentError("ONS publication requires a native POSIX evidence filesystem.")
     validate_attempt_id(args.attempt_id)
@@ -254,8 +261,8 @@ def _publish_ons(
                 raise DeploymentError("ONS publication incomplete; inspect accepted evidence.")
         ons_workflow._index_verified(args, {"attempts": attempts}, connection)
     catalog = PostgresCatalog(args.data_root, dsn=reader_dsn, target_id=ONS_TARGET)
-    report = catalog.verify_vintage(key)
-    return {**report, "attempts": attempts}
+    verification = catalog.verify_vintage(key)
+    return {**verification, "attempts": attempts}
 
 
 def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = None) -> None:
@@ -352,6 +359,8 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                     verify_only=operation == "verify-gdp",
                 )
         else:
+            from data_platform_lab.serving.catalog import VintageKey
+
             root = args.data_root
             commit = args.registry_commit
             digest = args.source_sha256
@@ -368,6 +377,8 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                     parser.error("Select a canonical UUID for the publication attempt.")
                 result = _publish_ons(args, target, settings, key, plans)
             else:
+                from data_platform_lab.serving.postgres_catalog import PostgresCatalog
+
                 reader_dsn = target.dsn(settings, "READER")
                 catalog = PostgresCatalog(root, dsn=reader_dsn, target_id=ONS_TARGET)
                 result = catalog.verify_vintage(key)

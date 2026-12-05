@@ -43,9 +43,10 @@ def main(argv: list[str] | None = None) -> None:
             target = DatabaseTarget(args.target_id, host, database, production=True)
             dsn = target.dsn(os.environ, "READER")
         else:
-            dsn = os.environ.get("DPL_GDP_POSTGRES_READER_DSN")
-            if not dsn or not dsn.strip():
+            development_dsn = os.environ.get("DPL_GDP_POSTGRES_READER_DSN")
+            if not development_dsn or not development_dsn.strip():
                 parser.error("Set the dedicated DPL_GDP_POSTGRES_READER_DSN.")
+            dsn = development_dsn
         # Keep optional FastAPI and DuckDB imports out of the unified CLI's base import.
         import uvicorn
 
