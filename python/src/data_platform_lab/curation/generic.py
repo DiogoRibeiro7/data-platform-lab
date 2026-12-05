@@ -232,17 +232,8 @@ def _publish(source: Path, target: Path) -> None:
             raise CurationError("Existing immutable output is corrupt.") from None
 
 
-def _curate_table(
-    connection: Connection, table: Table, resolver: RawResolver, output: Path
-) -> dict[str, object]:
-    """Materialize typed rows, enforce quality and independently verify round-trip."""
-    connection.execute("DROP TABLE IF EXISTS silver_rows")
-    for index, source in enumerate(table.sources):
-        resolved = resolver.resolve(source.pin)
-        scan = _scan(connection, table, resolved.path)
-        command = "INSERT INTO silver_rows" if index else "CREATE TEMP TABLE silver_rows AS"
-        connection.execute(f"{command} SELECT * FROM {scan}", [str(resolved.path)])
-
+def validate_silver_rows(connection: Connection, table: Table) -> int:
+    """Check the typed silver_rows relation against its schema and natural grain."""
     fields = connection.execute("DESCRIBE silver_rows").fetchall()
     expected_schema = [(column.name, column.kind) for column in table.columns]
     if [(row[0], row[1]) for row in fields] != expected_schema:
@@ -268,6 +259,22 @@ def _curate_table(
         f"GROUP BY {grain} HAVING count(*) > 1)",
     ):
         raise CurationError("Duplicate natural grain.")
+    return rows
+
+
+def _curate_table(
+    connection: Connection, table: Table, resolver: RawResolver, output: Path
+) -> dict[str, object]:
+    """Materialize typed rows, enforce quality and independently verify round-trip."""
+    connection.execute("DROP TABLE IF EXISTS silver_rows")
+    for index, source in enumerate(table.sources):
+        resolved = resolver.resolve(source.pin)
+        scan = _scan(connection, table, resolved.path)
+        command = "INSERT INTO silver_rows" if index else "CREATE TEMP TABLE silver_rows AS"
+        connection.execute(f"{command} SELECT * FROM {scan}", [str(resolved.path)])
+
+    rows = validate_silver_rows(connection, table)
+    grain = ", ".join(_identifier(name) for name in table.grain)
     connection.execute(
         f"COPY (SELECT * FROM silver_rows ORDER BY {grain}) "
         "TO ? (FORMAT PARQUET, COMPRESSION zstd)",

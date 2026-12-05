@@ -10,7 +10,9 @@ anything from upstream.
 The v1 catalogue defines 13 tables across GDP/wealth (six Silver and four
 Gold tables) and ONS pay (one Silver and two Gold tables). Model definitions
 do not assert availability. Only explicit archival of a verified vintage
-exposes actual data. Other source proposals require their curation adapters.
+exposes actual data. Generic Silver tables can now be published without a
+hard-coded model definition; see [generic archive](generic-research-archive.md).
+Both catalogue versions share the same archive, search and article contracts.
 
 ## Publish an existing verified vintage once
 

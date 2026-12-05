@@ -23,6 +23,9 @@ from data_platform_lab.storage import BlobStore, LocalBlobStore, S3BlobStore
 HASH = re.compile(r"[0-9a-f]{64}")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 CATALOG_PREFIX = "catalog/v1"
+GENERIC_CATALOG_PREFIX = "catalog/v2"
+DATASET_ID = re.compile(r"[a-z0-9][a-z0-9-]*\.[a-z][a-z0-9_]*")
+COLUMN_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 ARTIFACT_PREFIX = "parquet/v1"
 MAX_MANIFEST = 1024 * 1024
 MAX_ARTIFACT = 64 * 1024 * 1024
@@ -100,8 +103,9 @@ def _read(store: BlobStore, key: str, maximum: int) -> bytes:
     return payload
 
 
-def _catalog_key(identity: str) -> str:
-    return f"{CATALOG_PREFIX}/{hash_value(identity)}.json"
+def _catalog_key(identity: str, *, generic: bool = False) -> str:
+    prefix = GENERIC_CATALOG_PREFIX if generic else CATALOG_PREFIX
+    return f"{prefix}/{hash_value(identity)}.json"
 
 
 def _artifact_key(identity: str) -> str:
@@ -118,14 +122,22 @@ class DatasetPin:
     columns: tuple[str, ...] = ()
 
     def validate(self) -> None:
-        """Reject unknown models, incomplete hashes and unsupported columns."""
-        if self.dataset_id not in DEFINITIONS:
-            raise ResearchDataError("Unknown analytical dataset.")
+        """Validate pins; check dynamic column selections against the archived schema."""
+        if DATASET_ID.fullmatch(self.dataset_id) is None:
+            raise ResearchDataError("Invalid analytical dataset ID.")
         hash_value(self.catalog_sha256)
         hash_value(self.parquet_sha256)
-        available = {name for name, _ in DEFINITIONS[self.dataset_id].columns}
-        if len(set(self.columns)) != len(self.columns) or not set(self.columns) <= available:
+        if len(set(self.columns)) != len(self.columns) or any(
+            COLUMN_NAME.fullmatch(name) is None for name in self.columns
+        ):
             raise ResearchDataError("Invalid column selection.")
+        definition = DEFINITIONS.get(self.dataset_id)
+        if definition is not None:
+            available = {name for name, _ in definition.columns}
+            if not set(self.columns) <= available:
+                raise ResearchDataError("Invalid column selection.")
+        elif self.dataset_id.split(".")[0] in {"gdp-resilience", "ons-pay"}:
+            raise ResearchDataError("Unknown static analytical dataset.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,6 +155,7 @@ class TableEntry:
     geographies: tuple[str, ...]
     sources: tuple[dict[str, Any], ...]
     model_sql_sha256: str | None
+    generic_details: dict[str, object] | None = None
 
     def pin(self, selected_columns: tuple[str, ...] = ()) -> DatasetPin:
         """Build a reproducible dependency without selecting an implicit latest."""
@@ -153,6 +166,8 @@ class TableEntry:
             selected_columns,
         )
         result.validate()
+        if not set(selected_columns) <= {name for name, _ in self.definition.columns}:
+            raise ResearchDataError("Invalid column selection.")
         return result
 
     def describe(self) -> dict[str, object]:
@@ -179,6 +194,7 @@ class TableEntry:
             "model_sql_sha256": self.model_sql_sha256,
             "postgres_relation": self.definition.postgres_relation,
             "state": "archived_parquet",
+            **(self.generic_details or {}),
         }
 
 
@@ -263,6 +279,12 @@ def parse_manifest(raw: bytes, identity: str) -> tuple[TableEntry, ...]:
     if len(raw) > MAX_MANIFEST or sha256(raw) != hash_value(identity):
         raise ResearchDataError("Catalogue checksum or byte budget differs.")
     value = json.loads(raw)
+    if isinstance(value, dict) and value.get("schema_version") == 2:
+        from data_platform_lab.research.generic_archive import parse_generic_manifest
+
+        if canonical(value) != raw:
+            raise ResearchDataError("Invalid canonical catalogue manifest.")
+        return parse_generic_manifest(value, identity)
     if (
         not isinstance(value, dict)
         or set(value)
@@ -392,7 +414,7 @@ def publish_catalogue(
         key = _artifact_key(entry.parquet_sha256)
         if store.exists(key) and _read(store, key, MAX_ARTIFACT) != payload:
             raise ResearchDataError("Existing immutable archive object differs.")
-    manifest_key = _catalog_key(identity)
+    manifest_key = _catalog_key(identity, generic=manifest["schema_version"] == 2)
     if store.exists(manifest_key) and _read(store, manifest_key, MAX_MANIFEST) != raw:
         raise ResearchDataError("Existing catalogue bytes differ.")
     published = 0
@@ -446,39 +468,49 @@ class DataCatalog:
             raise ResearchDataError("Cache path escapes its root.")
         return path
 
-    def _get_manifest(self, identity: str) -> tuple[TableEntry, ...]:
-        key = _catalog_key(identity)
+    def _get_manifest(self, identity: str, *, generic: bool = False) -> tuple[TableEntry, ...]:
+        key = _catalog_key(identity, generic=generic)
         path = self._cache_path(key)
-        if path.exists() or path.is_symlink():
-            return parse_manifest(read_file(path, MAX_MANIFEST), identity)
-        if self.store is None:
-            raise ResearchDataError("Pinned catalogue is not in the offline cache.")
-        raw = _read(self.store, key, MAX_MANIFEST)
+        existing = path.exists() or path.is_symlink()
+        if existing:
+            raw = read_file(path, MAX_MANIFEST)
+        else:
+            if self.store is None:
+                raise ResearchDataError("Pinned catalogue is not in the offline cache.")
+            raw = _read(self.store, key, MAX_MANIFEST)
         entries = parse_manifest(raw, identity)
-        _cache_write(path, raw, MAX_MANIFEST)
+        if any((entry.generic_details is not None) != generic for entry in entries):
+            raise ResearchDataError("Catalogue is in the wrong version namespace.")
+        if not existing:
+            _cache_write(path, raw, MAX_MANIFEST)
         return entries
 
     def list(self) -> tuple[TableEntry, ...]:
-        """List every exact archived version; never infer a latest version."""
-        identities: set[str] = set()
-        directory = self._cache_path(CATALOG_PREFIX)
-        if directory.exists():
-            identities.update(hash_value(path.stem) for path in directory.glob("*.json"))
-        if self.store is not None:
-            objects = self.store.list_objects(CATALOG_PREFIX + "/")
-            if len(objects) > MAX_CATALOGUES:
-                raise ResearchDataError("Catalogue discovery exceeds its manifest budget.")
-            for obj in objects:
-                if not obj.key.startswith(CATALOG_PREFIX + "/"):
-                    continue
-                match = re.fullmatch(CATALOG_PREFIX + r"/([0-9a-f]{64})\.json", obj.key)
-                if match is None or obj.size_bytes > MAX_MANIFEST:
-                    raise ResearchDataError("Unexpected catalogue object.")
-                identities.add(match.group(1))
+        """Discover both archive versions without selecting an implicit latest."""
+        identities: set[tuple[bool, str]] = set()
+        for generic, prefix in ((False, CATALOG_PREFIX), (True, GENERIC_CATALOG_PREFIX)):
+            directory = self._cache_path(prefix)
+            if directory.exists():
+                identities.update(
+                    (generic, hash_value(path.stem)) for path in directory.glob("*.json")
+                )
+            if self.store is not None:
+                objects = self.store.list_objects(prefix + "/")
+                if len(objects) > MAX_CATALOGUES:
+                    raise ResearchDataError("Catalogue discovery exceeds its manifest budget.")
+                for obj in objects:
+                    if not obj.key.startswith(prefix + "/"):
+                        continue
+                    match = re.fullmatch(prefix + r"/([0-9a-f]{64})\.json", obj.key)
+                    if match is None or obj.size_bytes > MAX_MANIFEST:
+                        raise ResearchDataError("Unexpected catalogue object.")
+                    identities.add((generic, match.group(1)))
         if len(identities) > MAX_CATALOGUES:
             raise ResearchDataError("Catalogue discovery exceeds its manifest budget.")
         return tuple(
-            entry for identity in sorted(identities) for entry in self._get_manifest(identity)
+            entry
+            for generic, identity in sorted(identities)
+            for entry in self._get_manifest(identity, generic=generic)
         )
 
     def search(self, query: str) -> tuple[TableEntry, ...]:
@@ -495,11 +527,13 @@ class DataCatalog:
     def load(self, pin: DatasetPin) -> ResolvedDataset:
         """Resolve exact dependencies; offline cache wins, corruption never falls back."""
         pin.validate()
-        entries = self._get_manifest(pin.catalog_sha256)
+        entries = self._get_manifest(pin.catalog_sha256, generic=pin.dataset_id not in DEFINITIONS)
         matching = [item for item in entries if item.definition.dataset_id == pin.dataset_id]
         if len(matching) != 1 or matching[0].parquet_sha256 != pin.parquet_sha256:
             raise ResearchDataError("Article pin differs from the exact catalogue.")
         entry = matching[0]
+        if not set(pin.columns) <= {name for name, _ in entry.definition.columns}:
+            raise ResearchDataError("Invalid column selection for the pinned schema.")
         key = _artifact_key(entry.parquet_sha256)
         path = self._cache_path(key)
         existing = path.exists() or path.is_symlink()

@@ -20,6 +20,7 @@ from data_platform_lab.research.catalog import (
 )
 from data_platform_lab.research.contracts import read_contract, resolve_contract
 from data_platform_lab.research.definitions import describe_models
+from data_platform_lab.research.generic_archive import from_generic
 from data_platform_lab.storage import BlobStore, LocalBlobStore, S3BlobStore
 
 CURATED_PREFIX = "research/curated"
@@ -62,7 +63,16 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument(
         "operation",
-        choices=("models", "list", "search", "archive-gdp", "archive-ons", "load", "resolve"),
+        choices=(
+            "models",
+            "list",
+            "search",
+            "archive-gdp",
+            "archive-ons",
+            "archive-generic",
+            "load",
+            "resolve",
+        ),
     )
     parser.add_argument("--backend", choices=("offline", "local", "r2"), default="offline")
     parser.add_argument("--archive-root", type=Path)
@@ -84,15 +94,20 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
     parser.add_argument("--vintage-sha256")
     parser.add_argument("--registry-commit")
     parser.add_argument("--source-sha256")
+    parser.add_argument("--curation-manifest-sha256")
+    parser.add_argument("--recipe", type=Path)
+    parser.add_argument("--inventory-manifest", type=Path)
+    parser.add_argument("--registry-catalog", type=Path)
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     settings = os.environ if environ is None else environ
-    if args.apply and args.operation not in ("archive-gdp", "archive-ons"):
+    archive_operations = ("archive-gdp", "archive-ons", "archive-generic")
+    if args.apply and args.operation not in archive_operations:
         parser.error("--apply is only for verified archival operations.")
     try:
         if args.operation == "models":
             result: dict[str, object] = {"models": describe_models()}
-        elif args.operation in ("archive-gdp", "archive-ons"):
+        elif args.operation in archive_operations:
             if args.operation == "archive-gdp":
                 if not all(
                     (
@@ -109,13 +124,33 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                     args.prepared_receipt,
                     args.vintage_sha256,
                 )
-            else:
+            elif args.operation == "archive-ons":
                 if not all((args.work_root, args.registry_commit, args.source_sha256)):
                     parser.error("Select the exact ONS curation root and registry/source pins.")
                 manifest, candidates = from_ons(
                     args.work_root.resolve(),
                     args.registry_commit,
                     args.source_sha256,
+                )
+            else:
+                if not all(
+                    (
+                        args.work_root,
+                        args.curation_manifest_sha256,
+                        args.recipe,
+                        args.inventory_manifest,
+                        args.registry_catalog,
+                        args.registry_commit,
+                    )
+                ):
+                    parser.error("Select the generic curation manifest and exact trusted inputs.")
+                manifest, candidates = from_generic(
+                    root=args.work_root,
+                    manifest_sha256=args.curation_manifest_sha256,
+                    recipe=args.recipe,
+                    inventory_manifest=args.inventory_manifest,
+                    registry_catalog=args.registry_catalog,
+                    registry_commit=args.registry_commit,
                 )
             raw = canonical(manifest)
             identity = sha256(raw)
