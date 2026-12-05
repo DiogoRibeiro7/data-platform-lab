@@ -354,3 +354,10 @@ def test_double_columns_refuse_non_finite_text(tmp_path: Path) -> None:
     columns = [*SDMX_COUNT_COLUMNS[:2], _col("OBS_VALUE", "DOUBLE")]
     with pytest.raises(CurationError, match="declared type"):
         _run(tmp_path, "sdmx-csv", [_sdmx_counts("inf")], columns, ["TIME_PERIOD"], 1)
+
+
+def test_double_columns_refuse_integers_beyond_float_range(tmp_path: Path) -> None:
+    columns = [*JSONSTAT_COLUMNS[:2], _col("value", "DOUBLE", True), JSONSTAT_COLUMNS[3]]
+    payload = _jsonstat({"0": 1.0}, None).replace(b'{"0": 1.0}', b'{"0": 1' + b"0" * 400 + b"}")
+    with pytest.raises(CurationError, match="declared type"):
+        _run(tmp_path, "jsonstat", [payload], columns, ["geo", "time"], 1)

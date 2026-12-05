@@ -256,7 +256,7 @@ def _typed(value: object, kind: str) -> object:
             if isinstance(value, bool):
                 return value
             raise ValueError
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise CurationError("Adapted value does not match its declared type.") from None
     return str(value)
 
