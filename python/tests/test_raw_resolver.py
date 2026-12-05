@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 import pytest
 
-from data_platform_lab.research.raw import RawDataError, RawPin, RawResolver
+from data_platform_lab.research.raw import RawDataError, RawPin, RawResolver, verify_raw_stream
 from data_platform_lab.research.raw_cli import main
 
 
@@ -140,3 +140,9 @@ def test_cli_cache_hit_without_credentials(
         )
         constructor.assert_not_called()
     assert json.loads(capsys.readouterr().out)["transport"] == "cache"
+
+
+def test_verify_raw_stream_rejects_short_write() -> None:
+    payload = b"data"
+    with io.BytesIO(payload) as stream, pytest.raises(RawDataError, match="Incomplete write"):
+        verify_raw_stream(stream, pin_for(payload), lambda chunk: len(chunk) - 1)

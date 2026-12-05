@@ -70,10 +70,14 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
     try:
         resolver = RawResolver(args.cache_root, mirror_factory=factory)
         if args.contract is not None:
+            workspace = args.workspace
+            assert isinstance(workspace, Path)  # Validated by argparse above.
             contracts = tuple(read_raw_contract(path) for path in args.contract)
-            result = resolve_raw_contracts(resolver, contracts, args.workspace)
+            result = resolve_raw_contracts(resolver, contracts, workspace)
         else:
-            result = resolver.resolve(RawPin(args.sha256, args.size_bytes)).describe()
+            size_bytes = args.size_bytes
+            assert isinstance(size_bytes, int)  # Validated by argparse above.
+            result = resolver.resolve(RawPin(args.sha256, size_bytes)).describe()
     except Exception:
         # Never echo credential-bearing SDK errors. No upstream fallback exists.
         parser.exit(1, "Raw resolution failed; check the trusted pin, cache and mirror access.\n")

@@ -165,7 +165,7 @@ def _copy_verified(source: Path, destination: Path, pin: RawPin) -> None:
             tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as output,
         ):
             temporary = Path(output.name)
-            verify_raw_stream(stream, pin, output)
+            verify_raw_stream(stream, pin, output.write)
         assert temporary is not None
         try:
             destination.hardlink_to(temporary)
