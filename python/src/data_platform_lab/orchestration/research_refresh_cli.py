@@ -1,0 +1,104 @@
+"""Plan, publish or verify an explicitly reviewed central research refresh job."""
+
+from __future__ import annotations
+
+import argparse
+import os
+from collections.abc import Mapping
+from functools import cache
+from pathlib import Path
+
+from data_platform_lab.orchestration.research_refresh import read_job, refresh, verify_refresh
+from data_platform_lab.research.catalog import ResearchDataError, canonical
+from data_platform_lab.research.cli import _store
+from data_platform_lab.research.raw import RawMirror, RawResolver
+from data_platform_lab.research.raw_cli import open_registry_mirror
+
+
+def _credentials(settings: Mapping[str, str], prefix: str) -> dict[str, str]:
+    """Translate explicitly scoped credentials, never inheriting ambient AWS credentials."""
+    return {
+        "AWS_ACCESS_KEY_ID": settings.get(f"{prefix}_ACCESS_KEY_ID", ""),
+        "AWS_SECRET_ACCESS_KEY": settings.get(f"{prefix}_SECRET_ACCESS_KEY", ""),
+    }
+
+
+def _overlap(first: Path, second: Path) -> bool:
+    a, b = first.expanduser().resolve(), second.expanduser().resolve()
+    return a.is_relative_to(b) or b.is_relative_to(a)
+
+
+def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = None) -> None:
+    """Keep planning inert and mirror credentials distinct from archive credentials."""
+    parser = argparse.ArgumentParser(prog="data-platform-lab research-refresh", allow_abbrev=False)
+    parser.add_argument("operation", choices=("plan", "apply", "verify"))
+    parser.add_argument("--job", type=Path, required=True)
+    parser.add_argument("--archive-backend", choices=("local", "r2"))
+    parser.add_argument("--archive-root", type=Path)
+    parser.add_argument("--work-root", type=Path)
+    parser.add_argument("--raw-backend", choices=("offline", "r2"), default="offline")
+    parser.add_argument("--cache-root", type=Path, default=Path.home() / ".cache/dpl/raw")
+    args = parser.parse_args(argv)
+    settings = os.environ if environ is None else environ
+    if args.operation != "plan" and not args.archive_backend:
+        parser.error("Select an explicit archive backend.")
+    if args.operation == "apply" and args.work_root is None:
+        parser.error("Select a private refresh scratch directory.")
+    if args.archive_backend == "local" and args.archive_root is None:
+        parser.error("Select a local archive root.")
+    if args.archive_root is not None and args.archive_backend != "local":
+        parser.error("--archive-root requires the local archive backend.")
+    try:
+        job = read_job(args.job)
+        if args.operation == "plan":
+            result = {**job.describe(), "status": "planned", "writes": False}
+        else:
+            if args.archive_root is not None:
+                if _overlap(args.archive_root, args.cache_root):
+                    raise ResearchDataError("Archive overlaps the raw cache.")
+                if args.work_root is not None and _overlap(args.archive_root, args.work_root):
+                    raise ResearchDataError("Archive overlaps refresh scratch space.")
+            if args.operation == "apply":
+                work_root = args.work_root
+                assert isinstance(work_root, Path)
+                if _overlap(work_root, args.cache_root):
+                    raise ResearchDataError("Refresh scratch space overlaps the raw cache.")
+            archive_settings = _credentials(settings, "DPL_CURATED")
+            archive_settings["DPL_S3_BUCKET"] = settings.get("DPL_S3_BUCKET", "")
+            archive_settings["DPL_S3_ENDPOINT_URL"] = settings.get("DPL_S3_ENDPOINT_URL", "")
+            target = argparse.Namespace(
+                backend=args.archive_backend,
+                archive_root=args.archive_root,
+                r2_bucket=None,
+                r2_endpoint=None,
+            )
+            archive = _store(target, archive_settings, write=args.operation == "apply")
+            assert archive is not None
+            if args.operation == "verify":
+                result = verify_refresh(job, archive)
+            else:
+
+                @cache
+                def open_mirror() -> RawMirror:
+                    return open_registry_mirror(
+                        settings.get("DPL_MIRROR_BUCKET"),
+                        settings.get("DPL_MIRROR_ENDPOINT"),
+                        _credentials(settings, "DPL_MIRROR"),
+                    )
+
+                resolver = RawResolver(
+                    args.cache_root,
+                    mirror_factory=open_mirror if args.raw_backend == "r2" else None,
+                )
+                scratch = args.work_root
+                assert isinstance(scratch, Path)
+                result = refresh(job, resolver, archive, scratch)
+    except Exception:
+        parser.exit(
+            1, "Research refresh failed; inspect reviewed inputs, archive and mirror access.\n"
+        )
+    print(canonical(result).decode("utf-8"), end="")
+
+
+if __name__ == "__main__":
+    main()

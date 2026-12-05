@@ -1,0 +1,55 @@
+{
+  "commit": "88f2ad2f49eacf2d27eb0627075eb2de01dbee02",
+  "key_format": "sha256/<sha256 of the file bytes>",
+  "files": [
+    {
+      "dataset_id": "house-techno-origins-and-earnings-2026-12-01",
+      "path": "datasets/house-techno-origins-and-earnings-2026-12-01/raw/city_population.csv",
+      "sha256": "b57c4cacbee52ba3e0994aa381915c912b04acc548486af2cb5f1b0b754bad24",
+      "bytes": 1788,
+      "key": "sha256/b57c4cacbee52ba3e0994aa381915c912b04acc548486af2cb5f1b0b754bad24"
+    },
+    {
+      "dataset_id": "house-techno-origins-and-earnings-2026-12-01",
+      "path": "datasets/house-techno-origins-and-earnings-2026-12-01/raw/djmag_number_one_1997_2026.csv",
+      "sha256": "8964e2abb81e1ad01f57a05b25e0b9dadce358e20474056db7e08c6a5f893678",
+      "bytes": 2853,
+      "key": "sha256/8964e2abb81e1ad01f57a05b25e0b9dadce358e20474056db7e08c6a5f893678"
+    },
+    {
+      "dataset_id": "house-techno-origins-and-earnings-2026-12-01",
+      "path": "datasets/house-techno-origins-and-earnings-2026-12-01/raw/forbes_top10_djs_2012_2019.csv",
+      "sha256": "960367e73066f13a776190c07f737c71f9aaf13bfb29e93d47f3365e6780a6e9",
+      "bytes": 7663,
+      "key": "sha256/960367e73066f13a776190c07f737c71f9aaf13bfb29e93d47f3365e6780a6e9"
+    },
+    {
+      "dataset_id": "house-techno-origins-and-earnings-2026-12-01",
+      "path": "datasets/house-techno-origins-and-earnings-2026-12-01/raw/founding_figures.csv",
+      "sha256": "8ec76ea01e1e6ca78806879636bb4b1f0ebe2962e52668fc9b450aacfeba6988",
+      "bytes": 2139,
+      "key": "sha256/8ec76ea01e1e6ca78806879636bb4b1f0ebe2962e52668fc9b450aacfeba6988"
+    },
+    {
+      "dataset_id": "house-techno-origins-and-earnings-2026-12-01",
+      "path": "datasets/house-techno-origins-and-earnings-2026-12-01/raw/roland_machines.csv",
+      "sha256": "7bf4f84011726d5b8644b61b433dd84a59b22599508263df6f8a80e9b308c8f5",
+      "bytes": 1087,
+      "key": "sha256/7bf4f84011726d5b8644b61b433dd84a59b22599508263df6f8a80e9b308c8f5"
+    },
+    {
+      "dataset_id": "house-techno-origins-and-earnings-2026-12-01",
+      "path": "datasets/house-techno-origins-and-earnings-2026-12-01/raw/tb303_price_points.csv",
+      "sha256": "70f9d918edc2a19acaad36bf16760acb80f8171e54990639c09fd2de61dbcab6",
+      "bytes": 769,
+      "key": "sha256/70f9d918edc2a19acaad36bf16760acb80f8171e54990639c09fd2de61dbcab6"
+    },
+    {
+      "dataset_id": "nypd-murders-1939-2017-2026-12-03",
+      "path": "datasets/nypd-murders-1939-2017-2026-12-03/raw/nypd_murders_1939_2017.csv",
+      "sha256": "0a7dd7a4435f521a4df866d621f362d28f700f1aa93065faf75c27697200007d",
+      "bytes": 1759,
+      "key": "sha256/0a7dd7a4435f521a4df866d621f362d28f700f1aa93065faf75c27697200007d"
+    }
+  ]
+}

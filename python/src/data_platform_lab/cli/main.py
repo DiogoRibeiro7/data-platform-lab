@@ -28,6 +28,7 @@ from data_platform_lab.orchestration.neon_production import main as neon_product
 from data_platform_lab.orchestration.ons_pay_postgres_cli import main as ons_pay_postgres_main
 from data_platform_lab.orchestration.ons_pay_refresh_cli import main as ons_pay_refresh_main
 from data_platform_lab.orchestration.ons_pay_transform_cli import main as ons_pay_transform_main
+from data_platform_lab.orchestration.research_refresh_cli import main as research_refresh_main
 from data_platform_lab.recovery.cli import main as recovery_main
 from data_platform_lab.research.cli import main as research_data_main
 from data_platform_lab.research.inventory_cli import main as raw_inventory_main
@@ -82,6 +83,7 @@ _COMMANDS: dict[str, CommandHandler] = {
     "recovery": recovery_main,
     "registry-ingest": registry_ingest_main,
     "research-data": research_data_main,
+    "research-refresh": research_refresh_main,
     "storage": storage_main,
     "stream": streaming_main,
     "warehouse": warehouse_main,
