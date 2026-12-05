@@ -36,13 +36,14 @@ artifact for 90 days. The registry, the recipe and the job file remain the durab
 
 ## Credentials
 
-The publication step uses the same repository secrets as the registry's R2 workflows
-(`r2-mirror.yml` and `r2-restricted-backup.yml` in [DiogoRibeiro7/data](https://github.com/DiogoRibeiro7/data)):
-`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`, with `R2_ENDPOINT` optional
-(default `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`). They are mapped to the platform's
-`DPL_S3_BUCKET`, `DPL_S3_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` only in that
-step, which runs only on `main` and manual runs. A missing secret fails the run with its name, never
-its value. The archive is written under the `research/curated` prefix of that bucket.
+The publication step uses this repository's curated-archive writer secrets, the same ones as
+[Central research refresh](central-research-refresh.md): `DPL_S3_BUCKET`, `DPL_S3_ENDPOINT_URL`,
+`DPL_CURATED_ACCESS_KEY_ID` and `DPL_CURATED_SECRET_ACCESS_KEY`. The two keys are passed to the CLI as
+`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` only in that step, which runs only on `main` and
+manual runs. A missing secret fails the run with its name, never its value. The archive is written
+under the `research/curated` prefix of `DPL_S3_BUCKET`, the bucket `research-data search --backend r2`
+reads. The registry's `R2_*` secrets belong to DiogoRibeiro7/data and its own bucket, so they are not
+used here.
 
 ## Jobs
 

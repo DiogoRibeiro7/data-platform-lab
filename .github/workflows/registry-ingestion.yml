@@ -12,10 +12,11 @@ name: Registry ingestion to R2
 # publish with `archive-generic --backend r2 --apply`: content-addressed Parquet first, the
 # complete catalogue last, matching objects reused, so a rerun is safe. One writer at a time.
 #
-# R2 credentials use the same repository secrets as the registry's R2 workflows (r2-mirror.yml,
-# r2-restricted-backup.yml in DiogoRibeiro7/data): R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
-# R2_SECRET_ACCESS_KEY and R2_BUCKET, with R2_ENDPOINT optional (default
-# https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com). They reach only the publication step.
+# R2 credentials are this repository's curated-archive writer secrets, the same ones
+# research-refresh.yml uses: DPL_S3_BUCKET, DPL_S3_ENDPOINT_URL, DPL_CURATED_ACCESS_KEY_ID and
+# DPL_CURATED_SECRET_ACCESS_KEY. The archive must be the bucket `research-data search --backend r2`
+# reads, so the registry's own R2 secrets (another repository, another bucket) do not apply here.
+# They reach only the publication step.
 
 on:
   pull_request:
@@ -171,13 +172,13 @@ jobs:
         id: secrets
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)
         env:
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          DPL_S3_BUCKET: ${{ secrets.DPL_S3_BUCKET }}
+          DPL_S3_ENDPOINT_URL: ${{ secrets.DPL_S3_ENDPOINT_URL }}
+          DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+          DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
         run: |
           missing=""
-          for name in R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET; do
+          for name in DPL_S3_BUCKET DPL_S3_ENDPOINT_URL DPL_CURATED_ACCESS_KEY_ID DPL_CURATED_SECRET_ACCESS_KEY; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
@@ -190,15 +191,13 @@ jobs:
         if: steps.secrets.outputs.publish == 'true'
         working-directory: python
         env:
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-          DPL_S3_BUCKET: ${{ secrets.R2_BUCKET }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          DPL_S3_BUCKET: ${{ secrets.DPL_S3_BUCKET }}
+          DPL_S3_ENDPOINT_URL: ${{ secrets.DPL_S3_ENDPOINT_URL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
         run: |
           set -euo pipefail
-          export DPL_S3_ENDPOINT_URL="${R2_ENDPOINT:-https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com}"
           mapfile -t args < "$WORK/archive-args"
           poetry run data-platform-lab research-data archive-generic "${args[@]}" --backend r2 --apply \
             > "$WORK/archive-result.json"
