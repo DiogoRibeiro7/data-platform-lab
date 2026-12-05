@@ -1,6 +1,9 @@
 # Portugal's two population bases, declared wages and GDP history: platform proposal
 
-Status: **canonical sources registered, platform ingestion not enabled**.
+Status: **ingestion enabled**. The [registry ingestion workflow](registry-ingestion.md) curates the four
+datasets into 13 Silver tables under the `pt-gdp-population-revision` namespace from
+`configs/research-ingest/portugal-gdp-population-revision.job.json` and publishes them to the R2 research
+archive on merge. The Gold panel below is still a proposal.
 This proposal defines the intended platform contract for four datasets used together to study Portugal's GDP
 per head across INE's June 2026 population revision. The first is eight Eurostat API responses for Portugal
 (with Spain, Ireland and the EU27 where needed): the national-accounts population, the revised demographic

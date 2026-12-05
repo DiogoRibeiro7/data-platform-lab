@@ -1,0 +1,223 @@
+name: Registry ingestion to R2
+
+# Curates pinned registry snapshots into typed Silver Parquet and publishes them to the private R2
+# research archive, so articles find them with `research-data search --backend r2`.
+#
+# A job is a file configs/research-ingest/<name>.job.json naming a full registry commit and a
+# recipe. For each job the workflow checks out DiogoRibeiro7/data at that commit, builds the
+# expected inventory with the registry's own mirror script, seeds the raw cache from the checkout
+# (no mirror credentials needed), curates offline and previews the archive identity.
+#
+# Pull requests stop at the preview and never see a secret. Pushes to main and manual runs then
+# publish with `archive-generic --backend r2 --apply`: content-addressed Parquet first, the
+# complete catalogue last, matching objects reused, so a rerun is safe. One writer at a time.
+#
+# Repository secrets: R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and either R2_ENDPOINT or
+# R2_ACCOUNT_ID (the endpoint is then https://<account>.r2.cloudflarestorage.com). Use the
+# bucket-scoped Object Read & Write token of the curated archive, never the raw mirror's.
+
+on:
+  pull_request:
+    paths: &ingestion_paths
+      - "configs/research-ingest/**"
+      - "python/src/data_platform_lab/curation/generic*.py"
+      - "python/src/data_platform_lab/research/**"
+      - "python/pyproject.toml"
+      - "python/poetry.lock"
+      - "scripts/registry_ingest_inputs.py"
+      - ".github/workflows/registry-ingestion.yml"
+  push:
+    branches: [main]
+    paths: *ingestion_paths
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "Job file name under configs/research-ingest (empty: every job)"
+        required: false
+        default: ""
+      publish:
+        description: "Publish to R2 after the preview"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: registry-ingestion-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.list.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: List ingestion jobs
+        id: list
+        env:
+          SELECTED: ${{ inputs.job }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          from pathlib import Path
+          selected = os.environ.get("SELECTED", "").strip()
+          jobs = sorted(p.name for p in Path("configs/research-ingest").glob("*.job.json"))
+          if selected:
+              if selected not in jobs:
+                  raise SystemExit(f"Unknown job {selected}; known: {jobs}")
+              jobs = [selected]
+          print("jobs=" + json.dumps(jobs))
+          PY
+
+  ingest:
+    needs: plan
+    if: needs.plan.outputs.jobs != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    env:
+      JOB: configs/research-ingest/${{ matrix.job }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set the private work directory
+        run: echo "WORK=$RUNNER_TEMP/ingest" >> "$GITHUB_ENV"
+
+      - name: Read the job's registry commit
+        id: job
+        run: |
+          python3 -c "import json; print('commit=' + json.load(open('$JOB'))['registry_commit'])" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the registry at the pinned commit
+        uses: actions/checkout@v4
+        with:
+          repository: DiogoRibeiro7/data
+          ref: ${{ steps.job.outputs.commit }}
+          path: registry
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Poetry
+        run: pipx install poetry==2.5.1
+
+      - name: Install the platform
+        working-directory: python
+        run: poetry sync --no-interaction --extras analytics --extras serving
+
+      - name: Prepare the inventory and the raw cache from the registry checkout
+        run: |
+          python3 -m pip install --quiet "pyyaml>=6,<7"
+          mkdir -p "$WORK"
+          python3 scripts/registry_ingest_inputs.py --job "$JOB" --registry-root registry \
+            --work "$WORK/work" --cache-root "$WORK/cache" | tee "$WORK/inputs.json"
+
+      - name: Curate Silver tables offline
+        working-directory: python
+        run: |
+          set -euo pipefail
+          read_input() { python3 -c "import json,sys; print(json.load(open('$WORK/inputs.json'))[sys.argv[1]])" "$1"; }
+          poetry run data-platform-lab generic-curate \
+            --recipe "$(read_input recipe)" --manifest "$(read_input inventory)" \
+            --catalog "$(read_input catalog)" --commit "$(read_input registry_commit)" \
+            --backend offline --cache-root "$(read_input cache_root)" --output-root "$WORK/silver" \
+            | tee "$WORK/curation.json"
+
+      - name: Preview the archive publication
+        working-directory: python
+        run: |
+          set -euo pipefail
+          read_input() { python3 -c "import json,sys; print(json.load(open('$WORK/inputs.json'))[sys.argv[1]])" "$1"; }
+          manifest="$(python3 -c "import json; print(json.load(open('$WORK/curation.json'))['manifest_sha256'])")"
+          printf '%s\n' --work-root "$WORK/silver" --curation-manifest-sha256 "$manifest" \
+            --recipe "$(read_input recipe)" --inventory-manifest "$(read_input inventory)" \
+            --registry-catalog "$(read_input catalog)" --registry-commit "$(read_input registry_commit)" \
+            > "$WORK/archive-args"
+          mapfile -t args < "$WORK/archive-args"
+          poetry run data-platform-lab research-data archive-generic "${args[@]}" > "$WORK/archive-plan.json"
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          work = os.environ["WORK"]
+          plan = json.load(open(f"{work}/archive-plan.json"))
+          curation = json.load(open(f"{work}/curation.json"))
+          print(f"### {os.environ['JOB']}\n")
+          print(f"- curation manifest `{curation['manifest_sha256']}`")
+          print(f"- archive catalogue `{plan['catalog_sha256']}` (preview, no writes)\n")
+          print("| dataset | rows | parquet sha256 |")
+          print("| --- | ---: | --- |")
+          for table in curation["tables"]:
+              print(f"| `{table['dataset_id']}` | {table['rows']} | `{table['parquet_sha256']}` |")
+          PY
+
+      - name: Check the R2 secrets
+        id: secrets
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        env:
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          missing=""
+          [ -n "$R2_BUCKET" ] || missing="$missing R2_BUCKET"
+          [ -n "$R2_ACCESS_KEY_ID" ] || missing="$missing R2_ACCESS_KEY_ID"
+          [ -n "$R2_SECRET_ACCESS_KEY" ] || missing="$missing R2_SECRET_ACCESS_KEY"
+          [ -n "$R2_ENDPOINT$R2_ACCOUNT_ID" ] || missing="$missing R2_ENDPOINT-or-R2_ACCOUNT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Repository secrets not set:$missing"
+            exit 1
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to the R2 research archive
+        if: steps.secrets.outputs.publish == 'true'
+        working-directory: python
+        env:
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          DPL_S3_BUCKET: ${{ secrets.R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set -euo pipefail
+          export DPL_S3_ENDPOINT_URL="${R2_ENDPOINT:-https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com}"
+          mapfile -t args < "$WORK/archive-args"
+          poetry run data-platform-lab research-data archive-generic "${args[@]}" --backend r2 --apply \
+            > "$WORK/archive-result.json"
+          namespace="$(python3 -c "import json; print(json.load(open('$WORK/curation.json'))['tables'][0]['dataset_id'].split('.')[0])")"
+          poetry run data-platform-lab research-data search --backend r2 --query "$namespace" > "$WORK/search.json"
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          work = os.environ["WORK"]
+          result = json.load(open(f"{work}/archive-result.json"))
+          found = json.load(open(f"{work}/search.json"))
+          print("\nPublished to R2. Catalogue: `" + str(result.get("catalog_sha256", "see artifact")) + "`")
+          print(f"Searching R2 for the namespace returns {len(found['datasets'])} table(s).")
+          PY
+
+      - name: Keep the curation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ingestion-${{ matrix.job }}
+          path: |
+            ${{ runner.temp }}/ingest/inputs.json
+            ${{ runner.temp }}/ingest/curation.json
+            ${{ runner.temp }}/ingest/archive-plan.json
+            ${{ runner.temp }}/ingest/archive-result.json
+            ${{ runner.temp }}/ingest/search.json
+            ${{ runner.temp }}/ingest/silver/manifests/
+          if-no-files-found: ignore
+          retention-days: 90

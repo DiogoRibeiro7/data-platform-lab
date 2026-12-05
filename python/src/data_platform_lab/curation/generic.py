@@ -6,9 +6,11 @@ import csv
 import gzip
 import hashlib
 import json
+import math
 import os
 import re
 import tempfile
+from collections.abc import Iterator
 from dataclasses import dataclass
 from importlib import import_module
 from pathlib import Path
@@ -18,10 +20,26 @@ from data_platform_lab.research.inventory import Inventory, InventoryFile
 from data_platform_lab.research.raw import RawResolver
 
 _IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_SDMX_CODE = re.compile(r"[A-Z][A-Z0-9_]*")
 _TABLE_ID = re.compile(r"[a-z0-9][a-z0-9-]*\.[a-z][a-z0-9_]*")
 _TYPES = {"VARCHAR", "BIGINT", "INTEGER", "DOUBLE", "BOOLEAN", "DATE", "TIMESTAMP"}
-_FORMATS = {"csv", "csv.gz", "parquet", "json", "jsonl"}
+# Provider response formats are flattened by a reviewed adapter into typed rows first.
+ADAPTED_FORMATS = {"jsonstat", "worldbank-json", "sdmx-csv"}
+_FORMATS = {"csv", "csv.gz", "parquet", "json", "jsonl"} | ADAPTED_FORMATS
 _MAX_RECIPE = 1024 * 1024
+_MAX_ADAPTED = 64 * 1024 * 1024
+_WORLD_BANK_COLUMNS = (
+    "indicator_id",
+    "indicator",
+    "country_id",
+    "country",
+    "countryiso3code",
+    "date",
+    "value",
+    "unit",
+    "obs_status",
+    "decimal",
+)
 
 
 class CurationError(ValueError):
@@ -201,11 +219,190 @@ def _scan(connection: Connection, table: Table, path: Path) -> str:
         if [(row[0], row[1]) for row in fields] != expected_schema:
             raise CurationError("Parquet source schema does not match the recipe.")
         return "read_parquet(?)"
+    # Adapted formats arrive here as newline-delimited JSON already typed by their adapter.
     json_format = "array" if table.format == "json" else "newline_delimited"
     return (
         f"read_json(?, format='{json_format}', records=true, "
         f"columns={{{_schema(table)}}}, ignore_errors=false)"
     )
+
+
+def _typed(value: object, kind: str) -> object:
+    """Convert one adapted field to its declared type, failing on anything ambiguous."""
+    if value is None or value == "":
+        return None
+    try:
+        if kind in {"INTEGER", "BIGINT"}:
+            if isinstance(value, bool):
+                raise ValueError
+            number = float(value) if isinstance(value, str) else value
+            if not isinstance(number, int | float) or not float(number).is_integer():
+                raise ValueError
+            return int(number)
+        if kind == "DOUBLE":
+            if isinstance(value, bool):
+                raise ValueError
+            return float(cast(str | int | float, value))
+        if kind == "BOOLEAN":
+            if isinstance(value, bool):
+                return value
+            raise ValueError
+    except (TypeError, ValueError):
+        raise CurationError("Adapted value does not match its declared type.") from None
+    return str(value)
+
+
+def _load_json(path: Path) -> object:
+    if path.stat().st_size > _MAX_ADAPTED:
+        raise CurationError("Provider response exceeds the adapter size limit.")
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        raise CurationError("Provider response is not valid UTF-8 JSON.") from None
+
+
+def _jsonstat_rows(path: Path, table: Table) -> Iterator[dict[str, object]]:
+    """Flatten a JSON-stat 2.0 dataset: one row per cell that has a value or a status.
+
+    Columns are the dimension ids in order, then ``value`` and ``status``. Cells are addressed
+    in row-major order, the last dimension varying fastest, as the format defines.
+    """
+    doc = _load_json(path)
+    if not isinstance(doc, dict) or doc.get("class") != "dataset" or doc.get("version") != "2.0":
+        raise CurationError("Expected a JSON-stat 2.0 dataset.")
+    ids, sizes, dimensions = doc.get("id"), doc.get("size"), doc.get("dimension")
+    if (
+        not isinstance(ids, list)
+        or not isinstance(sizes, list)
+        or not isinstance(dimensions, dict)
+        or len(ids) != len(sizes)
+        or not all(isinstance(i, str) for i in ids)
+        or not all(isinstance(n, int) and n > 0 for n in sizes)
+    ):
+        raise CurationError("Malformed JSON-stat dimensions.")
+    if [column.name for column in table.columns] != [*ids, "value", "status"]:
+        raise CurationError("JSON-stat columns must be the dimension ids, then value and status.")
+    codes: list[list[str]] = []
+    for dimension, size in zip(ids, sizes, strict=True):
+        category = dimensions.get(dimension, {}).get("category", {})
+        index = category.get("index")
+        if isinstance(index, list):
+            ordered = [str(code) for code in index]
+        elif isinstance(index, dict):
+            ordered = [str(code) for code, _ in sorted(index.items(), key=lambda item: item[1])]
+        elif isinstance(category.get("label"), dict) and len(category["label"]) == 1:
+            ordered = [str(next(iter(category["label"])))]
+        else:
+            raise CurationError("JSON-stat category index is missing.")
+        if len(ordered) != size or len(set(ordered)) != size:
+            raise CurationError("JSON-stat category index does not match the declared size.")
+        codes.append(ordered)
+    total = math.prod(sizes)
+    values, status = doc.get("value"), doc.get("status")
+
+    def cell(container: object, position: int) -> object:
+        if isinstance(container, dict):
+            return container.get(str(position))
+        if isinstance(container, list):
+            return container[position] if position < len(container) else None
+        return container if isinstance(container, str) else None
+
+    if isinstance(values, dict):
+        positions = {int(key) for key in values}
+        if isinstance(status, dict):
+            positions |= {int(key) for key in status}
+    elif isinstance(values, list):
+        if len(values) != total:
+            raise CurationError("JSON-stat value array does not match the cube size.")
+        positions = set(range(total))
+    else:
+        raise CurationError("JSON-stat values are missing.")
+    if any(position < 0 or position >= total for position in positions):
+        raise CurationError("JSON-stat cell outside the cube.")
+    kinds = {column.name: column.kind for column in table.columns}
+    for position in sorted(positions):
+        value, flag = cell(values, position), cell(status, position)
+        if value is None and flag is None:
+            continue
+        row: dict[str, object] = {}
+        remainder = position
+        for dimension, size, ordered in reversed(list(zip(ids, sizes, codes, strict=True))):
+            remainder, offset = divmod(remainder, size)
+            row[dimension] = _typed(ordered[offset], kinds[dimension])
+        row["value"] = _typed(value, kinds["value"])
+        row["status"] = _typed(flag, kinds["status"])
+        yield row
+
+
+def _worldbank_rows(path: Path, table: Table) -> Iterator[dict[str, object]]:
+    """Flatten one complete World Bank API v2 page into indicator-country-year rows."""
+    doc = _load_json(path)
+    if (
+        not isinstance(doc, list)
+        or len(doc) != 2
+        or not isinstance(doc[0], dict)
+        or not isinstance(doc[1], list)
+    ):
+        raise CurationError("Expected a World Bank API v2 response.")
+    header, records = doc
+    if header.get("pages") != 1 or header.get("total") != len(records):
+        raise CurationError("World Bank response must be one complete page.")
+    if tuple(column.name for column in table.columns) != _WORLD_BANK_COLUMNS:
+        raise CurationError("World Bank columns must follow the adapter's fixed schema.")
+    kinds = {column.name: column.kind for column in table.columns}
+    for record in records:
+        if not isinstance(record, dict):
+            raise CurationError("Malformed World Bank record.")
+        indicator, country = record.get("indicator") or {}, record.get("country") or {}
+        raw = {
+            "indicator_id": indicator.get("id"),
+            "indicator": indicator.get("value"),
+            "country_id": country.get("id"),
+            "country": country.get("value"),
+            "countryiso3code": record.get("countryiso3code"),
+            "date": record.get("date"),
+            "value": record.get("value"),
+            "unit": record.get("unit"),
+            "obs_status": record.get("obs_status"),
+            "decimal": record.get("decimal"),
+        }
+        yield {name: _typed(value, kinds[name]) for name, value in raw.items()}
+
+
+def _sdmx_rows(path: Path, table: Table) -> Iterator[dict[str, object]]:
+    """Keep the code columns of an SDMX-CSV file (labelled variant), dropping the label columns.
+
+    SDMX code columns are upper-case identifiers (REF_AREA, TIME_PERIOD, OBS_VALUE); label
+    columns are not ("Reference area", "Measure"). The recipe must declare every code column,
+    in file order, so nothing is selected silently.
+    """
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.reader(stream, strict=True)
+        header = next(reader, None)
+        if header is None:
+            raise CurationError("Empty SDMX-CSV file.")
+        positions = [index for index, name in enumerate(header) if _SDMX_CODE.fullmatch(name)]
+        names = [header[index] for index in positions]
+        if names != [column.name for column in table.columns]:
+            raise CurationError("SDMX-CSV columns must be every code column, in file order.")
+        kinds = [column.kind for column in table.columns]
+        for row in reader:
+            if len(row) != len(header):
+                raise CurationError("SDMX-CSV row length differs from the header.")
+            yield {
+                name: _typed(row[index], kind)
+                for name, index, kind in zip(names, positions, kinds, strict=True)
+            }
+
+
+_ADAPTERS = {"jsonstat": _jsonstat_rows, "worldbank-json": _worldbank_rows, "sdmx-csv": _sdmx_rows}
+
+
+def _adapt(path: Path, table: Table, target: Path) -> None:
+    """Write the adapter's typed rows as newline-delimited JSON for the standard typed reader."""
+    with target.open("w", encoding="utf-8") as output:
+        for row in _ADAPTERS[table.format](path, table):
+            output.write(json.dumps(row, allow_nan=False, sort_keys=False) + "\n")
 
 
 def _count(connection: Connection, query: str, parameters: list[object] | None = None) -> int:
@@ -267,11 +464,16 @@ def _curate_table(
 ) -> dict[str, object]:
     """Materialize typed rows, enforce quality and independently verify round-trip."""
     connection.execute("DROP TABLE IF EXISTS silver_rows")
-    for index, source in enumerate(table.sources):
-        resolved = resolver.resolve(source.pin)
-        scan = _scan(connection, table, resolved.path)
-        command = "INSERT INTO silver_rows" if index else "CREATE TEMP TABLE silver_rows AS"
-        connection.execute(f"{command} SELECT * FROM {scan}", [str(resolved.path)])
+    with tempfile.TemporaryDirectory() as adapted_dir:
+        for index, source in enumerate(table.sources):
+            resolved = resolver.resolve(source.pin)
+            path = resolved.path
+            if table.format in ADAPTED_FORMATS:
+                path = Path(adapted_dir) / f"{index}.jsonl"
+                _adapt(resolved.path, table, path)
+            scan = _scan(connection, table, path)
+            command = "INSERT INTO silver_rows" if index else "CREATE TEMP TABLE silver_rows AS"
+            connection.execute(f"{command} SELECT * FROM {scan}", [str(path)])
 
     rows = validate_silver_rows(connection, table)
     grain = ", ".join(_identifier(name) for name in table.grain)
