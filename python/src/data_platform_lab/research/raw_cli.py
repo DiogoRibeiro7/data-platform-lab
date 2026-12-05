@@ -17,6 +17,33 @@ from data_platform_lab.storage.s3 import S3BlobStore
 _R2_ENDPOINT = re.compile(r"https://[0-9a-f]{32}(?:\.(?:eu|us))?\.r2\.cloudflarestorage\.com")
 
 
+def open_registry_mirror(
+    bucket: str | None, endpoint: str | None, settings: Mapping[str, str]
+) -> S3BlobStore:
+    """Construct the explicitly selected registry mirror; no ambient fallback."""
+    # Mirror location is independent of the platform's curated archive.
+    bucket = bucket or settings.get("DPL_MIRROR_BUCKET")
+    endpoint = endpoint or settings.get("DPL_MIRROR_ENDPOINT")
+    if (
+        not bucket
+        or re.fullmatch(r"[a-z0-9][a-z0-9-]{1,61}[a-z0-9]", bucket) is None
+        or not endpoint
+        or _R2_ENDPOINT.fullmatch(endpoint) is None
+    ):
+        raise RawDataError("Select the private R2 registry mirror explicitly.")
+    key = settings.get("AWS_ACCESS_KEY_ID")
+    secret = settings.get("AWS_SECRET_ACCESS_KEY")
+    if not key or not secret or settings.get("AWS_SESSION_TOKEN"):
+        raise RawDataError("Supply the mirror's bucket-scoped R2 key pair.")
+    return S3BlobStore.from_boto3(
+        bucket=bucket,
+        endpoint_url=endpoint,
+        region_name="auto",
+        access_key_id=key,
+        secret_access_key=secret,
+    )
+
+
 def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = None) -> None:
     """Resolve one pin or a batch of canonical research contracts."""
     parser = argparse.ArgumentParser(prog="data-platform-lab raw-data")
@@ -44,27 +71,7 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
 
         @cache
         def open_mirror() -> RawMirror:
-            # Mirror location is independent of the platform's curated archive.
-            bucket = args.r2_bucket or settings.get("DPL_MIRROR_BUCKET")
-            endpoint = args.r2_endpoint or settings.get("DPL_MIRROR_ENDPOINT")
-            if (
-                not bucket
-                or re.fullmatch(r"[a-z0-9][a-z0-9-]{1,61}[a-z0-9]", bucket) is None
-                or not endpoint
-                or _R2_ENDPOINT.fullmatch(endpoint) is None
-            ):
-                raise RawDataError("Select the private R2 registry mirror explicitly.")
-            key = settings.get("AWS_ACCESS_KEY_ID")
-            secret = settings.get("AWS_SECRET_ACCESS_KEY")
-            if not key or not secret or settings.get("AWS_SESSION_TOKEN"):
-                raise RawDataError("Supply the mirror's bucket-scoped R2 key pair.")
-            return S3BlobStore.from_boto3(
-                bucket=bucket,
-                endpoint_url=endpoint,
-                region_name="auto",
-                access_key_id=key,
-                secret_access_key=secret,
-            )
+            return open_registry_mirror(args.r2_bucket, args.r2_endpoint, settings)
 
         factory = open_mirror
     try:
