@@ -65,8 +65,7 @@ offline resolution verifies the cached manifest and bytes without network
 access. No silent source fallback is allowed.
 
 The existing 64 MiB per artifact, 1 MiB per catalogue and combined 1000
-catalogue discovery bounds still apply. Larger tables require partitioned
-publication. The archive is a trusted, private publication boundary;
+catalogue discovery bounds still apply. Larger tables can use the separate [partitioned archive](partitioned-research-archive.md). The archive is a trusted, private publication boundary;
 fingerprints verify bytes, not source authenticity. Keep reviewed registry
 inputs and local curation evidence. Hosted execution requires operator
 credentials and remains separate from local tests.

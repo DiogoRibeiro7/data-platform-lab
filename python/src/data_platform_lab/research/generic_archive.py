@@ -8,7 +8,7 @@ from importlib import import_module
 from pathlib import Path
 from typing import Any, cast
 
-from data_platform_lab.curation.generic import Connection, read_plan, validate_silver_rows
+from data_platform_lab.curation.generic import Connection, Plan, read_plan, validate_silver_rows
 from data_platform_lab.research.catalog import (
     COLUMN_NAME,
     COMMIT,
@@ -154,7 +154,9 @@ def _source_inputs(raw: object) -> list[dict[str, Any]]:
     return inputs
 
 
-def parse_generic_manifest(value: dict[str, Any], identity: str) -> tuple[TableEntry, ...]:
+def parse_generic_manifest(
+    value: dict[str, Any], identity: str, *, max_artifact_bytes: int = MAX_ARTIFACT
+) -> tuple[TableEntry, ...]:
     """Validate a v2 manifest before exposing dynamic models to existing readers."""
     if (
         set(value) != _RECEIPT_FIELDS | {"vintage_sha256", "sources"}
@@ -236,7 +238,7 @@ def parse_generic_manifest(value: dict[str, Any], identity: str) -> tuple[TableE
                 identity,
                 vintage,
                 digest,
-                _integer(item["size_bytes"], 1, MAX_ARTIFACT),
+                _integer(item["size_bytes"], 1, max_artifact_bytes),
                 _integer(item["rows"], 1, 2**63 - 1),
                 None,
                 None,
@@ -307,7 +309,7 @@ def _local_path(root: Path, relative: str) -> Path:
     return path
 
 
-def from_generic(
+def prepare_generic_manifest(
     *,
     root: Path,
     manifest_sha256: str,
@@ -315,8 +317,9 @@ def from_generic(
     inventory_manifest: Path,
     registry_catalog: Path,
     registry_commit: str,
-) -> tuple[dict[str, Any], tuple[Candidate, ...]]:
-    """Bind the receipt to independent inputs and recheck all local Parquet tables."""
+    max_artifact_bytes: int = MAX_ARTIFACT,
+) -> tuple[dict[str, Any], Plan]:
+    """Bind a curation receipt to independent reviewed inputs, before reading artifacts."""
     root = root.resolve()
     identity = hash_value(manifest_sha256)
     raw = read_file(_local_path(root, f"manifests/{identity}.json"), MAX_MANIFEST)
@@ -375,7 +378,32 @@ def from_generic(
     }
     if len(canonical(manifest)) > MAX_MANIFEST:
         raise ResearchDataError("Generic catalogue exceeds its byte budget.")
-    parse_generic_manifest(manifest, sha256(canonical(manifest)))
+    parse_generic_manifest(
+        manifest, sha256(canonical(manifest)), max_artifact_bytes=max_artifact_bytes
+    )
+    return manifest, plan
+
+
+def from_generic(
+    *,
+    root: Path,
+    manifest_sha256: str,
+    recipe: Path,
+    inventory_manifest: Path,
+    registry_catalog: Path,
+    registry_commit: str,
+) -> tuple[dict[str, Any], tuple[Candidate, ...]]:
+    """Bind the receipt to independent inputs and recheck all local Parquet tables."""
+    root = root.resolve()
+    manifest, plan = prepare_generic_manifest(
+        root=root,
+        manifest_sha256=manifest_sha256,
+        recipe=recipe,
+        inventory_manifest=inventory_manifest,
+        registry_catalog=registry_catalog,
+        registry_commit=registry_commit,
+    )
+    tables = _items(manifest["tables"])
     candidates: list[Candidate] = []
     connection = cast(Connection, import_module("duckdb").connect(":memory:"))
     try:
