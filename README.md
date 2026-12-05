@@ -318,6 +318,13 @@ the SFDPH table of AIDS diagnoses, deaths and persons living with AIDS, 1980-202
 by Rent Board year, 1997-98 to 2025-26, and hand-compiled tables of venues, dated events, the population of
 Burning Man and reported figures. The canonical snapshots are registered. Platform ingestion is not enabled.
 
+The [Portugal population bases, declared wages and GDP history proposal](docs/portugal-gdp-population-revision-proposal.md)
+defines the intended contract for an annual Portugal panel that keeps the national-accounts and the revised
+demographic populations side by side across INE's June 2026 revision, with Eurostat national accounts, LFS
+employment rates for Portugal, Spain, Ireland and the EU27, OECD employment by place of birth, INE's declared
+remuneration per job, and the World Bank GDP history since 1960, vintages kept apart. The canonical snapshots
+are on a registry branch. Platform ingestion is not enabled.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
