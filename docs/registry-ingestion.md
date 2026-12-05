@@ -2,7 +2,8 @@
 
 The [registry ingestion workflow](../.github/workflows/registry-ingestion.yml) turns pinned registry
 snapshots into typed Silver tables in the private R2 research archive, where articles find them with
-`research-data search --backend r2` and pin them in `article-data.json`. Nothing is run by hand.
+`research-data search --backend r2` and pin them in `article-data.json`. No manual steps are
+required for normal ingestion.
 
 ## Add a job
 

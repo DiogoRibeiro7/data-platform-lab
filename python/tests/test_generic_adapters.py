@@ -220,3 +220,137 @@ def test_sdmx_csv_must_declare_every_code_column(tmp_path: Path) -> None:
             ["REF_AREA", "MEASURE", "TIME_PERIOD"],
             2,
         )
+
+
+def _jsonstat_with_geo_index(index: object) -> bytes:
+    doc = json.loads(_jsonstat({"0": 1.0}, None))
+    doc["dimension"]["geo"]["category"]["index"] = index
+    return json.dumps(doc).encode()
+
+
+@pytest.mark.parametrize(
+    "index",
+    [{"PT": 0, "ES": 0}, {"PT": 0, "ES": 2}, {"PT": 1, "ES": 2}, {"PT": 0, "ES": True}],
+)
+def test_jsonstat_object_index_must_cover_every_position(tmp_path: Path, index: object) -> None:
+    with pytest.raises(CurationError, match=r"0\.\.size-1"):
+        _run(
+            tmp_path,
+            "jsonstat",
+            [_jsonstat_with_geo_index(index)],
+            JSONSTAT_COLUMNS,
+            ["geo", "time"],
+            1,
+        )
+
+
+@pytest.mark.parametrize("key", ["01", "+1", "-1", "1.0", " 1", "\u0661"])
+def test_jsonstat_sparse_keys_must_be_canonical(tmp_path: Path, key: str) -> None:
+    with pytest.raises(CurationError, match="canonical position"):
+        _run(
+            tmp_path,
+            "jsonstat",
+            [_jsonstat({"0": 1.0, key: 2.0}, None)],
+            JSONSTAT_COLUMNS,
+            ["geo", "time"],
+            2,
+        )
+
+
+def test_jsonstat_repeated_keys_are_refused(tmp_path: Path) -> None:
+    payload = _jsonstat({"0": 1.0}, None).replace(b'{"0": 1.0}', b'{"1": 1.0, "1": 2.0}')
+    with pytest.raises(CurationError, match="repeats"):
+        _run(tmp_path, "jsonstat", [payload], JSONSTAT_COLUMNS, ["geo", "time"], 1)
+
+
+def test_jsonstat_dense_status_keeps_status_only_cells(tmp_path: Path) -> None:
+    payload = _jsonstat({"0": 1.5}, [None, None, ":", "p"])
+    rows = _run(tmp_path, "jsonstat", [payload], JSONSTAT_COLUMNS, ["geo", "time"], 3)
+    assert rows == [("ES", 2024, None, ":"), ("ES", 2025, None, "p"), ("PT", 2024, 1.5, None)]
+
+
+def test_jsonstat_status_array_must_match_the_cube(tmp_path: Path) -> None:
+    with pytest.raises(CurationError, match="status array"):
+        _run(
+            tmp_path,
+            "jsonstat",
+            [_jsonstat({"0": 1.5}, [None, ":"])],
+            JSONSTAT_COLUMNS,
+            ["geo", "time"],
+            1,
+        )
+
+
+def _world_bank_header(payload: bytes, **fields: object) -> bytes:
+    header, body = json.loads(payload)
+    header.update(fields)
+    return json.dumps([header, body]).encode()
+
+
+def test_world_bank_page_counts_may_be_decimal_text(tmp_path: Path) -> None:
+    payload = _world_bank_header(
+        _world_bank("NY.GDP.MKTP.CN", [("2025", 1.0)]), page="1", pages="1", total="1"
+    )
+    rows = _run(
+        tmp_path,
+        "worldbank-json",
+        [payload],
+        WORLD_BANK_COLUMNS,
+        ["indicator_id", "country_id", "date"],
+        1,
+    )
+    assert rows[0][5:7] == (2025, 1.0)
+
+
+@pytest.mark.parametrize(
+    "fields", [{"page": 2}, {"page": "2"}, {"pages": "01x"}, {"total": True}, {"page": None}]
+)
+def test_world_bank_page_must_be_one_of_one(tmp_path: Path, fields: dict[str, object]) -> None:
+    payload = _world_bank_header(_world_bank("NY.GDP.MKTP.CN", [("2025", 1.0)]), **fields)
+    with pytest.raises(CurationError):
+        _run(
+            tmp_path,
+            "worldbank-json",
+            [payload],
+            WORLD_BANK_COLUMNS,
+            ["indicator_id", "country_id", "date"],
+            1,
+        )
+
+
+def _sdmx_counts(value: str) -> bytes:
+    return b"STRUCTURE,Structure,TIME_PERIOD,OBS_VALUE\nDATAFLOW,,2024," + value.encode() + b"\n"
+
+
+SDMX_COUNT_COLUMNS = [
+    _col("STRUCTURE", "VARCHAR"),
+    _col("TIME_PERIOD", "INTEGER"),
+    _col("OBS_VALUE", "BIGINT"),
+]
+
+
+def test_integer_text_keeps_every_digit(tmp_path: Path) -> None:
+    exact = 2**53 + 1  # not representable as a float
+    rows = _run(
+        tmp_path, "sdmx-csv", [_sdmx_counts(str(exact))], SDMX_COUNT_COLUMNS, ["TIME_PERIOD"], 1
+    )
+    assert rows == [("DATAFLOW", 2024, exact)]
+
+
+@pytest.mark.parametrize("value", ["1.5", "2.0", "1e3", "nan", "0x10", "1_000"])
+def test_integer_columns_refuse_non_integer_text(tmp_path: Path, value: str) -> None:
+    with pytest.raises(CurationError, match="declared type"):
+        _run(
+            tmp_path,
+            "sdmx-csv",
+            [_sdmx_counts(value)],
+            SDMX_COUNT_COLUMNS,
+            ["TIME_PERIOD"],
+            1,
+        )
+
+
+def test_double_columns_refuse_non_finite_text(tmp_path: Path) -> None:
+    columns = [*SDMX_COUNT_COLUMNS[:2], _col("OBS_VALUE", "DOUBLE")]
+    with pytest.raises(CurationError, match="declared type"):
+        _run(tmp_path, "sdmx-csv", [_sdmx_counts("inf")], columns, ["TIME_PERIOD"], 1)

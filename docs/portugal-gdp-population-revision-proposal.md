@@ -13,14 +13,14 @@ birth for Portugal. The third is eight World Bank World Development Indicators f
 nominal GDP in euro and the GDP deflator since 1960. The fourth is three small hand-compiled tables: INE's
 mean monthly remuneration per job declared to social security and the CGA, 2015-2025, the official anchors
 (revised population, foreign residents, the growth of registered employees from the Banco de Portugal) and
-five documented rebenchmarking episodes. This note does not enable ingestion, curation, PostgreSQL
-publication or serving.
+five documented rebenchmarking episodes. Ingestion and Silver curation run through the workflow; the
+Gold panel, PostgreSQL publication and serving below are not enabled.
 
 The registry holds the four datasets as canonical, `eurostat-portugal-population-revision-2026-12-05`,
 `oecd-migration-employment-portugal-2026-12-05`, `world-bank-portugal-gdp-history-2026-12-05` and
-`portugal-gdp-population-revision-anchors-2026-12-05`, added on branch
-`data/portugal-gdp-population-revision-2026-12-05` of `DiogoRibeiro7/data` with the data at commit
-`4cc241bb7dbe0f9bb9ba752faac351393315d189` (record the merge commit here once it exists). Eurostat data are
+`portugal-gdp-population-revision-anchors-2026-12-05`, merged into `DiogoRibeiro7/data` by pull requests
+#351 and #352. The ingestion job pins registry commit `88f2ad2f49eacf2d27eb0627075eb2de01dbee02`, which
+contains both. Eurostat data are
 reused under the Commission's reuse policy, OECD and World Bank data under CC BY 4.0, and the compiled tables
 are facts from official statistics with a source per row, compiled under CC BY 4.0, so stored snapshots
 already exist and redistribution is settled.

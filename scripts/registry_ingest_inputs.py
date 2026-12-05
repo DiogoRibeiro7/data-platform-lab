@@ -43,6 +43,7 @@ def read_job(path: Path) -> dict[str, str]:
     if (
         not isinstance(job, dict)
         or set(job) != {"schema_version", "registry_commit", "recipe"}
+        or type(job["schema_version"]) is not int
         or job["schema_version"] != 1
         or not isinstance(job["registry_commit"], str)
         or _COMMIT.fullmatch(job["registry_commit"]) is None

@@ -62,10 +62,13 @@ jobs:
           SELECTED: ${{ inputs.job }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os
+          import json, os, re
           from pathlib import Path
           selected = os.environ.get("SELECTED", "").strip()
           jobs = sorted(p.name for p in Path("configs/research-ingest").glob("*.job.json"))
+          bad = [name for name in jobs if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*\.job\.json", name)]
+          if bad:
+              raise SystemExit(f"Job file names must be plain [A-Za-z0-9._-] names: {bad}")
           if selected:
               if selected not in jobs:
                   raise SystemExit(f"Unknown job {selected}; known: {jobs}")
@@ -91,10 +94,14 @@ jobs:
       - name: Set the private work directory
         run: echo "WORK=$RUNNER_TEMP/ingest" >> "$GITHUB_ENV"
 
+      # Paths and values reach jq and Python as arguments or environment, never as program text.
       - name: Read the job's registry commit
         id: job
         run: |
-          python3 -c "import json; print('commit=' + json.load(open('$JOB'))['registry_commit'])" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          commit="$(jq -er '.registry_commit' "$JOB")"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::registry_commit must be 40 hex digits"; exit 1; }
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
       - name: Check out the registry at the pinned commit
         uses: actions/checkout@v4
@@ -127,7 +134,7 @@ jobs:
         working-directory: python
         run: |
           set -euo pipefail
-          read_input() { python3 -c "import json,sys; print(json.load(open('$WORK/inputs.json'))[sys.argv[1]])" "$1"; }
+          read_input() { jq -er --arg key "$1" '.[$key]' "$WORK/inputs.json"; }
           poetry run data-platform-lab generic-curate \
             --recipe "$(read_input recipe)" --manifest "$(read_input inventory)" \
             --catalog "$(read_input catalog)" --commit "$(read_input registry_commit)" \
@@ -138,8 +145,8 @@ jobs:
         working-directory: python
         run: |
           set -euo pipefail
-          read_input() { python3 -c "import json,sys; print(json.load(open('$WORK/inputs.json'))[sys.argv[1]])" "$1"; }
-          manifest="$(python3 -c "import json; print(json.load(open('$WORK/curation.json'))['manifest_sha256'])")"
+          read_input() { jq -er --arg key "$1" '.[$key]' "$WORK/inputs.json"; }
+          manifest="$(jq -er '.manifest_sha256' "$WORK/curation.json")"
           printf '%s\n' --work-root "$WORK/silver" --curation-manifest-sha256 "$manifest" \
             --recipe "$(read_input recipe)" --inventory-manifest "$(read_input inventory)" \
             --registry-catalog "$(read_input catalog)" --registry-commit "$(read_input registry_commit)" \
@@ -195,7 +202,7 @@ jobs:
           mapfile -t args < "$WORK/archive-args"
           poetry run data-platform-lab research-data archive-generic "${args[@]}" --backend r2 --apply \
             > "$WORK/archive-result.json"
-          namespace="$(python3 -c "import json; print(json.load(open('$WORK/curation.json'))['tables'][0]['dataset_id'].split('.')[0])")"
+          namespace="$(jq -er '.tables[0].dataset_id | split(".")[0]' "$WORK/curation.json")"
           poetry run data-platform-lab research-data search --backend r2 --query "$namespace" > "$WORK/search.json"
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json, os

@@ -21,6 +21,8 @@ from data_platform_lab.research.raw import RawResolver
 
 _IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _SDMX_CODE = re.compile(r"[A-Z][A-Z0-9_]*")
+_INTEGER_TEXT = re.compile(r"[+-]?[0-9]+")
+_POSITION_KEY = re.compile(r"0|[1-9][0-9]*")
 _TABLE_ID = re.compile(r"[a-z0-9][a-z0-9-]*\.[a-z][a-z0-9_]*")
 _TYPES = {"VARCHAR", "BIGINT", "INTEGER", "DOUBLE", "BOOLEAN", "DATE", "TIMESTAMP"}
 # Provider response formats are flattened by a reviewed adapter into typed rows first.
@@ -233,16 +235,23 @@ def _typed(value: object, kind: str) -> object:
         return None
     try:
         if kind in {"INTEGER", "BIGINT"}:
-            if isinstance(value, bool):
-                raise ValueError
-            number = float(value) if isinstance(value, str) else value
-            if not isinstance(number, int | float) or not float(number).is_integer():
-                raise ValueError
-            return int(number)
+            # Integer text is parsed exactly (no float round trip, so BIGINT keeps every digit).
+            if isinstance(value, str):
+                if not _INTEGER_TEXT.fullmatch(value):
+                    raise ValueError
+                return int(value)
+            if type(value) is int:
+                return value
+            if type(value) is float and value.is_integer():
+                return int(value)
+            raise ValueError
         if kind == "DOUBLE":
             if isinstance(value, bool):
                 raise ValueError
-            return float(cast(str | int | float, value))
+            number = float(cast(str | int | float, value))
+            if not math.isfinite(number):
+                raise ValueError
+            return number
         if kind == "BOOLEAN":
             if isinstance(value, bool):
                 return value
@@ -252,13 +261,48 @@ def _typed(value: object, kind: str) -> object:
     return str(value)
 
 
+class _DuplicateKeyError(ValueError):
+    """A JSON object repeats a key, which the standard parser would resolve silently."""
+
+
+def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise _DuplicateKeyError
+    return result
+
+
 def _load_json(path: Path) -> object:
     if path.stat().st_size > _MAX_ADAPTED:
         raise CurationError("Provider response exceeds the adapter size limit.")
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_object)
+    except _DuplicateKeyError:
+        raise CurationError("Provider response repeats a JSON object key.") from None
     except (UnicodeDecodeError, ValueError):
         raise CurationError("Provider response is not valid UTF-8 JSON.") from None
+
+
+def _cube_positions(container: dict[str, object], total: int) -> set[int]:
+    """Positions of a sparse JSON-stat object; keys must be canonical decimal positions."""
+    positions: set[int] = set()
+    for key in container:
+        if not _POSITION_KEY.fullmatch(key):
+            raise CurationError("JSON-stat cell key is not a canonical position.")
+        positions.add(int(key))
+    if any(position >= total for position in positions):
+        raise CurationError("JSON-stat cell outside the cube.")
+    return positions
+
+
+def _header_count(header: dict[str, object], field: str) -> int:
+    """World Bank page metadata arrive as integers or as decimal text; accept both exactly."""
+    value = header.get(field)
+    if type(value) is int:
+        return value
+    if isinstance(value, str) and re.fullmatch(r"[0-9]+", value):
+        return int(value)
+    raise CurationError(f"World Bank response has an invalid {field!r} field.")
 
 
 def _jsonstat_rows(path: Path, table: Table) -> Iterator[dict[str, object]]:
@@ -284,11 +328,21 @@ def _jsonstat_rows(path: Path, table: Table) -> Iterator[dict[str, object]]:
         raise CurationError("JSON-stat columns must be the dimension ids, then value and status.")
     codes: list[list[str]] = []
     for dimension, size in zip(ids, sizes, strict=True):
-        category = dimensions.get(dimension, {}).get("category", {})
+        entry = dimensions.get(dimension)
+        category = entry.get("category") if isinstance(entry, dict) else None
+        if not isinstance(category, dict):
+            raise CurationError("JSON-stat dimension has no category.")
         index = category.get("index")
         if isinstance(index, list):
             ordered = [str(code) for code in index]
         elif isinstance(index, dict):
+            # An object index maps each code to its position: those positions must be exactly
+            # 0..size-1, or sorting by them would silently move categories.
+            places = list(index.values())
+            if any(type(place) is not int for place in places) or sorted(
+                cast(list[int], places)
+            ) != list(range(size)):
+                raise CurationError("JSON-stat category positions must be exactly 0..size-1.")
             ordered = [str(code) for code, _ in sorted(index.items(), key=lambda item: item[1])]
         elif isinstance(category.get("label"), dict) and len(category["label"]) == 1:
             ordered = [str(next(iter(category["label"])))]
@@ -308,17 +362,23 @@ def _jsonstat_rows(path: Path, table: Table) -> Iterator[dict[str, object]]:
         return container if isinstance(container, str) else None
 
     if isinstance(values, dict):
-        positions = {int(key) for key in values}
-        if isinstance(status, dict):
-            positions |= {int(key) for key in status}
+        positions = _cube_positions(values, total)
     elif isinstance(values, list):
         if len(values) != total:
             raise CurationError("JSON-stat value array does not match the cube size.")
         positions = set(range(total))
     else:
         raise CurationError("JSON-stat values are missing.")
-    if any(position < 0 or position >= total for position in positions):
-        raise CurationError("JSON-stat cell outside the cube.")
+    # A status-only cell is still a row, whichever encoding the status uses. A single status
+    # string applies to the cells that have values.
+    if isinstance(status, dict):
+        positions |= _cube_positions(status, total)
+    elif isinstance(status, list):
+        if len(status) != total:
+            raise CurationError("JSON-stat status array does not match the cube size.")
+        positions |= {position for position, flag in enumerate(status) if flag is not None}
+    elif status is not None and not isinstance(status, str):
+        raise CurationError("JSON-stat status must be an object, an array or a string.")
     kinds = {column.name: column.kind for column in table.columns}
     for position in sorted(positions):
         value, flag = cell(values, position), cell(status, position)
@@ -345,7 +405,11 @@ def _worldbank_rows(path: Path, table: Table) -> Iterator[dict[str, object]]:
     ):
         raise CurationError("Expected a World Bank API v2 response.")
     header, records = doc
-    if header.get("pages") != 1 or header.get("total") != len(records):
+    if (
+        _header_count(header, "page") != 1
+        or _header_count(header, "pages") != 1
+        or _header_count(header, "total") != len(records)
+    ):
         raise CurationError("World Bank response must be one complete page.")
     if tuple(column.name for column in table.columns) != _WORLD_BANK_COLUMNS:
         raise CurationError("World Bank columns must follow the adapter's fixed schema.")
@@ -370,10 +434,12 @@ def _worldbank_rows(path: Path, table: Table) -> Iterator[dict[str, object]]:
 
 
 def _sdmx_rows(path: Path, table: Table) -> Iterator[dict[str, object]]:
-    """Keep the code columns of an SDMX-CSV file (labelled variant), dropping the label columns.
+    """Keep the upper-case columns of an SDMX-CSV file (labelled variant), dropping the rest.
 
-    SDMX code columns are upper-case identifiers (REF_AREA, TIME_PERIOD, OBS_VALUE); label
-    columns are not ("Reference area", "Measure"). The recipe must declare every code column,
+    The rule is the header's spelling: a column is kept when its name is an upper-case
+    identifier (REF_AREA, TIME_PERIOD, OBS_VALUE, STRUCTURE_NAME) and dropped otherwise
+    ("Reference area", "Measure"). Standard columns such as STRUCTURE_NAME hold text, not codes,
+    and are kept because their header is upper case. The recipe must declare every kept column,
     in file order, so nothing is selected silently.
     """
     with path.open(encoding="utf-8-sig", newline="") as stream:
