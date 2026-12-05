@@ -88,5 +88,6 @@ Only canonical multi-file v1 contracts with exact sizes and hashes are
 supported. External sources and older single-file contracts without the
 required pins must be reviewed or upgraded separately. Use trusted contracts,
 a private cache and a trusted workspace; no storage or provider writes occur.
-Inventory reconciliation, curated publication and migrating actual research
-consumers remain separate work.
+Use the [read-only inventory audit](raw-mirror-inventory.md) to reconcile
+all canonical inputs against the mirror. Curated publication and migrating
+actual research consumers remain separate work.

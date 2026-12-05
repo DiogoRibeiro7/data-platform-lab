@@ -28,6 +28,7 @@ from data_platform_lab.orchestration.ons_pay_refresh_cli import main as ons_pay_
 from data_platform_lab.orchestration.ons_pay_transform_cli import main as ons_pay_transform_main
 from data_platform_lab.recovery.cli import main as recovery_main
 from data_platform_lab.research.cli import main as research_data_main
+from data_platform_lab.research.inventory_cli import main as raw_inventory_main
 from data_platform_lab.research.raw_cli import main as raw_data_main
 from data_platform_lab.serving.cli import main as ons_pay_serve_main
 from data_platform_lab.serving.gdp_postgres_cli import main as gdp_resilience_postgres_main
@@ -71,6 +72,7 @@ _COMMANDS: dict[str, CommandHandler] = {
     "ons-pay-serve": ons_pay_serve_main,
     "ons-pay-transform": ons_pay_transform_main,
     "raw-data": raw_data_main,
+    "raw-inventory": raw_inventory_main,
     "recovery": recovery_main,
     "registry-ingest": registry_ingest_main,
     "research-data": research_data_main,
