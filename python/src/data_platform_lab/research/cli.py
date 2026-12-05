@@ -82,6 +82,7 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
     parser.add_argument("--r2-bucket")
     parser.add_argument("--r2-endpoint")
     parser.add_argument("--query")
+    parser.add_argument("--include-partitioned", action="store_true")
     parser.add_argument("--dataset-id")
     parser.add_argument("--catalog-sha256")
     parser.add_argument("--parquet-sha256")
@@ -102,6 +103,8 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
     args = parser.parse_args(argv)
     settings = os.environ if environ is None else environ
     archive_operations = ("archive-gdp", "archive-ons", "archive-generic")
+    if args.include_partitioned and args.operation not in ("list", "search"):
+        parser.error("--include-partitioned is only for list or search.")
     if args.apply and args.operation not in archive_operations:
         parser.error("--apply is only for verified archival operations.")
     try:
@@ -182,13 +185,26 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                     tuple(args.column),
                 )
                 pin.validate()
-            catalog = DataCatalog(args.cache_root, store=_store(args, settings, write=False))
-            if args.operation == "list":
-                result = {"datasets": [entry.describe() for entry in catalog.list()]}
-            elif args.operation == "search":
-                if not args.query or not args.query.strip():
+            archive = _store(args, settings, write=False)
+            catalog = DataCatalog(args.cache_root, store=archive)
+            if args.operation in ("list", "search"):
+                if args.operation == "search" and (not args.query or not args.query.strip()):
                     parser.error("Supply a nonempty --query.")
-                result = {"datasets": [entry.describe() for entry in catalog.search(args.query)]}
+                if args.operation == "list":
+                    datasets = catalog.list()
+                else:
+                    datasets = catalog.search(args.query)
+                discovered = [entry.describe() for entry in datasets]
+                if args.include_partitioned:
+                    from data_platform_lab.research.partitioned import PartitionCatalog
+
+                    partitions = PartitionCatalog(args.cache_root, store=archive)
+                    if args.operation == "list":
+                        partitioned = partitions.list()
+                    else:
+                        partitioned = partitions.search(args.query)
+                    discovered.extend(entry.describe() for entry in partitioned)
+                result = {"datasets": discovered}
             elif args.operation == "load":
                 result = catalog.load(pin).describe()
             else:
