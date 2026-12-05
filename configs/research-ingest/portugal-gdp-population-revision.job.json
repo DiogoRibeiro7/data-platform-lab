@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "registry_commit": "88f2ad2f49eacf2d27eb0627075eb2de01dbee02",
+  "recipe": "configs/research-ingest/portugal-gdp-population-revision.recipe.json"
+}

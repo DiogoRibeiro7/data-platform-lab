@@ -322,8 +322,9 @@ The [Portugal population bases, declared wages and GDP history proposal](docs/po
 defines the intended contract for an annual Portugal panel that keeps the national-accounts and the revised
 demographic populations side by side across INE's June 2026 revision, with Eurostat national accounts, LFS
 employment rates for Portugal, Spain, Ireland and the EU27, OECD employment by place of birth, INE's declared
-remuneration per job, and the World Bank GDP history since 1960, vintages kept apart. The canonical snapshots
-are on a registry branch. Platform ingestion is not enabled.
+remuneration per job, and the World Bank GDP history since 1960, vintages kept apart. Its 13 Silver tables are
+published to R2 by the [registry ingestion workflow](docs/registry-ingestion.md), which turns any reviewed
+recipe over a pinned registry commit into searchable archive tables on merge.
 
 The [UCI feature-selection benchmarks proposal](docs/uci-feature-selection-benchmarks-proposal.md)
 defines the intended contract for SECOM, Sonar, Spambase and Ionosphere as typed tables kept as published,

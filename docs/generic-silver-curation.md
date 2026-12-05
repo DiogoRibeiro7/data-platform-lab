@@ -58,9 +58,30 @@ JSON uses the declared fields as a projection; unselected fields are not
 retained and absent fields are null subject to nullability checks.
 DuckDB's explicit typed readers handle conversions; recipe authors must
 review types and source-specific missing-value semantics. Empty CSV fields
-are interpreted according to DuckDB's default null handling. Complex
-JSON-stat/SDMX, XLSX, ZIP archives, nested structures and domain-specific
-joins or reshaping require separate reviewed adapters.
+are interpreted according to DuckDB's default null handling.
+
+Three reviewed adapters flatten provider responses into typed rows before
+the same reader and quality gates run:
+
+- `jsonstat`: a JSON-stat 2.0 dataset (Eurostat API). Columns are the
+  dimension ids in order, then `value` and `status`. One row per cell that
+  has a value or a status, cells addressed row-major as the format defines.
+- `worldbank-json`: one complete World Bank API v2 page. Columns are fixed:
+  `indicator_id, indicator, country_id, country, countryiso3code, date,
+  value, unit, obs_status, decimal`. Multi-page responses are refused.
+- `sdmx-csv`: SDMX-CSV with labels (OECD Data Explorer). The rule is the
+  header's spelling: every column whose name is an upper-case identifier is
+  kept (`REF_AREA`, `TIME_PERIOD`, `OBS_VALUE`, and also `STRUCTURE_NAME`,
+  which holds text), and every other column ("Reference area", "Measure")
+  is dropped. The recipe must declare every kept column, in file order.
+
+Adapters convert each field to its declared type and fail on anything
+ambiguous: integer text is parsed exactly, non-finite numbers are refused,
+JSON objects with repeated keys are refused, JSON-stat category positions
+must be exactly `0..size-1` and sparse cell keys canonical positions, and a
+World Bank page must be page 1 of 1 with every record present (page counts
+may be integers or decimal text). XLSX, ZIP archives, other nested structures and domain-specific
+joins or reshaping still require separate reviewed adapters.
 
 ## Evidence and quality
 
