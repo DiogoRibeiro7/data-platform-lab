@@ -70,3 +70,6 @@ A missing object requires investigation and a separate controlled registry
 mirror run, not a fallback request from research code. A full live audit
 requires operator credentials and is distinct from offline tests. This is
 a point-in-time audit, not a guarantee of later object availability.
+
+Use the [generic Silver pipeline](generic-silver-curation.md) to curate selected
+verified canonical inputs into typed local Parquet artifacts.
