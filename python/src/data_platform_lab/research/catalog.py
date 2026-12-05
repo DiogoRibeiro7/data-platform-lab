@@ -527,9 +527,7 @@ class DataCatalog:
     def load(self, pin: DatasetPin) -> ResolvedDataset:
         """Resolve exact dependencies; offline cache wins, corruption never falls back."""
         pin.validate()
-        entries = self._get_manifest(
-            pin.catalog_sha256, generic=pin.dataset_id not in DEFINITIONS
-        )
+        entries = self._get_manifest(pin.catalog_sha256, generic=pin.dataset_id not in DEFINITIONS)
         matching = [item for item in entries if item.definition.dataset_id == pin.dataset_id]
         if len(matching) != 1 or matching[0].parquet_sha256 != pin.parquet_sha256:
             raise ResearchDataError("Article pin differs from the exact catalogue.")
