@@ -337,6 +337,12 @@ month taken from its arXiv identifier, and a monthly panel for studies of networ
 HEP-TH dates file in circulation is the HEP-PH file. The two sources are registered as pinned external
 references. Canonical snapshots and platform ingestion are not enabled.
 
+The [clustered binary benchmarks proposal](docs/rdatasets-glmm-benchmarks-proposal.md) defines the intended
+contract for the toenail trial, the Bangladesh contraception survey and the CBPP herds as typed tables kept as
+published, with a cluster summary by response pattern, for studies of estimation in mixed models. The three
+sources are registered as pinned external references. Canonical snapshots and platform ingestion are not
+enabled.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
