@@ -25,8 +25,8 @@ class Definition:
     description: str
     columns: tuple[tuple[str, str], ...]
     grain: tuple[str, ...]
-    year_column: str
-    geography_column: str
+    year_column: str | None
+    geography_column: str | None
     sources: tuple[str, ...]
     postgres_relation: str | None = None
 

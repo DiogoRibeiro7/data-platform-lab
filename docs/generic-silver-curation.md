@@ -3,8 +3,8 @@
 The reusable raw resolver and independent registry inventory now feed a
 declarative typed Parquet pipeline. Existing GDP and ONS models are unchanged.
 The generic pipeline does not fetch original providers or publish to Neon/R2.
-Its local success manifests are the input to the next generic catalogue and
-archive milestone, not entries in the existing fixed GDP/ONS catalogue.
+Publish its local success manifests through the [shared generic archive](generic-research-archive.md)
+when the batch is ready for reuse. The existing GDP/ONS catalogue remains compatible.
 
 ## Prepare and run
 
@@ -78,8 +78,9 @@ grain, counts and artifact identity. No credentials or absolute paths are
 recorded. Matching immutable files are reused; conflicting bytes fail.
 Use a trusted private filesystem supporting hard links. Batch manifests
 are published last; orphaned valid artifacts after a failed publication
-are safe to retain. The pipeline is local and does not provide a hosted
-catalogue, partitioned output, distributed transactions or a storage quota.
+are safe to retain. The pipeline is local; use the separate explicit archive command for hosted
+publication. Partitioned output, distributed transactions and storage quotas
+remain outside this version.
 
 Same-engine replays are checked for byte identity in tests. Different
 DuckDB versions can emit different Parquet bytes and therefore different
