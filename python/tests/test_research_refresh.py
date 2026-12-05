@@ -70,12 +70,14 @@ def test_archive_corruption_never_triggers_republication(tmp_path: Path) -> None
     refresh(job, resolver, archive, work)
     (artifact,) = archive.list_objects(ARTIFACT_PREFIX)
     archive.put_bytes(artifact.key, b"wrong bytes")
-    with patch(
-        "data_platform_lab.orchestration.research_refresh.curate",
-        side_effect=AssertionError("unexpected repair"),
+    with (
+        patch(
+            "data_platform_lab.orchestration.research_refresh.curate",
+            side_effect=AssertionError("unexpected repair"),
+        ),
+        pytest.raises(ResearchDataError, match="failed refresh verification"),
     ):
-        with pytest.raises(ResearchDataError, match="failed refresh verification"):
-            refresh(job, resolver, archive, work)
+        refresh(job, resolver, archive, work)
     assert archive.get_bytes(artifact.key) == b"wrong bytes"
 
 
