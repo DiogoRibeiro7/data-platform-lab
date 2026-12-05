@@ -325,6 +325,12 @@ employment rates for Portugal, Spain, Ireland and the EU27, OECD employment by p
 remuneration per job, and the World Bank GDP history since 1960, vintages kept apart. The canonical snapshots
 are on a registry branch. Platform ingestion is not enabled.
 
+The [UCI feature-selection benchmarks proposal](docs/uci-feature-selection-benchmarks-proposal.md)
+defines the intended contract for SECOM, Sonar, Spambase and Ionosphere as typed tables kept as published,
+with SECOM's missing values, constant columns and timestamps and PMLB's class coding preserved, for reuse in
+studies of feature selection and model selection. The four sources are registered as pinned external
+references. Canonical snapshots and platform ingestion are not enabled.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
