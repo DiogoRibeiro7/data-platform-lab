@@ -3,6 +3,9 @@
 Acquire once, curate once, reuse immutable data across articles. The canonical
 [registry](https://github.com/DiogoRibeiro7/data) remains authoritative for
 source identity, redistribution and licensing. This is not a new downloader.
+For raw canonical inputs (including datasets without curated models), use the
+[verified registry mirror resolver](raw-registry-mirror.md) before acquiring
+anything from upstream.
 
 The v1 catalogue defines 13 tables across GDP/wealth (six Silver and four
 Gold tables) and ONS pay (one Silver and two Gold tables). Model definitions
