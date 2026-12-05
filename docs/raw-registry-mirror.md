@@ -55,6 +55,38 @@ To enable a mirror in Python, pass a lazy factory returning the existing
 credentials. The CLI provides the same setup. Existing cached files do not
 construct the client.
 
-This first integration resolves individual immutable raw objects. Batch
-resolution of existing research `data_sources/` contracts, inventory
-reconciliation, curation and deployment are separate follow-up work.
+## Resolve existing research contracts as a batch
+
+The current Medium-Blog `data_sources/*.json` canonical v1 file-list
+contracts already pin the registry commit, source URL, byte count and hash.
+Use them directly, without changing article code or creating another contract:
+
+```bash
+data-platform-lab raw-data --backend r2 \
+  --workspace /path/to/Medium-Blog \
+  --contract /path/to/Medium-Blog/data_sources/ec-cohesion-absorption-2026-12-01.json \
+  --contract /path/to/Medium-Blog/data_sources/eurostat-rrf-government-flows-2026-12-01.json
+```
+
+Repeat with `--backend offline` to reproduce the same inputs without network
+access. Multiple contracts may share the same content hash; only a cache miss
+contacts the mirror. The destination is each contract's `target` joined to
+the file's local `path`, relative to the explicit workspace. Registry URLs
+are checked for consistency with the pinned commit and dataset, never fetched.
+Local filenames may differ from registry filenames.
+
+The batch validates all contracts, destinations, collisions and existing
+files before fetching anything. Existing correct files are reused; conflicting
+or corrupt files fail without overwrite. Each newly materialized file is a
+verified independent copy, so changing an analysis file cannot corrupt the
+shared cache. A failed batch may leave previously verified files in place;
+the JSON success report is emitted only after all selected files are verified.
+It records the contract SHA-256, registry commit, source path, local path,
+size, hash and transport. Workspace reuse does not populate the shared cache.
+
+Only canonical multi-file v1 contracts with exact sizes and hashes are
+supported. External sources and older single-file contracts without the
+required pins must be reviewed or upgraded separately. Use trusted contracts,
+a private cache and a trusted workspace; no storage or provider writes occur.
+Inventory reconciliation, curated publication and migrating actual research
+consumers remain separate work.

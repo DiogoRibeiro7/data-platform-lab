@@ -63,7 +63,7 @@ class ResolvedRaw:
         }
 
 
-def _verify(stream: BinaryIO, pin: RawPin, output: BinaryIO | None = None) -> None:
+def verify_raw_stream(stream: BinaryIO, pin: RawPin, output: BinaryIO | None = None) -> None:
     """Verify exact length and SHA-256 while optionally copying bounded chunks."""
     digest = hashlib.sha256()
     remaining = pin.size_bytes
@@ -99,7 +99,7 @@ class RawResolver:
         if path.is_symlink() or not path.is_file():
             raise RawDataError("Invalid cached raw object.")
         with path.open("rb") as stream:
-            _verify(stream, pin)
+            verify_raw_stream(stream, pin)
 
     def resolve(self, pin: RawPin) -> ResolvedRaw:
         """Resolve a trusted pin locally or from exactly one selected mirror.
@@ -124,7 +124,7 @@ class RawResolver:
                 with mirror.open_reader(pin.key) as (length, stream):
                     if length != pin.size_bytes:
                         raise RawDataError("Mirror length does not match the trusted pin.")
-                    _verify(stream, pin, output)
+                    verify_raw_stream(stream, pin, output)
             try:
                 # A hard link publishes atomically without overwriting another writer.
                 assert temporary is not None
