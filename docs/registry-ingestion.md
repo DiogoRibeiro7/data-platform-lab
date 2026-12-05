@@ -33,13 +33,21 @@ snapshots into typed Silver tables in the private R2 research archive, where art
 The curation evidence (inputs, curation manifest, archive plan and result) is kept as a workflow
 artifact for 90 days. The registry, the recipe and the job file remain the durable record.
 
-## Secrets
+## Credentials
 
-Repository secrets: `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and either `R2_ENDPOINT` or
-`R2_ACCOUNT_ID`. They are mapped to the platform's `DPL_S3_BUCKET`, `DPL_S3_ENDPOINT_URL`,
-`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` only in the publication step, which runs only on `main`
-and manual runs. Use the curated archive's bucket-scoped Object Read & Write token, not the raw
-mirror's read-only token. A missing secret fails the run with its name, never its value.
+The workflow uses the R2 credentials already stored in the repository, under whichever name is set,
+platform names first:
+
+| Setting | Accepted names |
+| --- | --- |
+| Key pair (secrets) | `DPL_CURATED_ACCESS_KEY_ID` + `DPL_CURATED_SECRET_ACCESS_KEY`, `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`, or `R2_ACCESS_KEY_ID` + `R2_SECRET_ACCESS_KEY` |
+| Bucket (secret or variable) | `DPL_S3_BUCKET` or `R2_BUCKET` |
+| Endpoint (secret or variable) | `DPL_S3_ENDPOINT_URL`, `R2_ENDPOINT`, or `R2_ACCOUNT_ID` (endpoint `https://<account>.r2.cloudflarestorage.com`) |
+
+They are mapped to the platform's `DPL_S3_BUCKET`, `DPL_S3_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID` and
+`AWS_SECRET_ACCESS_KEY` only in the publication step, which runs only on `main` and manual runs.
+The run summary names the settings it used, never their values, and a missing setting fails the
+run with the accepted names.
 
 ## Jobs
 
