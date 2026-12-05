@@ -130,7 +130,9 @@ def test_invalid_file_pin(tmp_path: Path, field: str, value: object) -> None:
 
 def test_destination_conflict_fails_before_network(tmp_path: Path) -> None:
     a = read_raw_contract(_write(tmp_path / "a.json", _contract()))
-    b = read_raw_contract(_write(tmp_path / "b.json", _contract(entries=[_entry(payload=b"other")])))
+    b = read_raw_contract(
+        _write(tmp_path / "b.json", _contract(entries=[_entry(payload=b"other")]))
+    )
     mirror = Mirror()
     with pytest.raises(RawDataError, match="Conflicting"):
         resolve_raw_contracts(

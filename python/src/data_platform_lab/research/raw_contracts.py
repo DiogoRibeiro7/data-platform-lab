@@ -160,10 +160,12 @@ def _copy_verified(source: Path, destination: Path, pin: RawPin) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary: Path | None = None
     try:
-        with source.open("rb") as stream:
-            with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as output:
-                temporary = Path(output.name)
-                verify_raw_stream(stream, pin, output)
+        with (
+            source.open("rb") as stream,
+            tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as output,
+        ):
+            temporary = Path(output.name)
+            verify_raw_stream(stream, pin, output)
         assert temporary is not None
         try:
             destination.hardlink_to(temporary)
