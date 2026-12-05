@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "datasets": [
+    {
+      "id": "house-techno-origins-and-earnings-2026-12-01",
+      "title": "House and techno: the cities, the machines and who earns now (Detroit, Chicago, Roland, Forbes, DJ Mag)",
+      "description": "Six small tables compiled by hand from public sources for an essay on the origins of house and techno. Census population of Detroit and Chicago 1950-2020; production years, list prices and units of the Roland TR-808, TB-303 and TR-909 and three TB-303 price points; Forbes' top ten highest-paid DJs 2012-2019; the DJ Mag Top 100 number one 1997-2026 with country; and the reference list of founding-generation DJs and producers. Every row carries the URL of the source used. The rows hold facts (counts, years, prices, names, ranks, roles) and a few short attributed phrases, not copies of the upstream pages, which keep their own terms (see README, Sources and terms).",
+      "domain": [
+        "music",
+        "culture",
+        "urban-history",
+        "creative-industries"
+      ],
+      "snapshot": "Author compilation from sources retrieved on 1 December 2026. On 2 December 2026 mirror and mismatched source URLs were replaced with canonical sources checked that day, and notes were revised. No value changed.",
+      "source": {
+        "publisher": "Diogo Ribeiro (compiler). Upstream publishers, named per row: U.S. Census Bureau, WDET, FHFA, Roland Corporation, Wikipedia, Attack Magazine, Forbes (as reproduced by Synthtopia, Spin, Alternative Press, Complex, DJ Mag, The Fader, MusicRadar and Yahoo), DJ Mag, VRT NWS, Rolling Stone, Chicago magazine and Resident Advisor",
+        "url": "https://github.com/DiogoRibeiro7/data/tree/c43b399a494e5b0fe5ce770dcfed6b29bdf59606/datasets/house-techno-origins-and-earnings-2026-12-01"
+      },
+      "license": {
+        "name": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistribution": "allowed"
+      },
+      "path": "datasets/house-techno-origins-and-earnings-2026-12-01"
+    },
+    {
+      "id": "nypd-murders-1939-2017-2026-12-03",
+      "title": "New York City murders, 1939-2017: the NYPD historical murder count table",
+      "description": "The table of annual murder counts, rates per 100,000 and population basis printed in the NYPD press release of 5 January 2018 on the fewest annual murders in the modern era. Transcribed by hand because the publication portal could not be reached from the compiling environment. The NYPD notes that the statistics are preliminary and subject to revision.",
+      "domain": [
+        "crime",
+        "public-safety",
+        "united-states",
+        "new-york-city"
+      ],
+      "snapshot": "Press release dated 5 January 2018 on the NYC Government Publications Portal, read on 3 December 2026",
+      "source": {
+        "publisher": "New York City Police Department (press release), transcribed by Diogo Ribeiro",
+        "url": "https://a860-gpp.nyc.gov/downloads/k3569494s?locale=en"
+      },
+      "license": {
+        "name": "Public record of the City of New York (facts), transcription under CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistribution": "allowed"
+      },
+      "path": "datasets/nypd-murders-1939-2017-2026-12-03"
+    }
+  ]
+}

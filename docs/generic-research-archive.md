@@ -69,3 +69,7 @@ catalogue discovery bounds still apply. Larger tables can use the separate [part
 fingerprints verify bytes, not source authenticity. Keep reviewed registry
 inputs and local curation evidence. Hosted execution requires operator
 credentials and remains separate from local tests.
+
+For a reviewed scheduled or manual generic batch, use the
+[central research refresh job](central-research-refresh.md). It verifies an
+accepted publication on replay without repeating raw acquisition or curation.

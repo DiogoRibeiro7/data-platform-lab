@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "registry_commit": "88f2ad2f49eacf2d27eb0627075eb2de01dbee02",
+  "inventory": {
+    "path": "research-refresh-pilot/inventory.json",
+    "sha256": "0864d201013fc91bca6af39ef2b3064afd97f6f581b5c20fb2992c72bcca77b6"
+  },
+  "catalog": {
+    "path": "research-refresh-pilot/catalog.json",
+    "sha256": "17c357e6e9b3fe183043b32db79b4d899dfcb55433facff61ffbf088e55f5229"
+  },
+  "recipe": {
+    "path": "generic-silver-pilot.json",
+    "sha256": "3c5f5d30fde057b9d53b8324028c8dc424b70432117ffd724b4976e2a1ec662d"
+  }
+}

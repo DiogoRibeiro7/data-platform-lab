@@ -1,0 +1,68 @@
+name: Central research refresh
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Reviewed refresh operation
+        type: choice
+        options:
+          - plan
+          - apply
+          - verify
+        default: plan
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: central-research-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    # Hosted writes are allowed only on main. Scheduled execution is opt-in.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DPL_RESEARCH_REFRESH_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install locked runtime
+        run: |
+          pipx install poetry==2.5.1
+          poetry config virtualenvs.in-project true
+          poetry sync --no-interaction --extras analytics
+          git diff --exit-code -- poetry.lock
+      - name: Plan reviewed pilot
+        run: >-
+          poetry run data-platform-lab research-refresh plan
+          --job ../configs/research-refresh-pilot.json
+      - name: Execute or verify the pinned publication
+        if: github.event_name == 'schedule' || inputs.operation != 'plan'
+        env:
+          REFRESH_OPERATION: ${{ github.event_name == 'schedule' && 'apply' || inputs.operation }}
+          DPL_MIRROR_BUCKET: ${{ secrets.DPL_MIRROR_BUCKET }}
+          DPL_MIRROR_ENDPOINT: ${{ secrets.DPL_MIRROR_ENDPOINT }}
+          DPL_MIRROR_ACCESS_KEY_ID: ${{ secrets.DPL_MIRROR_ACCESS_KEY_ID }}
+          DPL_MIRROR_SECRET_ACCESS_KEY: ${{ secrets.DPL_MIRROR_SECRET_ACCESS_KEY }}
+          DPL_S3_BUCKET: ${{ secrets.DPL_S3_BUCKET }}
+          DPL_S3_ENDPOINT_URL: ${{ secrets.DPL_S3_ENDPOINT_URL }}
+          DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+          DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
+        run: |
+          poetry run data-platform-lab research-refresh "$REFRESH_OPERATION" \
+            --job ../configs/research-refresh-pilot.json \
+            --archive-backend r2 --raw-backend r2 \
+            --cache-root "$RUNNER_TEMP/research-raw" \
+            --work-root "$RUNNER_TEMP/research-refresh" > "$RUNNER_TEMP/refresh-report.json"
+          python -m json.tool "$RUNNER_TEMP/refresh-report.json" >> "$GITHUB_STEP_SUMMARY"
