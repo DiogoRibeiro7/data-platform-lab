@@ -2,21 +2,28 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
 import secrets
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import pytest
-from psycopg.conninfo import make_conninfo
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
+from test_ons_pay_curation import _ingested_fixture
 from test_ons_pay_postgres_workflow import _snapshot, arguments
 from test_ons_pay_refresh import _source
 from test_postgres_dataset_service_live import _connect, _create_login
 from test_postgres_dataset_service_live import service_target as service_target
 
+from data_platform_lab.curation.ons_pay import curate_ons_pay
+from data_platform_lab.orchestration.gdp_deploy import DatabaseTarget, DeploymentError
+from data_platform_lab.orchestration.neon_production import _ons_plans, _publish_ons
 from data_platform_lab.orchestration.ons_pay_postgres_cli import TABLES, main
+from data_platform_lab.serving.catalog import VintageKey
 from data_platform_lab.serving.postgres_service import apply_migrations
 from data_platform_lab.serving.publish_cli import run_publication
 from data_platform_lab.serving.publish_evidence import PublicationArchive
@@ -185,3 +192,42 @@ def test_conflicting_index_rolls_back_the_entire_registration(
         assert connection.execute(
             "SELECT table_name, evidence_path FROM dpl_curated.publications"
         ).fetchall() == [("local_authority_yoy", "conflicting-reference")]
+
+
+def test_production_promotion_logic_with_disposable_database(
+    tmp_path: Path, service_target: Any
+) -> None:
+    """Exercise the real promotion logic only against the fixture-owned database."""
+    address = conninfo_to_dict(service_target.dsn)
+    if address["host"] not in {"127.0.0.1", "localhost"}:
+        pytest.skip("This proof requires the loopback fixture target.")
+    writer, reader = _setup(service_target)
+    target = DatabaseTarget(
+        "local-ci-promotion", address["host"], address["dbname"], int(address["port"])
+    )
+    settings = {
+        "DPL_GDP_POSTGRES_WRITER_DSN": writer,
+        "DPL_GDP_POSTGRES_READER_DSN": reader,
+    }
+    store, receipt = _ingested_fixture(tmp_path)
+    root = tmp_path / "curated"
+    curated = curate_ons_pay(input_receipt=receipt, store=store, output_root=root)
+    pins = json.loads(curated.receipt_path.read_text())["input"]
+    key = VintageKey(1, pins["registry_commit"], pins["source_sha256"])
+    plans = _ons_plans(root, key)
+    args = argparse.Namespace(
+        data_root=root,
+        registry_commit=key.registry_commit,
+        source_sha256=key.source_sha256,
+        attempt_id=str(uuid4()),
+    )
+    first = _publish_ons(args, target, settings, key, plans)
+    assert first["status"] == "verified"
+    assert _publish_ons(args, target, settings, key, plans) == first
+    with _connect(service_target.dsn) as admin:
+        admin.execute(
+            "UPDATE public.ons_pay_geography_year "
+            "SET areas_total = areas_total + 1, areas_with_pay = areas_with_pay + 1"
+        )
+    with pytest.raises(DeploymentError, match="refusing implicit repair"):
+        _publish_ons(args, target, settings, key, plans)

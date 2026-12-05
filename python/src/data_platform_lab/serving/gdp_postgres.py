@@ -480,6 +480,7 @@ def publish(
     *,
     target_id: str,
     verify_only: bool,
+    production: bool = False,
 ) -> dict[str, object]:
     """Atomically accept all four tables, or verify without changing any existing vintage.
 
@@ -488,7 +489,10 @@ def publish(
     """
     from psycopg.types.json import Jsonb
 
-    if not re.fullmatch(r"(?:local|neon-dev)-[a-z0-9][a-z0-9-]{0,62}", target_id):
+    if production:
+        if target_id != "neon-prod-gdp":
+            raise PublicationError("Select the explicit production GDP target.")
+    elif not re.fullmatch(r"(?:local|neon-dev)-[a-z0-9][a-z0-9-]{0,62}", target_id):
         raise PublicationError("Select an explicit local or Neon development target label.")
     if tuple(item.artifact for item in tables) != plan.artifacts:
         raise PublicationError("Publication table inventory differs from plan.")

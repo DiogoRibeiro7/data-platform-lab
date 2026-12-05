@@ -14,6 +14,9 @@ def main(argv: list[str] | None = None) -> None:
     """Use only the dedicated reader DSN, and validate local evidence before serving."""
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--target-id", required=True)
+    parser.add_argument("--production", action="store_true")
+    parser.add_argument("--db-host")
+    parser.add_argument("--db-name")
     parser.add_argument("--vintage-sha256", required=True)
     parser.add_argument("--sources", type=Path, required=True)
     parser.add_argument("--handoff-dir", type=Path, required=True)
@@ -25,10 +28,24 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     if not 1 <= args.port <= 65535:
         parser.error("Port must be between 1 and 65535.")
-    dsn = os.environ.get("DPL_GDP_POSTGRES_READER_DSN")
-    if not dsn or not dsn.strip():
-        parser.error("Set the dedicated DPL_GDP_POSTGRES_READER_DSN.")
+    if args.production:
+        if not args.db_host or not args.db_name:
+            parser.error("Select the reviewed production host and database.")
+    elif args.db_host is not None or args.db_name is not None:
+        parser.error("Explicit production host and database require --production.")
     try:
+        if args.production:
+            from data_platform_lab.orchestration.gdp_deploy import DatabaseTarget
+
+            host = args.db_host
+            database = args.db_name
+            assert isinstance(host, str) and isinstance(database, str)
+            target = DatabaseTarget(args.target_id, host, database, production=True)
+            dsn = target.dsn(os.environ, "READER")
+        else:
+            dsn = os.environ.get("DPL_GDP_POSTGRES_READER_DSN")
+            if not dsn or not dsn.strip():
+                parser.error("Set the dedicated DPL_GDP_POSTGRES_READER_DSN.")
         # Keep optional FastAPI and DuckDB imports out of the unified CLI's base import.
         import uvicorn
 
@@ -43,7 +60,9 @@ def main(argv: list[str] | None = None) -> None:
             args.gold_root,
             args.vintage_sha256,
         )
-        reader = GDPReader(plan, load_gold(plan), dsn=dsn, target_id=args.target_id)
+        reader = GDPReader(
+            plan, load_gold(plan), dsn=dsn, target_id=args.target_id, production=args.production
+        )
     except ModuleNotFoundError:
         parser.exit(2, "Install the serving extra: poetry install --extras serving\n")
     except Exception:

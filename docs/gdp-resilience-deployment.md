@@ -160,3 +160,6 @@ The R2 constructor is tested without hosted credentials. No CI workflow
 contacts your live R2 bucket or Neon project. Hosted execution remains an
 operator action with private credentials; no production deployment is
 authorized by this runbook.
+
+For a separately reviewed production promotion of already prepared artifacts,
+use the [Neon production workflow](neon-production-promotion.md).
