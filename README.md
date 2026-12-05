@@ -331,6 +331,12 @@ with SECOM's missing values, constant columns and timestamps and PMLB's class co
 studies of feature selection and model selection. The four sources are registered as pinned external
 references. Canonical snapshots and platform ingestion are not enabled.
 
+The [SNAP arXiv citation networks proposal](docs/snap-arxiv-citation-networks-proposal.md) defines the
+intended contract for the HEP-PH and HEP-TH citation networks as paper and citation tables with each paper's
+month taken from its arXiv identifier, and a monthly panel for studies of network growth. It records that the
+HEP-TH dates file in circulation is the HEP-PH file. The two sources are registered as pinned external
+references. Canonical snapshots and platform ingestion are not enabled.
+
 The [GDP resilience research ingestion batch](docs/gdp-resilience-ingestion.md)
 uses four SHA-pinned World Bank and Eurostat snapshots (53 canonical objects)
 with the existing local/S3 adapters, a no-write preview and verified replay.
