@@ -7,26 +7,34 @@ import json
 import os
 import re
 from collections.abc import Callable, Mapping
+from functools import cache
 from pathlib import Path
 
 from data_platform_lab.research.raw import RawDataError, RawMirror, RawPin, RawResolver
+from data_platform_lab.research.raw_contracts import read_raw_contract, resolve_raw_contracts
 from data_platform_lab.storage.s3 import S3BlobStore
 
-_R2_ENDPOINT = re.compile(
-    r"https://[0-9a-f]{32}(?:\.(?:eu|us))?\.r2\.cloudflarestorage\.com"
-)
+_R2_ENDPOINT = re.compile(r"https://[0-9a-f]{32}(?:\.(?:eu|us))?\.r2\.cloudflarestorage\.com")
 
 
 def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = None) -> None:
-    """Resolve a single pinned object; no credentials are needed on cache hits."""
+    """Resolve one pin or a batch of canonical research contracts."""
     parser = argparse.ArgumentParser(prog="data-platform-lab raw-data")
-    parser.add_argument("--sha256", required=True)
-    parser.add_argument("--size-bytes", required=True, type=int)
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--sha256")
+    selection.add_argument("--contract", type=Path, action="append")
+    parser.add_argument("--size-bytes", type=int)
+    parser.add_argument("--workspace", type=Path)
     parser.add_argument("--backend", choices=("offline", "r2"), default="offline")
     parser.add_argument("--cache-root", type=Path, default=Path.home() / ".cache/dpl/raw")
     parser.add_argument("--r2-bucket")
     parser.add_argument("--r2-endpoint")
     args = parser.parse_args(argv)
+    if args.contract is not None:
+        if args.workspace is None or args.size_bytes is not None:
+            parser.error("--contract requires --workspace and excludes --size-bytes.")
+    elif args.size_bytes is None or args.workspace is not None:
+        parser.error("--sha256 requires --size-bytes and excludes --workspace.")
     settings = os.environ if environ is None else environ
     factory: Callable[[], RawMirror] | None = None
     if args.backend == "offline":
@@ -34,6 +42,7 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
             parser.error("R2 location settings require --backend r2.")
     else:
 
+        @cache
         def open_mirror() -> RawMirror:
             # Mirror location is independent of the platform's curated archive.
             bucket = args.r2_bucket or settings.get("DPL_MIRROR_BUCKET")
@@ -59,12 +68,20 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
 
         factory = open_mirror
     try:
-        pin = RawPin(args.sha256, args.size_bytes)
-        resolved = RawResolver(args.cache_root, mirror_factory=factory).resolve(pin)
+        resolver = RawResolver(args.cache_root, mirror_factory=factory)
+        if args.contract is not None:
+            workspace = args.workspace
+            assert isinstance(workspace, Path)  # Validated by argparse above.
+            contracts = tuple(read_raw_contract(path) for path in args.contract)
+            result = resolve_raw_contracts(resolver, contracts, workspace)
+        else:
+            size_bytes = args.size_bytes
+            assert isinstance(size_bytes, int)  # Validated by argparse above.
+            result = resolver.resolve(RawPin(args.sha256, size_bytes)).describe()
     except Exception:
         # Never echo credential-bearing SDK errors. No upstream fallback exists.
         parser.exit(1, "Raw resolution failed; check the trusted pin, cache and mirror access.\n")
-    print(json.dumps(resolved.describe(), sort_keys=True))
+    print(json.dumps(result, sort_keys=True))
 
 
 if __name__ == "__main__":
