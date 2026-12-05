@@ -76,9 +76,8 @@ def test_curate_formats_and_replay(tmp_path: Path, kind: str, payloads: list[byt
     artifact = output / table["artifact"]
     assert hashlib.sha256(artifact.read_bytes()).hexdigest() == table["parquet_sha256"]
     with duckdb.connect(":memory:") as connection:
-        assert connection.execute(
-            "SELECT * FROM read_parquet(?) ORDER BY year", [str(artifact)]
-        ).fetchall() == [(2020, 1.5), (2021, None)]
+        query = "SELECT * FROM read_parquet(?) ORDER BY year"
+        assert connection.execute(query, [str(artifact)]).fetchall() == [(2020, 1.5), (2021, None)]
     assert curate(plan, resolver, output) == result
 
 
@@ -92,7 +91,8 @@ def test_parquet_input(tmp_path: Path) -> None:
             [str(source)],
         )
     inventory, resolver, recipe = _fixture(tmp_path, [source.read_bytes()], "parquet")
-    assert curate(read_plan(recipe, inventory), resolver, tmp_path / "silver")["table_count"] == 1
+    result = curate(read_plan(recipe, inventory), resolver, tmp_path / "silver")
+    assert result["table_count"] == 1
 
 
 @pytest.mark.parametrize(

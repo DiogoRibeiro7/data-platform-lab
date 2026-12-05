@@ -195,12 +195,10 @@ def _scan(connection: Connection, table: Table, path: Path) -> str:
             f"delim=',', compression='{compression}', strict_mode=true, ignore_errors=false)"
         )
     if table.format == "parquet":
-        fields = connection.execute(
-            "DESCRIBE SELECT * FROM read_parquet(?)", [str(path)]
-        ).fetchall()
-        if [(row[0], row[1]) for row in fields] != [
-            (column.name, column.kind) for column in table.columns
-        ]:
+        cursor = connection.execute("DESCRIBE SELECT * FROM read_parquet(?)", [str(path)])
+        fields = cursor.fetchall()
+        expected_schema = [(column.name, column.kind) for column in table.columns]
+        if [(row[0], row[1]) for row in fields] != expected_schema:
             raise CurationError("Parquet source schema does not match the recipe.")
         return "read_parquet(?)"
     json_format = "array" if table.format == "json" else "newline_delimited"
@@ -246,9 +244,8 @@ def _curate_table(
         connection.execute(f"{command} SELECT * FROM {scan}", [str(resolved.path)])
 
     fields = connection.execute("DESCRIBE silver_rows").fetchall()
-    if [(row[0], row[1]) for row in fields] != [
-        (column.name, column.kind) for column in table.columns
-    ]:
+    expected_schema = [(column.name, column.kind) for column in table.columns]
+    if [(row[0], row[1]) for row in fields] != expected_schema:
         raise CurationError("Curated schema differs from the declared model.")
     rows = _count(connection, "SELECT count(*) FROM silver_rows")
     if not rows or (table.expected_rows is not None and rows != table.expected_rows):
@@ -261,9 +258,8 @@ def _curate_table(
         for column in table.columns
         if column.kind == "DOUBLE"
     )
-    if invalid and _count(
-        connection, "SELECT count(*) FROM silver_rows WHERE " + " OR ".join(invalid)
-    ):
+    invalid_query = "SELECT count(*) FROM silver_rows WHERE " + " OR ".join(invalid)
+    if invalid and _count(connection, invalid_query):
         raise CurationError("Nullability or finite-value quality gate failed.")
     grain = ", ".join(_identifier(name) for name in table.grain)
     if _count(
@@ -334,7 +330,8 @@ def curate(plan: Plan, resolver: RawResolver, output_root: Path) -> dict[str, ob
             stage = Path(directory)
             tables: list[dict[str, object]] = []
             for index, table in enumerate(plan.tables):
-                tables.append(_curate_table(connection, table, resolver, stage / f"{index}.parquet"))
+                stage_path = stage / f"{index}.parquet"
+                tables.append(_curate_table(connection, table, resolver, stage_path))
             manifest: dict[str, object] = {
                 "schema_version": 1,
                 "family": "generic-silver",
