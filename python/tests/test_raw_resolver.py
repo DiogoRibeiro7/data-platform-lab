@@ -119,7 +119,9 @@ def test_missing_remote(tmp_path: Path) -> None:
     assert not list((tmp_path / "sha256").iterdir())
 
 
-def test_cli_cache_hit_without_credentials(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli_cache_hit_without_credentials(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     pin = pin_for(b"data")
     RawResolver(tmp_path, mirror_factory=lambda: Mirror(b"data")).resolve(pin)
     with patch("data_platform_lab.research.raw_cli.S3BlobStore.from_boto3") as constructor:

@@ -14,9 +14,7 @@ from data_platform_lab.research.raw import RawDataError, RawMirror, RawPin, RawR
 from data_platform_lab.research.raw_contracts import read_raw_contract, resolve_raw_contracts
 from data_platform_lab.storage.s3 import S3BlobStore
 
-_R2_ENDPOINT = re.compile(
-    r"https://[0-9a-f]{32}(?:\.(?:eu|us))?\.r2\.cloudflarestorage\.com"
-)
+_R2_ENDPOINT = re.compile(r"https://[0-9a-f]{32}(?:\.(?:eu|us))?\.r2\.cloudflarestorage\.com")
 
 
 def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = None) -> None:
