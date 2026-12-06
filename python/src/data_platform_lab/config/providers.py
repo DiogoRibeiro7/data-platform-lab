@@ -9,16 +9,20 @@ offer it. Every claim carries its evidence:
 * ``unsupported`` - documented as unavailable on this plan, so callers must fail explicitly;
 * ``unknown`` - neither documented nor tested.
 
-Quotas are the documented free-tier limits. Consumption is measured separately and passed
-in; a quota without a measurement is reported as ``unknown``, never as zero use. Where the
-documentation gives "GB" without saying decimal or binary, the smaller decimal value is
-recorded so thresholds trigger early rather than late.
+Quotas are the documented free-tier limits. Consumption is supplied separately with its
+basis: ``measured`` (the provider's figure for the whole quota scope), ``lower-bound`` (a
+measured part, such as one branch of a project) or ``estimated``. A quota without a figure is
+reported as ``unknown``, never as zero use. Where the documentation gives "GB" without saying
+decimal or binary, the smaller decimal value is recorded so thresholds trigger early.
 
 Threshold policy for a measured ratio ``used / limit``:
 
 * ``>= 0.70`` - ``info``: report it;
 * ``>= 0.85`` - ``restrict-large``: refuse large or optional publications;
 * ``>= 0.95`` - ``stop-non-essential``: refuse every non-essential publication.
+
+A large publication also needs every relevant quota *measured* below 0.85; unknown,
+lower-bound and estimated figures do not establish capacity (see :func:`gate`).
 """
 
 from __future__ import annotations
@@ -142,9 +146,17 @@ class UnsupportedCapabilityError(RuntimeError):
         self.evidence = evidence
 
 
+class Basis(StrEnum):
+    """How a consumption figure was obtained."""
+
+    MEASURED = "measured"  # the provider's own figure for the whole quota scope
+    LOWER_BOUND = "lower-bound"  # a measured part of the scope; true use may be higher
+    ESTIMATED = "estimated"  # derived or extrapolated, not observed
+
+
 @dataclass(frozen=True, slots=True)
 class Measurement:
-    """Measured consumption of one quota metric; ``value=None`` means not measured."""
+    """Consumption of one quota metric; ``value=None`` means not measured."""
 
     provider_id: str
     metric: str
@@ -152,6 +164,7 @@ class Measurement:
     unit: str
     method: str
     measured_at: str | None = None
+    basis: Basis = Basis.MEASURED
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,19 +194,30 @@ class Assessment:
             return Action.INFO
         return Action.OK
 
+    @property
+    def confirms_capacity(self) -> bool:
+        """Whether a fully measured figure shows room below the large-publication threshold."""
+        measured = self.measurement is not None and self.measurement.basis is Basis.MEASURED
+        return measured and self.action in (Action.OK, Action.INFO)
+
     def describe(self) -> dict[str, object]:
         ratio = self.ratio
+        measurement = self.measurement
         return {
             "provider": self.provider_id,
             "metric": self.quota.metric,
             "limit": self.quota.limit,
             "unit": self.quota.unit,
             "period": self.quota.period,
-            "used": None if self.measurement is None else self.measurement.value,
+            "used": None if measurement is None else measurement.value,
+            "basis": None
+            if measurement is None or measurement.value is None
+            else measurement.basis.value,
             "ratio": None if ratio is None else round(ratio, 6),
             "action": self.action.value,
-            "method": None if self.measurement is None else self.measurement.method,
-            "measured_at": None if self.measurement is None else self.measurement.measured_at,
+            "confirms_capacity": self.confirms_capacity,
+            "method": None if measurement is None else measurement.method,
+            "measured_at": None if measurement is None else measurement.measured_at,
             "source": self.quota.source,
         }
 
@@ -390,16 +414,21 @@ def assess(measurements: Iterable[Measurement]) -> list[Assessment]:
 
 
 def gate(assessments: Iterable[Assessment], *, essential: bool, large: bool) -> Action:
-    """Return the most restrictive action that blocks this publication, or ``ok``.
+    """Return the action that blocks this publication, or ``ok``.
 
-    ``unknown`` never blocks on its own (the caller reports it); measured levels do.
+    Pass the assessments of the providers the publication writes to.
+
+    * Any figure at or above 95% (a lower bound or estimate included) blocks non-essential
+      publications.
+    * A large publication additionally needs every quota to be *measured* below 85%: an
+      unknown, lower-bound or estimated figure does not establish that capacity exists.
+    * Small publications are not blocked by unknown figures; callers report them.
     """
     worst = Action.OK
     for item in assessments:
         action = item.action
         if action is Action.STOP_NON_ESSENTIAL and not essential:
             return action
-        # The 85% restriction on large publications still applies above 95%.
-        if large and action in (Action.RESTRICT_LARGE, Action.STOP_NON_ESSENTIAL):
+        if large and not item.confirms_capacity:
             worst = Action.RESTRICT_LARGE
     return worst

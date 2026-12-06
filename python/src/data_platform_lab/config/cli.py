@@ -26,6 +26,7 @@ from data_platform_lab.config.object_storage import (
 )
 from data_platform_lab.config.providers import (
     PROVIDERS,
+    Basis,
     Capability,
     Measurement,
     assess,
@@ -40,7 +41,7 @@ def _emit(payload: object) -> None:
 
 
 def _read_measurements(path: Path) -> list[Measurement]:
-    """Read ``[{"provider", "metric", "value", "unit", "method", "measured_at"?}]``."""
+    """Read ``[{"provider", "metric", "value", "unit", "method", "measured_at"?, "basis"?}]``."""
     try:
         records = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError):
@@ -58,6 +59,11 @@ def _read_measurements(path: Path) -> list[Measurement]:
         if not all(isinstance(record.get(name), str) and record[name] for name in fields):
             raise ConfigurationError("Each measurement needs provider, metric, unit and method.")
         measured_at = record.get("measured_at")
+        basis = record.get("basis", Basis.MEASURED.value)
+        if basis not in {item.value for item in Basis}:
+            raise ConfigurationError(
+                "A measurement basis must be measured, lower-bound or estimated."
+            )
         measurements.append(
             Measurement(
                 provider_id=record["provider"],
@@ -66,6 +72,7 @@ def _read_measurements(path: Path) -> list[Measurement]:
                 unit=record["unit"],
                 method=record["method"],
                 measured_at=measured_at if isinstance(measured_at, str) else None,
+                basis=Basis(basis),
             )
         )
     return measurements

@@ -12,6 +12,8 @@ from data_platform_lab.config.cli import main
 from data_platform_lab.config.providers import (
     PROVIDERS,
     Action,
+    Assessment,
+    Basis,
     Capability,
     Evidence,
     Measurement,
@@ -80,15 +82,44 @@ def test_duplicate_measurements_are_rejected() -> None:
         assess([_r2_storage(1), _r2_storage(2)])
 
 
+def _r2_storage_only(value: float | None, basis: Basis = Basis.MEASURED) -> list[Assessment]:
+    measurement = Measurement("cloudflare-r2", "storage", value, "bytes", "test", basis=basis)
+    return [
+        item
+        for item in assess([measurement])
+        if item.quota.metric == "storage" and item.provider_id == "cloudflare-r2"
+    ]
+
+
 def test_gate() -> None:
-    restricted = assess([_r2_storage(8.6e9)])
+    restricted = _r2_storage_only(8.6e9)
     assert gate(restricted, essential=False, large=False) is Action.OK
     assert gate(restricted, essential=False, large=True) is Action.RESTRICT_LARGE
-    stopped = assess([_r2_storage(9.6e9)])
+    stopped = _r2_storage_only(9.6e9)
     assert gate(stopped, essential=False, large=False) is Action.STOP_NON_ESSENTIAL
     assert gate(stopped, essential=True, large=False) is Action.OK
     assert gate(stopped, essential=True, large=True) is Action.RESTRICT_LARGE
-    assert gate(assess([]), essential=False, large=True) is Action.OK
+    roomy = _r2_storage_only(1e9)
+    assert gate(roomy, essential=False, large=True) is Action.OK
+
+
+@pytest.mark.parametrize(
+    "assessments",
+    [
+        _r2_storage_only(None),
+        _r2_storage_only(1e9, Basis.LOWER_BOUND),
+        _r2_storage_only(1e9, Basis.ESTIMATED),
+    ],
+)
+def test_large_publications_need_measured_capacity(assessments: list[Assessment]) -> None:
+    assert gate(assessments, essential=False, large=True) is Action.RESTRICT_LARGE
+    assert gate(assessments, essential=False, large=False) is Action.OK
+
+
+def test_lower_bound_at_stop_level_still_stops() -> None:
+    assessments = _r2_storage_only(9.9e9, Basis.LOWER_BOUND)
+    assert gate(assessments, essential=False, large=False) is Action.STOP_NON_ESSENTIAL
+    assert assessments[0].describe()["basis"] == "lower-bound"
 
 
 def test_capabilities_fail_explicitly_unless_offered() -> None:

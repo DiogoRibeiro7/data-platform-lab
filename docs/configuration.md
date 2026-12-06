@@ -197,7 +197,15 @@ writes "GB" without saying decimal or binary, the smaller decimal value is used.
 
 `config quota --measurements usage.json` compares measured use with the limits. The
 measurements file is a JSON list of
-`{"provider", "metric", "value", "unit", "method", "measured_at"}` objects.
+`{"provider", "metric", "value", "unit", "method", "measured_at", "basis"}` objects.
+
+`basis` records how a figure was obtained:
+
+| Basis | Meaning | Example |
+| --- | --- | --- |
+| `measured` | the provider's figure for the whole quota scope | `cf r2 buckets metrics list` for R2 storage |
+| `lower-bound` | a measured part of the scope; true use may be higher | `pg_database_size` on one Neon branch |
+| `estimated` | derived, not observed | |
 
 | Measured use | Action |
 | --- | --- |
@@ -206,3 +214,7 @@ measurements file is a JSON list of
 | 85% or more | `restrict-large`: no large or optional publications |
 | 95% or more | `stop-non-essential`: no non-essential publications |
 | not measured | `unknown`: never treated as zero |
+
+A large publication also needs every relevant quota to be `measured` below 85%. An
+unknown, lower-bound or estimated figure does not establish that capacity exists, so
+such a publication is restricted until the figure is measured.
