@@ -136,6 +136,16 @@ sent to MotherDuck. Pinned Parquet tables are published with full reconciliation
 ledger. Hosted writes run only after `md_user_info()` confirms the configured organisation
 and the Lite plan. The token never appears in a URI, SQL statement, log or artifact.
 
+[Google Cloud](docs/google-cloud.md) (`.env.gcp`, project `data-platform-lab-516918`
+with no billing account) adds BigQuery in Sandbox mode and Firestore in Native mode.
+Credentials come from Application Default Credentials locally and from Workload Identity
+Federation in GitHub Actions; no service-account keys or Google secrets exist. Every
+BigQuery statement is dry-run, refused locally if the Sandbox cannot run it, and capped
+by `maximum_bytes_billed`. Firestore implements the shared `DocumentSink` with a
+platform-enforced contract. Every hosted command reads the project's real billing state
+and stops if billing is found enabled. Cloud Storage, BigLake and Pub/Sub are registered
+but inactive, because they need billing.
+
 ## What is implemented
 
 Nine exercises are implemented in both Python and JavaScript:
@@ -819,6 +829,9 @@ selects a database provider.
 
 ```text
 data-platform-lab benchmark ...
+data-platform-lab bigquery ...
+data-platform-lab firestore ...
+data-platform-lab gcp ...
 data-platform-lab ons-pay-compare ...
 data-platform-lab ons-pay-curate ...
 data-platform-lab ons-pay-job-status ...

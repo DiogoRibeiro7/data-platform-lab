@@ -24,6 +24,9 @@ fastapi = {version = ">=0.120,<1.0", optional = true}
 uvicorn = {version = ">=0.38,<1.0", optional = true}
 pymongo = {version = ">=4.10,<5.0", optional = true}
 pymysql = {version = ">=1.1,<2.0", optional = true}
+google-auth = {version = ">=2.40,<3.0", optional = true}
+google-cloud-bigquery = {version = ">=3.30,<4.0", optional = true}
+google-cloud-firestore = {version = ">=2.20,<3.0", optional = true}
 
 [tool.poetry.extras]
 analytics = ["duckdb"]
@@ -31,6 +34,11 @@ serving = ["duckdb", "fastapi", "uvicorn"]
 mongodb = ["pymongo"]
 motherduck = ["duckdb"]
 tidb = ["pymysql"]
+# Google Cloud: one extra per service, and gcp for both. Credentials always come from
+# Application Default Credentials; nothing here is needed for local platform operations.
+bigquery = ["google-auth", "google-cloud-bigquery"]
+firestore = ["google-auth", "google-cloud-firestore"]
+gcp = ["google-auth", "google-cloud-bigquery", "google-cloud-firestore"]
 
 [tool.poetry.group.dev.dependencies]
 pytest = ">=8.0"

@@ -29,6 +29,15 @@ SAFE_DEFAULTS = {
     "MONGODB_MAX_POOL_SIZE": "10",
     "MOTHERDUCK_DATABASE": "data_platform_lab",
     "MOTHERDUCK_SCHEMA": "main",
+    "GCP_AUTH_MODE": "adc",
+    "BIGQUERY_DATASET": "data_platform_lab",
+    "BIGQUERY_LOCATION": "EU",
+    "BIGQUERY_MODE": "sandbox",
+    "BIGQUERY_MAX_BYTES_BILLED": "10485760",
+    "FIRESTORE_DATABASE": "(default)",
+    "FIRESTORE_LOCATION": "eur3",
+    "GCS_LOCATION": "us-east1",
+    "GCP_ALLOW_BILLING": "false",
 }
 TEMPLATES = sorted(ROOT.glob(".env*.example"))
 
