@@ -9,9 +9,9 @@ locally and in GitHub Actions. The code is in
 | File | Tracked | Purpose |
 | --- | --- | --- |
 | `.env.example` | yes | Explains the layering and marks the repository root |
-| `.env.r2.example`, `.env.neon.example`, `.env.tidb.example` | yes | Templates: names and safe defaults only |
+| `.env.r2.example`, `.env.neon.example`, `.env.tidb.example`, `.env.mongodb.example` | yes | Templates: names and safe defaults only |
 | `.env` | no | Shared, non-sensitive defaults |
-| `.env.r2`, `.env.neon`, `.env.tidb` | no | One file per provider |
+| `.env.r2`, `.env.neon`, `.env.tidb`, `.env.mongodb` | no | One file per provider |
 | `.env.local` | no | Machine-local overrides |
 
 For each setting, a later layer overrides an earlier one:
@@ -165,9 +165,16 @@ for a file built for that purpose whose names you have checked.
 | `TIDB_HOST`, `TIDB_READER_USER`, `TIDB_READER_PASSWORD` | secret | tidb-verification, tidb-publication |
 | `TIDB_WRITER_USER`, `TIDB_WRITER_PASSWORD` | secret | tidb-publication publish job only |
 | `TIDB_PORT`, `TIDB_DATABASE` | variable | tidb-verification, tidb-publication |
+| `MONGODB_USERNAME`, `MONGODB_PASSWORD` | secret | mongodb-atlas `atlas` job only |
+| `MONGODB_ATLAS_CLIENT_ID`, `MONGODB_ATLAS_CLIENT_SECRET` | secret | mongodb-atlas `atlas` job only |
+| `MONGODB_HOST`, `MONGODB_DATABASE`, `MONGODB_CLUSTER`, `MONGODB_ATLAS_PROJECT_ID` | variable | mongodb-atlas |
 
 The TiDB administrator (`TIDB_USER`, `TIDB_PASSWORD`) is never uploaded. See
 [tidb.md](tidb.md) for its roles and workflows.
+
+MongoDB uses one database user, so there is no reader or writer copy. The connection
+string is built at runtime from its parts and is never uploaded, not even the
+`${...}` template in `.env.mongodb`. See [mongodb-atlas.md](mongodb-atlas.md).
 
 How the workflows use them:
 

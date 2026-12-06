@@ -18,26 +18,37 @@ Design:
 
 from __future__ import annotations
 
-import hashlib
-import json
-import math
-import re
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
-from decimal import Decimal
-from importlib import import_module
-from pathlib import Path
-from typing import Any, Protocol
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Protocol
 
 from data_platform_lab.mysql.client import MySQLClient, Row, as_int, quote_identifier
 from data_platform_lab.mysql.types import family, mysql_type
+from data_platform_lab.publishing.source import (
+    PublicationError,
+    SourceTable,
+    canonical_sha256,
+    read_parquet_rows,
+)
+
+__all__ = [
+    "LEDGER",
+    "LedgerEntry",
+    "MySQLSink",
+    "MySQLVerifier",
+    "PublicationError",
+    "PublicationPlan",
+    "Receipt",
+    "SourceTable",
+    "canonical_sha256",
+    "publish",
+    "read_parquet_rows",
+    "verify",
+]
 
 LEDGER = "dpl_publications"
 MAX_ATTEMPTS = 9
-_SHA256 = re.compile(r"[0-9a-f]{64}")
-_NAME = re.compile(r"[a-z][a-z0-9_]{0,46}")
-_DATASET = re.compile(r"[a-z0-9][a-z0-9_.-]{0,127}")
 
 LEDGER_DDL = f"""CREATE TABLE IF NOT EXISTS {quote_identifier(LEDGER)} (
   `dataset_id` VARCHAR(128) NOT NULL,
@@ -52,89 +63,6 @@ LEDGER_DDL = f"""CREATE TABLE IF NOT EXISTS {quote_identifier(LEDGER)} (
 )"""
 
 
-class PublicationError(RuntimeError):
-    """A publication could not be completed or verified; nothing was accepted."""
-
-
-def _canonical(value: object) -> object:
-    if value is None or isinstance(value, str):
-        return value
-    if isinstance(value, bool):
-        return int(value)
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float):
-        if not math.isfinite(value):
-            raise PublicationError("A non-finite number cannot be stored in MySQL.")
-        return repr(value)
-    if isinstance(value, Decimal):
-        return str(value.normalize())
-    if isinstance(value, datetime | date):
-        return value.isoformat()
-    if isinstance(value, bytes):
-        return value.hex()
-    raise PublicationError(f"Unsupported value type {type(value).__name__}.")
-
-
-def canonical_sha256(columns: Sequence[str], rows: Sequence[Row]) -> str:
-    """SHA-256 over every row, independent of row order and driver value types."""
-    lines = sorted(
-        json.dumps([_canonical(value) for value in row], ensure_ascii=False, separators=(",", ":"))
-        for row in rows
-    )
-    digest = hashlib.sha256(json.dumps(list(columns)).encode("utf-8") + b"\n")
-    for line in lines:
-        digest.update(line.encode("utf-8") + b"\n")
-    return digest.hexdigest()
-
-
-@dataclass(frozen=True, slots=True)
-class SourceTable:
-    """One verified Parquet table and its contract."""
-
-    dataset_id: str
-    name: str
-    columns: tuple[tuple[str, str], ...]
-    keys: tuple[str, ...]
-    catalog_sha256: str
-    parquet_sha256: str
-    rows: tuple[Row, ...] = field(repr=False)
-
-    def __post_init__(self) -> None:
-        if not _DATASET.fullmatch(self.dataset_id) or not _NAME.fullmatch(self.name):
-            raise PublicationError("Invalid dataset identifier or table name.")
-        if not _SHA256.fullmatch(self.catalog_sha256) or not _SHA256.fullmatch(self.parquet_sha256):
-            raise PublicationError("Catalogue and Parquet pins must be SHA-256 digests.")
-        names = [name for name, _ in self.columns]
-        if len(set(names)) != len(names) or not set(self.keys) <= set(names) or not self.keys:
-            raise PublicationError("Keys must be a non-empty subset of distinct columns.")
-        for name in names:
-            quote_identifier(name)
-
-    @property
-    def column_names(self) -> tuple[str, ...]:
-        return tuple(name for name, _ in self.columns)
-
-
-def read_parquet_rows(
-    path: Path, columns: Sequence[tuple[str, str]], expected_rows: int
-) -> tuple[Row, ...]:
-    """Read every row in contract column order, checking names, count and finite numbers."""
-    parquet: Any = import_module("pyarrow.parquet")
-    table = parquet.read_table(path)
-    names = [name for name, _ in columns]
-    if list(table.schema.names) != names:
-        raise PublicationError("Parquet columns differ from the table contract.")
-    if table.num_rows != expected_rows:
-        raise PublicationError("Parquet row count differs from the catalogue.")
-    rows = tuple(zip(*(table.column(name).to_pylist() for name in names), strict=True))
-    for row in rows:
-        for value in row:
-            if isinstance(value, float) and not math.isfinite(value):
-                raise PublicationError("A non-finite number cannot be stored in MySQL.")
-    return rows
-
-
 @dataclass(frozen=True, slots=True)
 class PublicationPlan:
     """What a publication will create; computed without any database connection."""
@@ -144,17 +72,7 @@ class PublicationPlan:
 
     @classmethod
     def build(cls, source: SourceTable) -> PublicationPlan:
-        keys = [source.column_names.index(key) for key in source.keys]
-        identities = {tuple(row[index] for index in keys) for row in source.rows}
-        if len(identities) != len(source.rows):
-            raise PublicationError("The source has duplicate keys.")
-        for row in source.rows:
-            for index in keys:
-                value = row[index]
-                if value is None:
-                    raise PublicationError("A key column holds NULL.")
-                if isinstance(value, str) and len(value.encode("utf-8")) > 1_020:
-                    raise PublicationError("A key value is too long for its index.")
+        source.check_keys()
         return cls(source, canonical_sha256(source.column_names, source.rows))
 
     def table_name(self, attempt: int = 1) -> str:

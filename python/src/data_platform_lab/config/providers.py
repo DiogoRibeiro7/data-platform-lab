@@ -52,6 +52,7 @@ class Capability(StrEnum):
     VECTOR_INDEX = "vector-index"
     FULL_TEXT_SEARCH = "full-text-search"
     DOCUMENT_STORE = "document-store"
+    CHANGE_STREAMS = "change-streams"
 
 
 class Evidence(StrEnum):
@@ -226,6 +227,8 @@ _R2_PRICING = "https://developers.cloudflare.com/r2/pricing/"
 _NEON_PLANS = "https://neon.com/docs/introduction/plans"
 _TIDB_LIMITS = "https://docs.pingcap.com/tidbcloud/serverless-limitations/"
 _TIDB_PRICING = "https://docs.pingcap.com/tidbcloud/tidb-cloud-billing/"
+_ATLAS_FREE = "https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/"
+_ATLAS_SEARCH = "https://www.mongodb.com/docs/atlas/atlas-search/limitations/"
 
 PROVIDERS: Mapping[str, Provider] = {
     "cloudflare-r2": Provider(
@@ -356,16 +359,75 @@ PROVIDERS: Mapping[str, Provider] = {
         spending_guard="Keep the monthly spending limit at $0 (console, manual check).",
         docs="docs/tidb.md",
     ),
+    "mongodb-atlas": Provider(
+        provider_id="mongodb-atlas",
+        supplier="MongoDB",
+        service="MongoDB Atlas document database (cluster dpl-mongodb)",
+        plan="Free (M0)",
+        env_file=".env.mongodb",
+        # Documented only until `data-platform-lab mongodb capabilities` passes against the
+        # hosted cluster; see docs/mongodb-atlas.md.
+        capabilities={
+            Capability.DOCUMENT_STORE: Evidence.DOCUMENTED,
+            Capability.JSON_DOCUMENTS: Evidence.DOCUMENTED,
+            Capability.TRANSACTIONS: Evidence.DOCUMENTED,
+            Capability.CHANGE_STREAMS: Evidence.DOCUMENTED,
+            Capability.FULL_TEXT_SEARCH: Evidence.DOCUMENTED,
+            Capability.VECTOR_STORAGE: Evidence.DOCUMENTED,
+            Capability.VECTOR_SIMILARITY: Evidence.DOCUMENTED,
+            Capability.VECTOR_INDEX: Evidence.DOCUMENTED,
+            Capability.RELATIONAL_SQL: Evidence.UNSUPPORTED,
+        },
+        quotas=(
+            Quota(
+                "storage",
+                0.5 * GB,
+                "bytes",
+                "instant",
+                "cluster",
+                _ATLAS_FREE,
+                "Documented as 0.5 GB; writes are refused once it is exceeded.",
+            ),
+            Quota("connections", 500, "connections", "instant", "cluster", _ATLAS_FREE),
+            Quota(
+                "operations-per-second",
+                100,
+                "operations",
+                "second",
+                "cluster",
+                _ATLAS_FREE,
+                "Operations beyond the rate are throttled.",
+            ),
+            Quota("data-transfer-in", 10 * GB, "bytes", "rolling-7-days", "cluster", _ATLAS_FREE),
+            Quota("data-transfer-out", 10 * GB, "bytes", "rolling-7-days", "cluster", _ATLAS_FREE),
+            Quota("databases", 100, "databases", "instant", "cluster", _ATLAS_FREE),
+            Quota("collections", 500, "collections", "instant", "cluster", _ATLAS_FREE),
+            Quota(
+                "search-indexes",
+                3,
+                "indexes",
+                "instant",
+                "cluster",
+                _ATLAS_SEARCH,
+                "Atlas Search and Vector Search indexes combined.",
+            ),
+        ),
+        spending_guard=(
+            "M0 is free and has no billing; never upgrade the tier or enable paid backup or "
+            "search nodes (console, manual check)."
+        ),
+        docs="docs/mongodb-atlas.md",
+    ),
     "mongodb": Provider(
         provider_id="mongodb",
         supplier="MongoDB",
-        service="MongoDB document database (serving sink)",
-        plan="Not recorded",
-        env_file=".env.mongodb",
+        service="Local disposable MongoDB (Docker Compose serving sink)",
+        plan="Self-hosted on the developer machine or CI runner",
+        env_file=None,
         capabilities={Capability.DOCUMENT_STORE: Evidence.DOCUMENTED},
         quotas=(),
-        spending_guard="Quota not recorded here; check the deployment's plan before use.",
-        docs="docs/local-development.md",
+        spending_guard="Runs locally; no hosted resources.",
+        docs="docs/ons-pay-portable-publishing.md",
     ),
 }
 
