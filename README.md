@@ -129,6 +129,13 @@ writes run only after the Atlas Administration API confirms that the cluster is 
 configured Free (M0) cluster. CI runners get a single, self-expiring access-list entry,
 never `0.0.0.0/0`.
 
+[MotherDuck](docs/motherduck.md) (`.env.motherduck`, database `data_platform_lab` on the
+Lite plan) adds hosted DuckDB behind one typed analytical engine. Local DuckDB stays the
+default; remote and hybrid execution must be asked for, and a failed local query is never
+sent to MotherDuck. Pinned Parquet tables are published with full reconciliation and a
+ledger. Hosted writes run only after `md_user_info()` confirms the configured organisation
+and the Lite plan. The token never appears in a URI, SQL statement, log or artifact.
+
 ## What is implemented
 
 Nine exercises are implemented in both Python and JavaScript:

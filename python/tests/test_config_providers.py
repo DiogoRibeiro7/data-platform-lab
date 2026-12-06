@@ -136,7 +136,12 @@ def test_capabilities_fail_explicitly_unless_offered() -> None:
 
 def test_capability_index_ranks_verified_first() -> None:
     offered = providers_for(Capability.JSON_DOCUMENTS)
-    assert offered[0] == ("tidb-starter", Evidence.VERIFIED)
+    evidence = [item for _, item in offered]
+    assert evidence == sorted(evidence, key=lambda item: item is not Evidence.VERIFIED)
+    assert {name for name, item in offered if item is Evidence.VERIFIED} == {
+        "motherduck",
+        "tidb-starter",
+    }
     assert ("neon", Evidence.DOCUMENTED) in offered
     assert all(name != "cloudflare-r2" for name, _ in offered)
 
