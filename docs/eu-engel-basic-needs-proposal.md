@@ -1,12 +1,10 @@
 # EU household budgets by income fifth, prices of needs and deprivation below the poverty line: platform proposal
 
-Status: **ingestion configured, waiting for the registry merge**. The recipe
+Status: **ingestion configured**. The recipe
 `configs/research-ingest/eu-engel-basic-needs.recipe.json` curates the seventeen Eurostat responses of the
 canonical dataset `eurostat-engel-basic-needs-2026-12-06` into seventeen Silver tables under the
-`eu-engel-basic-needs` namespace. The job file pins the registry commit that added the dataset; it has to move
-to the registry `main` commit whose regenerated catalogue lists the dataset before the ingestion preview can
-pass (a local preview against a regenerated catalogue curated all seventeen tables with the expected row
-counts). The Gold panel below is a proposal.
+`eu-engel-basic-needs` namespace, read at registry commit `80cb913`, the `main` commit whose regenerated
+catalogue lists the dataset. The Gold panel below is a proposal.
 
 ## Why keep it
 

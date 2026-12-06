@@ -1,5 +1,5 @@
 {
   "schema_version": 1,
-  "registry_commit": "469118dc7c0ed1b288244ee39e2f37a83e41933f",
+  "registry_commit": "80cb913cd1da80bf7802b72863789bdc02f6865b",
   "recipe": "configs/research-ingest/eu-engel-basic-needs.recipe.json"
 }
