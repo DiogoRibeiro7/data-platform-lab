@@ -4,7 +4,7 @@ on:
     inputs:
       operation:
         type: choice
-        options: [plan, publish]
+        options: [plan, publish, refresh-plan, refresh-publish]
         default: plan
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
-      DASHBOARD_COMMIT: 8322cbddaf9c3fb04e6e3f1dde9ee037928eb47e
+      DASHBOARD_COMMIT: ce3b18eef6e90cbc460512a32703786cd87c2f48
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,10 +31,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify and package baseline
+      - name: Verify and package selected vintage
+        env:
+          OPERATION: ${{ inputs.operation }}
         run: |
-          node scripts/economic_dashboard_bundle.mjs dashboard-input "$DASHBOARD_COMMIT" "$RUNNER_TEMP/economic-bundle" > "$RUNNER_TEMP/bundle-report.json"
+          mode=baseline
+          if [ "$OPERATION" = refresh-plan ] || [ "$OPERATION" = refresh-publish ]; then mode=refresh; fi
+          node scripts/economic_dashboard_bundle.mjs dashboard-input "$DASHBOARD_COMMIT" "$RUNNER_TEMP/economic-bundle" "$mode" > "$RUNNER_TEMP/bundle-report.json"
           cat "$RUNNER_TEMP/bundle-report.json"
+          echo '### Economic bundle' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/bundle-report.json" >> "$GITHUB_STEP_SUMMARY"
           echo "PIN=$(jq -er .manifestSha256 "$RUNNER_TEMP/bundle-report.json")" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with:
@@ -51,7 +57,7 @@ jobs:
           poetry run python -m data_platform_lab.serving.economic_dashboard retrieve --bundle "$RUNNER_TEMP/local-verified" --pin "$PIN" --local-archive "$RUNNER_TEMP/archive"
           diff -r "$RUNNER_TEMP/economic-bundle" "$RUNNER_TEMP/local-verified"
       - name: Publish to private R2
-        if: inputs.operation == 'publish'
+        if: inputs.operation == 'publish' || inputs.operation == 'refresh-publish'
         working-directory: python
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -61,7 +67,7 @@ jobs:
           DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
         run: poetry run python -m data_platform_lab.serving.economic_dashboard publish --bundle "$RUNNER_TEMP/economic-bundle" --pin "$PIN"
       - name: Independent R2 read-back
-        if: inputs.operation == 'publish'
+        if: inputs.operation == 'publish' || inputs.operation == 'refresh-publish'
         working-directory: python
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -76,3 +82,12 @@ jobs:
         with:
           name: economic-dashboard-bundle
           path: ${{ runner.temp }}/economic-bundle
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: economic-refresh-diagnostics
+          path: |
+            dashboard-input/data/audit/refresh-stage/
+            dashboard-input/data/audit/last-refresh.json
+            dashboard-input/data/audit/refresh-history/
+          if-no-files-found: ignore
