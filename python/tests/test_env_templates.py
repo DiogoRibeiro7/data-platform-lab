@@ -22,6 +22,11 @@ SAFE_DEFAULTS = {
     "TIDB_DATABASE": "data_platform_lab",
     "TIDB_SSL_VERIFY_CERT": "true",
     "TIDB_SSL_VERIFY_IDENTITY": "true",
+    "MONGODB_CLUSTER": "dpl-mongodb",
+    "MONGODB_DATABASE": "data_platform_lab",
+    "MONGODB_CONNECT_TIMEOUT_MS": "10000",
+    "MONGODB_SOCKET_TIMEOUT_MS": "30000",
+    "MONGODB_MAX_POOL_SIZE": "10",
 }
 TEMPLATES = sorted(ROOT.glob(".env*.example"))
 
