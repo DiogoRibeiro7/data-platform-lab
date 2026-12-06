@@ -64,6 +64,7 @@ jobs:
     steps:
       - name: Refuse publication outside main
         if: inputs.apply && github.ref != 'refs/heads/main'
+        working-directory: .  # Before checkout: python/ does not exist yet.
         run: |
           echo "::error::Publication runs only from main; this run would only preview."
           exit 1

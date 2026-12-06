@@ -80,6 +80,7 @@ jobs:
     steps:
       - name: Refuse MotherDuck operations outside main
         if: inputs.operation != 'plan' && github.ref != 'refs/heads/main'
+        working-directory: .  # Before checkout: python/ does not exist yet.
         run: |
           echo "::error::MotherDuck operations run only from main; choose 'plan' on other refs."
           exit 1
@@ -130,6 +131,7 @@ jobs:
         working-directory: python
     steps:
       - name: Refuse to start without a token
+        working-directory: .  # Before checkout: python/ does not exist yet.
         env:
           MOTHERDUCK_TOKEN: ${{ secrets.MOTHERDUCK_TOKEN }}
         run: |
