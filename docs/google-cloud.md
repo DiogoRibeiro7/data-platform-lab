@@ -39,7 +39,10 @@ the libraries.
 | Capabilities, Firestore (`--write-probes`) | all six probes verified; the probe documents were deleted afterwards |
 | Sandbox DML (`bigquery query --sql "DELETE ..."`) | refused locally; no request was sent |
 | GitHub Actions (federated) | **not yet verified.** The provider accepts only the workflow file on `main`, so the first hosted run can only happen after merge |
-| Publication | not implemented yet; it follows in a separate pull request ([Publication](#publication)) |
+| BigQuery pilot (`bigquery publish --apply`) | `world_bank_wdi__46017fc30089`: 528 rows, 47,676 bytes, every gate passed; expires 2027-02-04 (recorded) |
+| Replay and re-verification | `reused` with no second load; `bigquery verify` re-verified it read-only |
+| Firestore pilot (`firestore publish --apply`) | `rebenchmark_episodes__8f82912988f4`: 5 documents, contract, count, content and ledger gates passed; replay `reused` |
+| Consumption (`gcp quota`) | BigQuery storage 47,676 bytes (lower bound), queries 30 MiB billed this month (lower bound); Firestore storage about 44 KB (estimated); Firestore daily operations **unknown**: Cloud Monitoring requires billing |
 
 A provider counts as operational only after a hosted run succeeds. Passing adapters or
 local tests are not enough.
@@ -203,28 +206,33 @@ The service account `github-actions@…` holds:
 | `READER` access entry | dataset `data_platform_lab` | read tables and metadata in that dataset only |
 | `roles/datastore.viewer` | project | Firestore reads and database metadata |
 | `dplProjectMetadataReader` (custom) | project | `resourcemanager.projects.get`, needed to read project identity and billing state |
-| `roles/bigquery.dataViewer` | **project** | **broader than needed** (see below) |
 
 No role is Owner, Editor or an unrestricted administrator, and no user-managed key
 exists.
 
-**Broader than necessary:** the project-level `roles/bigquery.dataViewer` lets the
-service account read every dataset in the project. The dataset-level `READER` entry
-already covers what the platform needs. Removing the project-level role is an owner
-action, not performed here:
+A project-level `roles/bigquery.dataViewer` was found during the audit. It let the
+service account read every dataset in the project, which was broader than necessary: the
+dataset-level `READER` entry already covers what the platform needs. The owner removed it
+on 2026-12-06.
+
+The service account holds **no write access**. The pilots were published locally with the
+owner's ADC, and the workflow's publish operations replay them read-only (`reused`), which
+the roles above allow. Publishing *new* pins from GitHub Actions needs two scoped grants,
+an owner decision made when there is such a requirement:
+
+- a dataset-level `WRITER` access entry on `data_platform_lab` (load jobs, labels), never a
+  project-level `bigquery.dataEditor`;
+- `roles/datastore.user` with an IAM condition limiting it to the `(default)` database:
 
 ```bash
-gcloud projects remove-iam-policy-binding data-platform-lab-516918 \
+gcloud projects add-iam-policy-binding data-platform-lab-516918 \
   --member=serviceAccount:github-actions@data-platform-lab-516918.iam.gserviceaccount.com \
-  --role=roles/bigquery.dataViewer --condition=None
+  --role=roles/datastore.user \
+  --condition='expression=resource.name=="projects/data-platform-lab-516918/databases/(default)",title=default-database-only'
 ```
 
-Publication will need write access, and those grants are made only when publication is
-merged:
-
-- a dataset-level `WRITER` access entry on `data_platform_lab`, not a project-level
-  `bigquery.dataEditor`;
-- `roles/datastore.user` with an IAM condition limiting it to the `(default)` database.
+`jobs.list` (`bigquery.jobs.list`) is not granted either, so in CI the query-bytes figure
+is unknown; it is not required by the publication gate.
 
 ## Configuration
 
@@ -261,15 +269,25 @@ data-platform-lab gcp check                                  # settings only, no
 data-platform-lab gcp auth                                   # ADC, project identity, billing state
 data-platform-lab gcp health [--service bigquery|firestore]  # read-only health
 data-platform-lab gcp capabilities [--service ...] [--write-probes]
+data-platform-lab gcp quota                                  # consumption, with basis
 
 data-platform-lab bigquery inspect [--schemas]               # dataset, tables, rows, bytes, expiry
 data-platform-lab bigquery query-plan --sql SQL [--params JSON]
 data-platform-lab bigquery query --sql SQL [--params JSON] [--max-rows N] [--output FILE]
+data-platform-lab bigquery publish PINS [--apply] [--essential] [--receipt FILE]
+data-platform-lab bigquery verify PINS                       # read-only; exit 4 if expired
+data-platform-lab bigquery publications                      # ledger, and whether each table exists
 
 data-platform-lab firestore inspect [--counts]
 data-platform-lab firestore query --collection C [--where FIELD OP JSON]... \
     [--order-by FIELD] [--descending] [--limit N] [--after DOCUMENT_ID]
+data-platform-lab firestore publish PINS [--apply] [--essential] [--batch-size N]
+data-platform-lab firestore verify PINS
 ```
+
+`PINS` is `--dataset ID --catalog SHA256 --parquet SHA256 [--backend r2|cache]
+[--cache-root DIR]`: an exact catalogue and Parquet pin, never an implicit latest.
+`publish` without `--apply` prints the plan and needs no Google credentials.
 
 Every command prints one JSON document. Exit codes: 0 success, 2 configuration or
 arguments, 3 a Google Cloud API error (sanitised), 4 refused by policy or a failed probe.
@@ -355,19 +373,70 @@ Registry entries ([`config/providers.py`](../python/src/data_platform_lab/config
 
 ## Publication
 
-Not part of this change. The design, for the follow-up pull request:
+Both services publish pinned Parquet tables from the curated archive. Before any write,
+the project's billing state must read as `disabled` (writes fail closed otherwise), and
+the target's storage figure must be known.
 
-- **BigQuery:** one versioned table per pinned source (`<name>__<parquet sha256[:12]>`),
-  loaded with a single load job from local Parquet using `WRITE_EMPTY`. No DML is used.
-  The plan records the 60-day expiry. Verification runs in a separate session and covers
-  schema, row count, grain uniqueness, nulls and a content hash. An expired table is
-  reported as expired and never recreated automatically.
-- **Firestore:** a small research-metadata pilot through the shared `DocumentSink`
-  publication, limited to a collection MongoDB does not already hold.
-- **Quota:** `gcp quota` will report BigQuery storage from table metadata (a lower
-  bound for the lifetime allowance) and Firestore usage from Cloud Monitoring where the
-  API allows it. A measurement that cannot be obtained is `unknown`, never zero, and a
-  large publication needs measured headroom.
+### BigQuery
+
+[`gcp/publication.py`](../python/src/data_platform_lab/gcp/publication.py):
+
+- **Table.** `<name>__<parquet sha256[:12]>` in `data_platform_lab`. New pins make a new
+  table; an accepted table is never rewritten.
+- **Write.** One load job from in-memory Parquet with explicit types, using
+  `WRITE_EMPTY`, so BigQuery refuses to write into a table that holds data. No DML is
+  ever used. Key columns are `REQUIRED`, so BigQuery itself rejects a NULL key.
+- **Plan.** `publish` without `--apply` shows the columns, BigQuery's logical size of the
+  rows (the pilot's estimate matched the stored size exactly) and the expiry policy.
+- **Verification.** A separate client checks:
+  - schema, with legacy type names normalised (BigQuery reads `INT64` back as `INTEGER`);
+  - row count from metadata and from SQL;
+  - key uniqueness and per-column NULL counts, in one aggregate query under the byte
+    ceiling. BigQuery bills its 10 MiB minimum for it;
+  - the content SHA-256 of every row, read through `tabledata.list`, which runs no query
+    job and bills nothing;
+  - the recorded expiry.
+- **Acceptance.** The table is labelled `dpl-status=accepted` and its description holds
+  its provenance. Acceptance is recorded in Firestore (`dpl_bigquery_publications`), not
+  in BigQuery: a ledger table in the Sandbox would expire and could not take DML. The
+  ledger is written with `create`, so a pin is accepted once.
+- **Replays and recovery.** A replay re-verifies and reports `reused`. A table loaded by
+  a run that failed before acceptance is verified and accepted as `recovered`.
+- **Expiry.** Sandbox tables expire 60 days after creation. When the ledger names a table
+  that no longer exists, `publish` refuses with exit 4 and `verify` reports `expired`. The
+  table is **never recreated automatically**, and expiry does not restore the lifetime
+  storage it used.
+- **Quota gate.** The current storage lower bound plus the plan's logical bytes go
+  through the shared thresholds.
+
+### Firestore
+
+The shared document publication ([`documents/publication.py`](../python/src/data_platform_lab/documents/publication.py))
+with `FirestoreAdapter` as writer and a separate adapter as reader:
+
+- collection `<name>__<parquet sha256[:12]>`;
+- the contract is recorded in `dpl_contracts` and enforced by the platform;
+- batched idempotent writes;
+- count and content gates, then a `dpl_publications` ledger entry that also records the
+  publication's estimated storage.
+
+The quota gate needs a storage figure (see below). Daily operation counts cannot be
+read, so they are reported as unknown.
+
+### Pilots
+
+| Service | Dataset | Pins | Result |
+| --- | --- | --- | --- |
+| BigQuery | `pt-gdp-population-revision.world_bank_wdi` | catalogue `cc551eab…17e6`, Parquet `46017fc3…b481` | `world_bank_wdi__46017fc30089`, 528 rows |
+| Firestore | `pt-gdp-population-revision.rebenchmark_episodes` | catalogue `cc551eab…17e6`, Parquet `8f829129…02a4` | `rebenchmark_episodes__8f82912988f4`, 5 documents |
+
+No other provider holds either table. `world_bank_wdi` is a mixed-type tabular source
+with nullable floats. `rebenchmark_episodes` is semi-structured research metadata:
+revision episodes with notes and source links.
+
+The first BigQuery attempt loaded the table, but the schema gate failed on legacy type
+names, so nothing was accepted. After the fix, the same command verified and accepted
+the existing table (`recovered`) without a second load.
 
 ## Quotas and monitoring
 
@@ -380,9 +449,22 @@ applies the shared thresholds:
 - 95%: no non-essential publications;
 - unmeasured: `unknown`, never treated as zero.
 
-The Monitoring metrics (`firestore.googleapis.com/document/read_ops_count`,
-`.../storage/data_and_index_storage_bytes`) may not be readable by the service account
-without billing. Paid monitoring is never enabled just to get a number.
+`gcp quota` reports each figure with its basis:
+
+| Figure | Source | Basis |
+| --- | --- | --- |
+| BigQuery `storage-lifetime` | `num_bytes` of the dataset's current tables | lower bound: expired and deleted tables still count but are no longer listed |
+| BigQuery `query-bytes` | bytes billed by this principal's jobs this month (`jobs.list`) | lower bound: other principals' jobs are not listed |
+| Firestore `document-reads`, `-writes`, `-deletes` | Cloud Monitoring | **unknown**: `timeSeries.list` returns HTTP 403 "This API method requires billing to be enabled" |
+| Firestore `storage` | Cloud Monitoring, or else an estimate | estimated: the storage recorded with each publication, plus the platform's ledgers and contracts sized with Firestore's rules |
+| Firestore `outbound-transfer` | not read | unknown |
+
+Publication fails closed when a required figure is unknown. BigQuery requires
+`storage-lifetime`; Firestore requires `storage`.
+
+Firestore's daily operation counts are not required. Without billing, an exhausted free
+quota makes Firestore refuse requests rather than bill. Paid monitoring is never enabled
+just to get a number.
 
 ## Future services (inactive)
 
@@ -400,8 +482,17 @@ If the owner ever authorises billing, BigLake would be reached as an Iceberg RES
 ## GitHub Actions
 
 [`gcp-integration.yml`](../.github/workflows/gcp-integration.yml) runs on manual dispatch
-from `main` only. Its operations are all read-only: `health` (the default), `auth`,
-`bigquery`, `firestore`, `capabilities` (without write probes) and `inspect`.
+from `main` only.
+
+- **Read-only operations:** `health` (the default), `auth`, `bigquery`, `firestore`,
+  `capabilities` (without write probes), `inspect` and `quota`.
+- **Publication operations:** `bigquery-publish`, `bigquery-verify`, `firestore-publish`
+  and `firestore-verify`. They take `dataset`, `catalog` and `parquet` inputs; publishing
+  writes only with `apply`.
+- **Fetching the source.** A step fetches the pinned Parquet table from R2 into the
+  runner cache *before* any Google credential exists. It uses `DPL_CURATED_READ_*` if
+  present, otherwise the curated keys. The Google step then reads only that cache, so R2
+  and Google credentials never share a step.
 
 - **Gate.** The `gate` job holds no credentials and refuses any other ref.
 - **Order.** The `gcp` job installs the locked environment and runs `gcp check` before
@@ -425,6 +516,10 @@ Run it with:
 
 ```bash
 gh workflow run gcp-integration.yml --ref main -f operation=health
+gh workflow run gcp-integration.yml --ref main -f operation=bigquery-verify \
+  -f dataset=pt-gdp-population-revision.world_bank_wdi \
+  -f catalog=cc551eab148aaac6c833f6c4a9922a255b1372c69ff8bf69b62c94dd6daf17e6 \
+  -f parquet=46017fc300895d866218b54ccb488f940d0ba95d75e8f3baca7da0fa8db9b481
 ```
 
 ## Bootstrap runbook (idempotent)
@@ -486,8 +581,12 @@ gh workflow run gcp-integration.yml --ref main -f operation=health
 - **Hosted federation is unverified** until the workflow runs from `main`. If the token
   exchange needs billing, that is reported as a blocker; billing is not enabled to get
   around it.
-- **Owner action:** remove the project-level `roles/bigquery.dataViewer` from the service
-  account (command under [IAM](#iam)).
+- **Firestore daily operations are unmeasurable** without billing (Cloud Monitoring
+  refuses `timeSeries.list`). They are reported as unknown; storage is estimated.
+- **Hosted publication of new pins** needs the two scoped write grants under [IAM](#iam).
+  They are an owner decision, not made here.
+- **Pilot expiry:** `world_bank_wdi__46017fc30089` expires on 2027-02-04 and will not be
+  recreated automatically.
 - **Billing-gated, not provisioned:** Cloud Storage buckets, BigLake, Pub/Sub, Standard
   BigQuery (DML, streaming, Data Transfer Service), Firestore backups and point-in-time
   recovery.

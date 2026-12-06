@@ -205,7 +205,7 @@ def test_tables_and_schema_use_metadata_only() -> None:
     listed = adapter.tables()
     assert [item["table"] for item in listed] == ["a_table", "b_table"]
     assert listed[1]["expires"] == "2027-02-04T00:00:00+00:00"
-    assert adapter.schema("b_table") == [("id", "INTEGER", "REQUIRED"), ("v", "STRING", "NULLABLE")]
+    assert adapter.schema("b_table") == [("id", "INT64", "REQUIRED"), ("v", "STRING", "NULLABLE")]
     assert client.queries == []
     with pytest.raises(ValueError):
         table_name("a.b; DROP")

@@ -28,6 +28,7 @@ from gcp_fakes import (
 
 from data_platform_lab.gcp.cli import bigquery_main, firestore_main, gcp_main
 from data_platform_lab.gcp.runtime import Hooks
+from data_platform_lab.publishing.source import SourceTable
 
 Main = Callable[..., None]
 
@@ -285,7 +286,7 @@ def test_inspect_lists_tables_and_schemas(capsys: pytest.CaptureFixture[str]) ->
     world.bigquery.tables["t"] = FakeTable("t", 2, 64, [SchemaField("id", "INTEGER", "REQUIRED")])
     code, report, _ = _run(bigquery_main, ["inspect", "--schemas"], capsys, world)
     assert code == 0 and report["default_table_expiration_days"] == 60.0
-    assert report["tables"][0]["columns"] == [{"name": "id", "type": "INTEGER", "mode": "REQUIRED"}]
+    assert report["tables"][0]["columns"] == [{"name": "id", "type": "INT64", "mode": "REQUIRED"}]
     assert world.bigquery.queries == []
 
 
@@ -322,3 +323,100 @@ def test_firestore_inspect(capsys: pytest.CaptureFixture[str]) -> None:
         {"collection": "dpl_publications", "documents": 1},
     ]
     assert report["publications"] == [{"_id": "x", "collection": "c"}]
+
+
+# publication ----------------------------------------------------------------------------
+
+PINS = ["--dataset", "a.b", "--catalog", "c" * 64, "--parquet", "d" * 64]
+
+
+@pytest.fixture
+def pinned(monkeypatch: pytest.MonkeyPatch) -> SourceTable:
+    from data_platform_lab.gcp import cli
+
+    source = SourceTable(
+        dataset_id="pt-gdp-population-revision.rebenchmark_episodes",
+        name="rebenchmark_episodes",
+        columns=(("country", "VARCHAR"), ("episode", "VARCHAR"), ("year", "INTEGER")),
+        keys=("country", "episode"),
+        catalog_sha256="c" * 64,
+        parquet_sha256="8f82912988f4c3300894ed7e6773da608cdaa2f0c55e23280daf3864b17102a4",
+        rows=(("PRT", "2014 benchmark", 2014), ("PRT", "2024 benchmark", 2024)),
+    )
+    monkeypatch.setattr(cli, "pinned_source", lambda args, environ, root: (source, 4096))
+    return source
+
+
+@pytest.mark.parametrize("main", [bigquery_main, firestore_main])
+def test_publish_plans_need_no_credentials(
+    main: Main, pinned: SourceTable, capsys: pytest.CaptureFixture[str]
+) -> None:
+    world = World(credentials=named_error("DefaultCredentialsError", "no ADC"))
+    code, report, _ = _run(main, ["publish", *PINS], capsys, world)
+    assert code == 0 and report["status"] == "planned" and world.opened == []
+
+
+def test_bigquery_publish_apply_and_verify(
+    pinned: SourceTable, capsys: pytest.CaptureFixture[str]
+) -> None:
+    world = World()
+    code, report, _ = _run(bigquery_main, ["publish", *PINS, "--apply"], capsys, world)
+    assert code == 0 and report["status"] == "published"
+    assert report["quota_gate"]["action"] == "ok"
+    assert report["table"] == "rebenchmark_episodes__8f82912988f4"
+    code, report, _ = _run(bigquery_main, ["verify", *PINS], capsys, world)
+    assert code == 0 and report["status"] == "verified"
+    code, report, _ = _run(bigquery_main, ["publications"], capsys, world)
+    assert [item["table_status"] for item in report["publications"]] == ["present"]
+    world.bigquery.tables.clear()  # Expired.
+    code, report, _ = _run(bigquery_main, ["verify", *PINS], capsys, world)
+    assert code == 4 and report["status"] == "expired"
+    code, report, _ = _run(bigquery_main, ["publish", *PINS, "--apply"], capsys, world)
+    assert code == 4 and "never recreated" in report["error"]
+    assert len(world.bigquery.loads) == 1
+
+
+@pytest.mark.parametrize(
+    "transport", [FakeTransport(billing_enabled=True), FakeTransport(billing_status=403)]
+)
+def test_publication_needs_billing_known_disabled(
+    transport: FakeTransport, pinned: SourceTable, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for main in (bigquery_main, firestore_main):
+        world = World(transport=transport)
+        code, report, _ = _run(main, ["publish", *PINS, "--apply"], capsys, world)
+        assert code == 4 and "billing" in report["error"].lower()
+        assert world.bigquery.loads == [] and world.firestore.writes == 0
+
+
+def test_firestore_publish_apply_records_its_storage_estimate(
+    pinned: SourceTable, capsys: pytest.CaptureFixture[str]
+) -> None:
+    world = World()
+    code, report, _ = _run(firestore_main, ["publish", *PINS, "--apply"], capsys, world)
+    assert code == 0 and report["status"] == "published"
+    assert report["gates"]["contract"] == "passed" and "validator" not in report["gates"]
+    storage = next(a for a in report["quota_gate"]["assessments"] if a["metric"] == "storage")
+    assert storage["basis"] == "estimated"
+    (entry,) = world.firestore.store["dpl_publications"].values()
+    assert entry["estimated_storage_bytes"] == report["estimated_storage_bytes"]
+    code, report, _ = _run(firestore_main, ["verify", *PINS], capsys, world)
+    assert code == 0 and report["status"] == "verified"
+    code, report, _ = _run(firestore_main, ["publish", *PINS, "--apply"], capsys, world)
+    assert report["status"] == "reused" and report["written"] == 0
+
+
+def test_firestore_publish_bounds_batches(
+    pinned: SourceTable, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, _, _ = _run(firestore_main, ["publish", *PINS, "--batch-size", "501"], capsys)
+    assert code == 2
+
+
+def test_quota_reports_basis_and_unknowns(capsys: pytest.CaptureFixture[str]) -> None:
+    code, report, _ = _run(gcp_main, ["quota"], capsys)
+    assert code == 0 and report["status"] == "measured" and report["unknown_is_never_zero"]
+    by_metric = {(a["provider"], a["metric"]): a for a in report["assessments"]}
+    assert by_metric[("bigquery", "storage-lifetime")]["basis"] == "lower-bound"
+    assert by_metric[("firestore", "storage")]["basis"] == "estimated"
+    assert by_metric[("firestore", "document-reads")]["action"] == "unknown"

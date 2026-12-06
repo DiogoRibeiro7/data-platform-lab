@@ -444,6 +444,21 @@ class FirestoreAdapter:
         for item in snapshots:
             yield item.id, dict(item.to_dict() or {})
 
+    def create(self, collection: str, identifier: str, data: Mapping[str, object]) -> None:
+        """Write a document that must not exist yet (``create`` fails on an existing ID)."""
+        if "/" in identifier or not identifier:
+            raise DocumentRejectedError("Document IDs may not be empty or contain '/'.")
+        if document_size(collection, identifier, data) > MAX_DOCUMENT_BYTES:
+            raise DocumentRejectedError("A document exceeds Firestore's 1 MiB limit.")
+        with guard("create document"):
+            self.client.collection(collection).document(identifier).create(dict(data))
+
+    def documents(self, collection: str, limit: int = MAX_READ) -> list[Document]:
+        """At most ``limit`` documents of a collection (one bounded read)."""
+        if not 1 <= limit <= MAX_READ:
+            raise ValueError(f"limit must be from 1 to {MAX_READ}.")
+        return [data for _, data in self._stream(collection, limit)]
+
     def ledger_get(self, identifier: str) -> Document | None:
         return self.get(LEDGER, identifier)
 
