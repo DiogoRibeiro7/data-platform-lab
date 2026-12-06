@@ -1,6 +1,7 @@
 /**
  * Transitional adapter to the reviewed dashboard's existing provider contracts.
- * Execute only against an independently pinned checkout; no upstream requests.
+ * Execute only against an independently pinned checkout. Baseline mode is offline;
+ * explicit refresh mode invokes the reviewed release-aware provider acquisition.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -9,7 +10,8 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-const [checkout, expectedCommit, output] = process.argv.slice(2);
+const [checkout, expectedCommit, output, mode = 'baseline'] = process.argv.slice(2);
+if (!['baseline', 'refresh'].includes(mode)) throw new Error('Invalid bundle mode');
 if (!checkout || !output || !/^[a-f0-9]{40}$/.test(expectedCommit || '')) throw new Error('Expected checkout, commit, output');
 const root = path.resolve(checkout);
 const commit = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
@@ -19,6 +21,13 @@ if (execFileSync('git', ['-C', root, 'status', '--porcelain', '--untracked-files
 }
 const { fullTargets, targetKey } = await import(pathToFileURL(path.join(root, 'scripts/snapshot-targets.js')));
 const { readVerifiedVintage } = await import(pathToFileURL(path.join(root, 'scripts/download-data.js')));
+if (mode === 'refresh') {
+  // Reuse the pinned release policy and parsers, never unreviewed branch code.
+  // Refresh only the disposable checkout; platform publication follows verification.
+  execFileSync(process.execPath, [path.join(root, 'scripts/download-data.js'), '--require-complete'], {
+    cwd: root, stdio: ['ignore', process.stderr, process.stderr]
+  });
+}
 const inventory = [];
 const destination = path.resolve(output);
 await fs.mkdir(destination, { recursive: false });
