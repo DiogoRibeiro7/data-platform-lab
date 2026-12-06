@@ -135,12 +135,16 @@ jobs:
       DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
       DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
     steps:
+      # The two checks below run before checkout, when python/ (the job default) does not
+      # exist yet, so they run in the workspace root.
       - name: Refuse runs outside main
         if: github.ref != 'refs/heads/main'
+        working-directory: .
         run: |
           echo "::error::Jobs that hold Atlas credentials run only from main."
           exit 1
       - name: Require the Atlas API service account (no open network access instead)
+        working-directory: .
         run: |
           if [ -z "$MONGODB_ATLAS_CLIENT_ID" ] || [ -z "$MONGODB_ATLAS_CLIENT_SECRET" ] || [ -z "$MONGODB_ATLAS_PROJECT_ID" ]; then
             echo "::error::Set MONGODB_ATLAS_CLIENT_ID/SECRET (secrets) and MONGODB_ATLAS_PROJECT_ID (variable); see docs/mongodb-atlas.md."
