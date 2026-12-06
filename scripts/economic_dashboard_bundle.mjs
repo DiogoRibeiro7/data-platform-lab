@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-const [checkout, expectedCommit, output, mode = 'baseline'] = process.argv.slice(2);
+const [checkout, expectedCommit, output, mode = 'baseline', baselineDirectory, parentPin] = process.argv.slice(2);
 if (!['baseline', 'refresh'].includes(mode)) throw new Error('Invalid bundle mode');
 if (!checkout || !output || !/^[a-f0-9]{40}$/.test(expectedCommit || '')) throw new Error('Expected checkout, commit, output');
 const root = path.resolve(checkout);
@@ -21,6 +21,43 @@ if (execFileSync('git', ['-C', root, 'status', '--porcelain', '--untracked-files
 }
 const { fullTargets, targetKey } = await import(pathToFileURL(path.join(root, 'scripts/snapshot-targets.js')));
 const { readVerifiedVintage } = await import(pathToFileURL(path.join(root, 'scripts/download-data.js')));
+if (Boolean(baselineDirectory) !== Boolean(parentPin) ||
+    (parentPin && !/^[a-f0-9]{64}$/.test(parentPin))) throw new Error('Invalid parent selection');
+if (mode === 'refresh' && !parentPin) throw new Error('Refresh requires an approved parent vintage');
+if (parentPin) {
+  const baseline = path.resolve(baselineDirectory);
+  const bytes = await fs.readFile(path.join(baseline, 'manifest.json'));
+  if (sha(bytes) !== parentPin) throw new Error('Parent manifest mismatch');
+  const manifest = JSON.parse(bytes);
+  const targets = fullTargets();
+  if (manifest.schemaVersion !== 1 || manifest.sourceRepository !== 'DiogoRibeiro7/portugal-econ-dashboard' ||
+      manifest.seriesCount !== targets.length || !Array.isArray(manifest.files)) throw new Error('Invalid parent inventory');
+  const expected = new Set(targets.flatMap(target => [targetKey(target) + '.csv', targetKey(target) + '.csv.meta.json']));
+  const staged = new Map();
+  for (const entry of manifest.files) {
+    if (!expected.delete(entry.path) || !Number.isInteger(entry.size) ||
+        entry.size < 1 || entry.size > 1_000_000) throw new Error('Unexpected parent object');
+    const payload = await fs.readFile(path.join(baseline, entry.path));
+    if (payload.length !== entry.size || sha(payload) !== entry.sha256) throw new Error('Parent object mismatch');
+    staged.set(entry.path, payload);
+  }
+  if (expected.size) throw new Error('Incomplete parent inventory');
+  // Validate every series and guard against reverting the reviewed checkout's history.
+  for (const target of targets) {
+    const current = await readVerifiedVintage(path.join(root, 'data/csv'), target);
+    const incoming = await readVerifiedVintage(baseline, target);
+    const years = new Set(incoming.series.map(point => point.year));
+    const previousTime = Date.parse(current.metadata.retrievedAt);
+    const incomingTime = Date.parse(incoming.metadata.retrievedAt);
+    if (incomingTime < previousTime || incomingTime > Date.now() ||
+        current.series.some(point => !years.has(point.year)) ||
+        (incomingTime === previousTime &&
+          (current.csv !== incoming.csv || current.metadataText !== incoming.metadataText))) {
+      throw new Error('Parent would revert reviewed baseline: ' + targetKey(target));
+    }
+  }
+  for (const [name, payload] of staged) await fs.writeFile(path.join(root, 'data/csv', name), payload);
+}
 if (mode === 'refresh') {
   // Reuse the pinned release policy and parsers, never unreviewed branch code.
   // Refresh only the disposable checkout; platform publication follows verification.
@@ -44,7 +81,7 @@ for (const target of fullTargets()) {
   }
 }
 const manifest = { schemaVersion: 1, sourceRepository: 'DiogoRibeiro7/portugal-econ-dashboard',
-  sourceCommit: commit, seriesCount: inventory.length / 2, files: inventory };
+  sourceCommit: commit, ...(parentPin ? { parentManifestSha256: parentPin } : {}), seriesCount: inventory.length / 2, files: inventory };
 const bytes = Buffer.from(JSON.stringify(manifest, null, 2) + '\n');
 await fs.writeFile(path.join(destination, 'manifest.json'), bytes, { flag: 'wx' });
-console.log(JSON.stringify({ seriesCount: manifest.seriesCount, manifestSha256: sha(bytes) }));
+console.log(JSON.stringify({ seriesCount: manifest.seriesCount, manifestSha256: sha(bytes), parentManifestSha256: parentPin || null }));
