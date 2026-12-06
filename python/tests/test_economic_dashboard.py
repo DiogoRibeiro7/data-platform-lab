@@ -20,16 +20,18 @@ def test_publish_replay_and_retrieve(tmp_path: Path) -> None:
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(payload)
-    manifest = json.dumps({
-        "schemaVersion": 1,
-        "sourceRepository": "DiogoRibeiro7/portugal-econ-dashboard",
-        "sourceCommit": "a" * 40,
-        "seriesCount": 1,
-        "files": [
-            {"path": name, "sha256": digest(payload), "size": len(payload)}
-            for name, payload in files.items()
-        ],
-    }).encode()
+    manifest = json.dumps(
+        {
+            "schemaVersion": 1,
+            "sourceRepository": "DiogoRibeiro7/portugal-econ-dashboard",
+            "sourceCommit": "a" * 40,
+            "seriesCount": 1,
+            "files": [
+                {"path": name, "sha256": digest(payload), "size": len(payload)}
+                for name, payload in files.items()
+            ],
+        }
+    ).encode()
     (root / "manifest.json").write_bytes(manifest)
     pin = digest(manifest)
     store = LocalBlobStore(tmp_path / "archive")

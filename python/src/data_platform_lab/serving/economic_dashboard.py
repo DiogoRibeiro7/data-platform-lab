@@ -76,8 +76,7 @@ def publish(store: BlobStore, root: Path, pin: str) -> None:
     manifest = (root / "manifest.json").read_bytes()
     files = inventory(manifest, pin)
     contents = {
-        name: checked((root / name).read_bytes(), expected)
-        for name, expected in files.items()
+        name: checked((root / name).read_bytes(), expected) for name, expected in files.items()
     }
     prefix = f"{PREFIX}/{pin}"
     for name, payload in contents.items():
