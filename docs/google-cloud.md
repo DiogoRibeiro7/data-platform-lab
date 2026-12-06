@@ -38,7 +38,8 @@ the libraries.
 | Capabilities, BigQuery | every probe passed or was refused as expected (see [Capabilities](#capabilities-documented-and-verified)) |
 | Capabilities, Firestore (`--write-probes`) | all six probes verified; the probe documents were deleted afterwards |
 | Sandbox DML (`bigquery query --sql "DELETE ..."`) | refused locally; no request was sent |
-| GitHub Actions (federated) | **not yet verified.** The provider accepts only the workflow file on `main`, so the first hosted run can only happen after merge |
+| GitHub Actions (federated) | **verified from `main`.** The first run authenticated but the Python refresh failed (quota project on the impersonation call, [Authentication](#authentication)); after the fix, [`health`](https://github.com/DiogoRibeiro7/data-platform-lab/actions/runs/47707771852) passed as the service account with billing `disabled` |
+| Hosted operations | passed: [`auth`](https://github.com/DiogoRibeiro7/data-platform-lab/actions/runs/47707959319), [`inspect`](https://github.com/DiogoRibeiro7/data-platform-lab/actions/runs/47708169525), [`quota`](https://github.com/DiogoRibeiro7/data-platform-lab/actions/runs/47708273850), [`bigquery-verify`](https://github.com/DiogoRibeiro7/data-platform-lab/actions/runs/47708395047), [`firestore-verify`](https://github.com/DiogoRibeiro7/data-platform-lab/actions/runs/47708511961), both publish plans, and both publish replays with `apply` ([BigQuery](https://github.com/DiogoRibeiro7/data-platform-lab/actions/runs/47708806866) `reused`; [Firestore](https://github.com/DiogoRibeiro7/data-platform-lab/actions/runs/47708911907) `reused`, 0 writes). [`capabilities`](https://github.com/DiogoRibeiro7/data-platform-lab/actions/runs/47708064504) failed only its byte-ceiling probe: a region-wide `INFORMATION_SCHEMA` view needs the project-level role that was removed. The probe now uses the dataset's own view |
 | BigQuery pilot (`bigquery publish --apply`) | `world_bank_wdi__46017fc30089`: 528 rows, 47,676 bytes, every gate passed; expires 2027-02-04 (recorded) |
 | Replay and re-verification | `reused` with no second load; `bigquery verify` re-verified it read-only |
 | Firestore pilot (`firestore publish --apply`) | `rebenchmark_episodes__8f82912988f4`: 5 documents, contract, count, content and ledger gates passed; replay `reused` |
@@ -238,8 +239,8 @@ gcloud projects add-iam-policy-binding data-platform-lab-516918 \
   --condition='expression=resource.name=="projects/data-platform-lab-516918/databases/(default)",title=default-database-only'
 ```
 
-`jobs.list` (`bigquery.jobs.list`) is not granted either, so in CI the query-bytes figure
-is unknown; it is not required by the publication gate.
+In CI, `gcp quota` lists only the service account's own jobs. The figure is a lower
+bound, and it is not required by the publication gate.
 
 ## Configuration
 
@@ -477,14 +478,97 @@ just to get a number.
 
 | Service | State | Blocker |
 | --- | --- | --- |
-| Cloud Storage | registered, inactive; `GCS_BUCKET` empty | creating a bucket requires billing (the Always Free 5 GB-months apply only in `us-east1`, `us-west1` and `us-central1`) |
-| BigLake Iceberg REST catalogue | registered, inactive | the BigLake API requires billing. The local PostgreSQL Iceberg catalogue stays in use, and existing Iceberg tables are not migrated |
-| Pub/Sub | registered, inactive | requires billing; Kafka remains the event broker |
+| Cloud Storage | registered, inactive; adapter `GcsBlobStore`; `GCS_BUCKET` empty; no bucket exists | buckets need a billing account (the Always Free 5 GB-months apply only in `us-east1`, `us-west1` and `us-central1`, and only to a billed account) |
+| Pub/Sub | registered, inactive; adapter `PubSubEventBroker`; `PUBSUB_TOPIC` empty; API not enabled | requires billing; Kafka remains the event broker |
+| BigLake Iceberg REST catalogue | registered, inactive; investigation below; API not enabled | requires billing and a Cloud Storage bucket. The local PostgreSQL Iceberg catalogue stays in use, and existing Iceberg tables are not migrated |
 
-If the owner ever authorises billing, BigLake would be reached as an Iceberg REST catalogue
-(`https://biglake.googleapis.com/iceberg/v1/restcatalog`, warehouse `gs://…` or
-`bl://…`). PyIceberg would use `type: rest`, `auth.type: google` and the
-`x-goog-user-project` header. Nothing is provisioned while billing is disabled.
+These states were checked read-only on 2026-12-06:
+
+- `gcloud services list --enabled`: `storage.googleapis.com` is enabled, as in every project. `pubsub.googleapis.com` and `biglake.googleapis.com` are not.
+- `gcloud storage buckets list`: no buckets.
+
+Nothing was enabled or created. The two adapters exist so that activation is a
+configuration change rather than new code. Until then they run only against fakes
+(`tests/test_gcp_inactive_services.py`), and the provider registry never offers an
+inactive provider.
+
+### Cloud Storage adapter
+
+[`gcp/storage.py`](../python/src/data_platform_lab/gcp/storage.py) implements the
+platform's `BlobStore`, with the same semantics as the S3 adapter:
+
+- keys are validated (no absolute paths or traversal) and namespaced by an optional
+  prefix;
+- `put_bytes` replaces an existing object;
+- listings are sorted and skip folder placeholders;
+- a missing object raises `FileNotFoundError`, and other failures raise a `StorageError`
+  that carries a fixed description, never the library's message.
+
+`open_store` refuses while `GCS_BUCKET` is empty. Install the library with
+`poetry install --extras gcs`.
+
+### Pub/Sub adapter
+
+[`gcp/pubsub.py`](../python/src/data_platform_lab/gcp/pubsub.py) implements the platform's
+`EventBroker` over topics and subscriptions that already exist; it never creates either.
+Pub/Sub differs from Kafka:
+
+| Kafka | Pub/Sub adapter |
+| --- | --- |
+| consumer group | subscription `<topic>.<group_id>` |
+| partition | always 0 |
+| offset | the numeric message ID. A redelivery keeps it, so it identifies duplicates but does not order messages |
+| key | the `dpl_key` attribute (base64url), so any bytes round-trip. Ordering keys are not used, so delivery order is not guaranteed |
+| uncommitted offset | an unacknowledged message is redelivered after the subscription's ack deadline (at least once) |
+
+`open_broker` refuses while `PUBSUB_TOPIC` is empty. Install the library with
+`poetry install --extras pubsub`.
+
+### BigLake investigation
+
+Google renamed BigLake to **Lakehouse** in April 2026. The API, client libraries, CLI
+commands and IAM names still use `biglake`, which is why the service list shows
+`biglake.googleapis.com` titled "Lakehouse API".
+
+Findings:
+
+- **Prerequisites.** Google's setup guide starts with enabling billing and the BigLake
+  API. Neither is done here, and enabling the API is itself provisioning, so it was not
+  attempted.
+- **Endpoint.** The Iceberg REST catalogue is at
+  `https://biglake.googleapis.com/iceberg/v1/restcatalog`. Its warehouse is either a
+  catalogue (`bl://projects/PROJECT/catalogs/CATALOG`) or a Cloud Storage bucket
+  (`gs://…`). Either way the table data lives in Cloud Storage, so BigLake depends on a
+  bucket, which needs billing too.
+- **Client.** PyIceberg would use `type: rest` with Google authentication and two
+  headers:
+  - `x-goog-user-project`, which names the project charged for the calls;
+  - `X-Iceberg-Access-Delegation`, for vended credentials.
+- **Permissions.** The caller needs `serviceusage.services.use` on the project named in
+  `x-goog-user-project`. That is the same permission the federated GitHub identity lacks
+  (see [Authentication](#authentication)), so a hosted BigLake client would need either
+  that grant or a principal that already holds it.
+- **Migration.** None is planned. The platform's Iceberg tables stay in the local
+  PostgreSQL SQL catalogue with Garage (S3) storage. A BigLake catalogue would hold new
+  tables only, after the owner authorises billing, and no hosted catalogue is created and
+  no paid table optimisation is enabled before then.
+
+### Activation, if the owner authorises billing
+
+Each step is an owner decision, taken in this order:
+
+1. **Choose the region.** A bucket in `us-east1`, `us-west1` or `us-central1` stays
+   inside the Always Free storage allowance. Data residency is EU for BigQuery and
+   Firestore, so a US bucket is a deliberate trade-off.
+2. **Create the resource** (bucket, topic or subscriptions) with the CLI, and set
+   `GCS_BUCKET` or `PUBSUB_TOPIC`.
+3. **Grant the service account the narrowest role:**
+   - `roles/storage.objectUser` on the bucket only;
+   - `roles/pubsub.publisher` on the topic and `roles/pubsub.subscriber` on the
+     subscription.
+4. **Set a budget alert.** It is a notification, not a spending cap.
+5. **Verify.** Mark the provider `active` in the registry only after a hosted run
+   verifies it.
 
 ## GitHub Actions
 
@@ -585,9 +669,12 @@ gh workflow run gcp-integration.yml --ref main -f operation=health
 
 ## Blockers and manual actions
 
-- **Hosted federation is unverified** until the workflow runs from `main`. If the token
-  exchange needs billing, that is reported as a blocker; billing is not enabled to get
-  around it.
+- **Hosted federation works without billing.** It was verified from `main` on 2026-12-06
+  (see [Status](#status-2026-12-06)).
+- **No read-only R2 token exists.** The workflow's fetch step falls back to the curated
+  publisher keys. A token scoped to Object Read on the curated bucket, stored as
+  `DPL_CURATED_READ_ACCESS_KEY_ID` and `DPL_CURATED_READ_SECRET_ACCESS_KEY`, would be
+  used first.
 - **Firestore daily operations are unmeasurable** without billing (Cloud Monitoring
   refuses `timeSeries.list`). They are reported as unknown; storage is estimated.
 - **Hosted publication of new pins** needs the two scoped write grants under [IAM](#iam).
