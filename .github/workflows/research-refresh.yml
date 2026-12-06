@@ -1,5 +1,20 @@
 name: Central research refresh
 
+# Plans, publishes or verifies the reviewed refresh job (configs/research-refresh-pilot.json).
+# Hosted writes run only on main; the weekly schedule is opt-in (variable
+# DPL_RESEARCH_REFRESH_ENABLED=true). Configuration is validated before any work, and an
+# apply is followed by an independent verify in a fresh process before it is reported accepted.
+#
+# Configuration (docs/configuration.md), each pair used only by its role:
+#   raw-mirror-read  variable DPL_MIRROR_BUCKET; secrets DPL_MIRROR_ACCESS_KEY_ID,
+#                    DPL_MIRROR_SECRET_ACCESS_KEY (Object Read token for the registry mirror),
+#                    optional DPL_MIRROR_ENDPOINT
+#   curated-publish  variable DPL_CURATED_BUCKET; secrets DPL_CURATED_ACCESS_KEY_ID,
+#                    DPL_CURATED_SECRET_ACCESS_KEY, optional DPL_CURATED_ENDPOINT
+#   curated-read     optional secrets DPL_CURATED_READ_ACCESS_KEY_ID / _SECRET_ACCESS_KEY
+#   both             secret R2_ACCOUNT_ID derives endpoints that are not set
+# Ambient AWS_* credentials are never used.
+
 on:
   workflow_dispatch:
     inputs:
@@ -18,7 +33,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: central-research-refresh
+  # Shared with registry-ingestion.yml: one curated-archive writer at a time.
+  group: r2-curated-archive-writer
   cancel-in-progress: false
 
 jobs:
@@ -30,6 +46,8 @@ jobs:
     defaults:
       run:
         working-directory: python
+    env:
+      REFRESH_OPERATION: ${{ github.event_name == 'schedule' && 'apply' || inputs.operation }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,22 +65,64 @@ jobs:
         run: >-
           poetry run data-platform-lab research-refresh plan
           --job ../configs/research-refresh-pilot.json
-      - name: Execute or verify the pinned publication
-        if: github.event_name == 'schedule' || inputs.operation != 'plan'
+      - name: Validate configuration for the selected operation
+        if: env.REFRESH_OPERATION != 'plan'
         env:
-          REFRESH_OPERATION: ${{ github.event_name == 'schedule' && 'apply' || inputs.operation }}
-          DPL_MIRROR_BUCKET: ${{ secrets.DPL_MIRROR_BUCKET }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          DPL_MIRROR_BUCKET: ${{ vars.DPL_MIRROR_BUCKET }}
           DPL_MIRROR_ENDPOINT: ${{ secrets.DPL_MIRROR_ENDPOINT }}
           DPL_MIRROR_ACCESS_KEY_ID: ${{ secrets.DPL_MIRROR_ACCESS_KEY_ID }}
           DPL_MIRROR_SECRET_ACCESS_KEY: ${{ secrets.DPL_MIRROR_SECRET_ACCESS_KEY }}
-          DPL_S3_BUCKET: ${{ secrets.DPL_S3_BUCKET }}
-          DPL_S3_ENDPOINT_URL: ${{ secrets.DPL_S3_ENDPOINT_URL }}
+          DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+          DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
           DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
           DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
         run: |
-          poetry run data-platform-lab research-refresh "$REFRESH_OPERATION" \
+          set -euo pipefail
+          if [ "$REFRESH_OPERATION" = apply ]; then
+            poetry run data-platform-lab config check --role raw-mirror-read --no-legacy > /dev/null
+            poetry run data-platform-lab config check --role curated-publish --no-legacy > /dev/null
+          else
+            poetry run data-platform-lab config check --role curated-read --no-legacy > /dev/null
+          fi
+          echo "Configuration valid for $REFRESH_OPERATION." >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the pinned refresh
+        if: env.REFRESH_OPERATION == 'apply'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          DPL_MIRROR_BUCKET: ${{ vars.DPL_MIRROR_BUCKET }}
+          DPL_MIRROR_ENDPOINT: ${{ secrets.DPL_MIRROR_ENDPOINT }}
+          DPL_MIRROR_ACCESS_KEY_ID: ${{ secrets.DPL_MIRROR_ACCESS_KEY_ID }}
+          DPL_MIRROR_SECRET_ACCESS_KEY: ${{ secrets.DPL_MIRROR_SECRET_ACCESS_KEY }}
+          DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+          DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+          DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+          DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          poetry run data-platform-lab research-refresh apply \
             --job ../configs/research-refresh-pilot.json \
             --archive-backend r2 --raw-backend r2 \
             --cache-root "$RUNNER_TEMP/research-raw" \
             --work-root "$RUNNER_TEMP/research-refresh" > "$RUNNER_TEMP/refresh-report.json"
           python -m json.tool "$RUNNER_TEMP/refresh-report.json" >> "$GITHUB_STEP_SUMMARY"
+      # Runs for verify, and after every apply as the independent acceptance check.
+      - name: Verify the published refresh
+        if: env.REFRESH_OPERATION != 'plan'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+          DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+          DPL_CURATED_READ_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_READ_ACCESS_KEY_ID }}
+          DPL_CURATED_READ_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_READ_SECRET_ACCESS_KEY }}
+          DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+          DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          poetry run data-platform-lab research-refresh verify \
+            --job ../configs/research-refresh-pilot.json \
+            --archive-backend r2 \
+            --cache-root "$RUNNER_TEMP/research-verify-raw" > "$RUNNER_TEMP/verify-report.json"
+          status="$(jq -er '.status' "$RUNNER_TEMP/verify-report.json")"
+          [ "$status" = verified ] || { echo "::error::Refresh verification returned $status"; exit 1; }
+          echo "Refresh verified independently: accepted." >> "$GITHUB_STEP_SUMMARY"

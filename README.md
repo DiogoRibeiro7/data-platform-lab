@@ -106,6 +106,17 @@ vintage discovery and read-only queries to the same API, with Python and R examp
 For an isolated Neon development branch, follow the
 [ONS-to-Neon operator runbook](docs/neon-ons-pay-runbook.md) before enabling writes.
 
+## Configuration and credentials
+
+Provider settings live in git-ignored env files (`.env.r2`, `.env.neon`, `.env.local`)
+created from the tracked `*.example` templates. The process environment always wins.
+Each operation loads only the names it needs. Cloudflare R2 access is split into
+`raw-mirror-read`, `curated-read` and `curated-publish` roles, each with its own
+bucket-scoped token. To inspect what is configured without printing any value, run
+`data-platform-lab config check --role curated-read` or `data-platform-lab config files`.
+See [configuration and credentials](docs/configuration.md) for precedence, R2
+permission boundaries, GitHub Actions secrets and free-tier quota checks.
+
 ## What is implemented
 
 Nine exercises are implemented in both Python and JavaScript:
