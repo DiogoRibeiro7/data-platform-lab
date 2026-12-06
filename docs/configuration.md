@@ -32,7 +32,7 @@ Rules:
   `\"` and `\\` escapes.
   - It does not support interpolation, command substitution or multi-line values.
   - Duplicate keys, malformed lines and unterminated quotes are errors.
-  - Quote a value that starts with `#` or contains quotes or ` #`.
+  - Quote a value that starts with `#`, contains quotes, or contains a space followed by `#`.
 - **Files are found** in the directory named by `DPL_ENV_DIR`, or otherwise the
   nearest ancestor of the working directory that contains `.env.example`.
 - **Tests read no files.** They inject an environment, and that environment reads
