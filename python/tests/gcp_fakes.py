@@ -6,6 +6,7 @@ credentials or the Google libraries.
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -71,6 +72,12 @@ class _Credentials:
         self.refreshed = 0
         if service_account_email is not None:
             self.service_account_email = service_account_email
+
+    def with_quota_project(self, quota_project_id: str | None) -> _Credentials:
+        """A copy with ``quota_project_id`` replaced, as google-auth returns."""
+        changed = copy.copy(self)
+        changed.quota_project_id = quota_project_id
+        return changed
 
     def refresh(self, request: object) -> None:
         self.refreshed += 1

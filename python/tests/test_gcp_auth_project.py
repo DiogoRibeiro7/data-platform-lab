@@ -79,6 +79,15 @@ def test_a_federated_credential_reports_its_service_account() -> None:
     assert adc.principal == SERVICE_ACCOUNT
 
 
+def test_a_federated_credential_carries_no_quota_project() -> None:
+    # google-auth sends the quota project on the impersonation call too, which would need
+    # serviceusage.services.use from the federated identity.
+    adc = load_credentials(
+        _project(GCP_AUTH_MODE="workload-identity"), loader=loader_for(federated_credentials())
+    )
+    assert adc.quota_project is None and adc.credentials.quota_project_id is None
+
+
 def test_service_account_keys_are_always_refused() -> None:
     with pytest.raises(CredentialPolicyError, match="long-lived keys are not used"):
         load_credentials(_project(), loader=loader_for(key_credentials()))
