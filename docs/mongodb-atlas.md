@@ -17,14 +17,21 @@ credential-free loopback URIs, so no local test suite can reach Atlas.
 | Check | Result |
 | --- | --- |
 | Settings resolve (`mongodb check`) | passed: SRV host, TLS, database `data_platform_lab` |
-| DNS, TLS and network access to the cluster | passed: the server answered the authentication step |
-| Authentication (`mongodb connect`) | **failed: Atlas code 8000, authentication failed** |
-| Pilot plan from the pinned Parquet (`mongodb publish`, preview) | passed: 1,023 documents, content `057996b8…` |
-| BSON round trip of every pilot document, offline | passed: 0 schema violations; read-back SHA-256 equals the plan |
-| Capabilities, publication, reconciliation, quota on the hosted cluster | not run (blocked by authentication) |
+| Authentication (`mongodb connect`) | passed after the owner reset the database user's password to the `.env.mongodb` value. It had failed with Atlas code 8000: every other property of the user matched (name, `admin` authentication database, all clusters, not temporary), so the stored password was the difference |
+| Administration API (`mongodb tier`) | passed through the service account: `dpl-mongodb`, M0 free tier, AWS `EU_WEST_1`, `IDLE`, host matches `MONGODB_HOST` |
+| Capabilities (`mongodb capabilities --search`) | all 10 probes verified against the cluster: CRUD, `$jsonSchema` (code 121), aggregation, a multi-document transaction, a change stream, a text index, vector round trip, exact cosine, Atlas Search and Atlas Vector Search. Probe collections and both search indexes were dropped afterwards |
+| Pilot publication (`mongodb publish --apply`) | `country_economy_year__0c70515b85fc`: 1,023 documents; validator, count, content (`057996b8…`) and ledger gates passed |
+| Independent reconciliation (`mongodb reconcile`) | `reconciled`: count, content and validator re-verified from a separate client |
+| Free-tier consumption (`mongodb quota`) | storage about 150 MB of 0.5 GB (*estimated*), 2 of 100 databases, 8 of 500 collections, 1 of 3 search indexes (all *measured*); connections, operations per second and transfer stay *unknown* on M0 |
+| GitHub Actions (`mongodb-atlas.yml` from `main`) | passed: [`connectivity`](https://github.com/DiogoRibeiro7/data-platform-lab/actions/runs/47713126514), [`capabilities`](https://github.com/DiogoRibeiro7/data-platform-lab/actions/runs/47713197632) (8 probes verified; the search probes are opt-in), [`inspect`](https://github.com/DiogoRibeiro7/data-platform-lab/actions/runs/47713289545), [`quota`](https://github.com/DiogoRibeiro7/data-platform-lab/actions/runs/47713363610), [`reconcile`](https://github.com/DiogoRibeiro7/data-platform-lab/actions/runs/47713438848) and a [`publish` replay](https://github.com/DiogoRibeiro7/data-platform-lab/actions/runs/47713531364) with `apply` (`reused`, 0 writes, then an independent reconciliation). Each run added the runner's address for 30 minutes and removed it: no temporary entry remained afterwards. The first runs failed before any network change because two steps ran before checkout (fixed in #170) |
 
-No capability is marked *verified* in the registry until it has been tested against the
-hosted cluster. [Remaining setup](#remaining-setup) lists the steps.
+The registry marks every probed capability *verified* (`config providers`). Relational SQL
+stays *unsupported*.
+
+Most of the storage is not the platform's. `sample_mflix`, Atlas's optional sample
+dataset, holds about 149 MB, and its `default` Atlas Search index on `movies` takes one of
+the three search-index slots. `data_platform_lab` holds under 1 MB. See
+[Owner recommendations](#owner-recommendations).
 
 ## Spending guard
 
@@ -274,33 +281,29 @@ also run a weekly quota report when the variable `DPL_MONGODB_MONITORING_ENABLED
   gh secret set MONGODB_PASSWORD < file-holding-only-that-value
   ```
 
-## Remaining setup
+## Setup
 
-1. **Fix database authentication.** The cluster rejects the user name and password in
-   `.env.mongodb` (code 8000). In the Atlas UI, open Database Access, then the user named
-   in `MONGODB_USERNAME`, then *Edit*:
-   - confirm the authentication database is `admin`;
-   - confirm the user may access `dpl-mongodb` (or all clusters);
-   - set the password to the value already in `.env.mongodb`, which keeps the local value.
+Done on 2026-12-06:
 
-   If the file holds the wrong value instead, correct the file and upload the secret again.
-   Then run `mongodb connect`.
-2. **Create the Administration API service account.** In Atlas, open Organization, then
-   Access Manager, then Applications, then *Service Accounts*, then *Create*. Then:
-   - add it to the project with only *Project Read Only* and *Project Network Access
-     Manager*;
-   - store the client ID and secret in `.env.mongodb`, and the 24-character project ID
-     (Project Settings) as `MONGODB_ATLAS_PROJECT_ID`.
+1. The database user's password matches `MONGODB_PASSWORD`. Atlas never shows a stored
+   password, so a mismatch shows up only as code 8000. Reset it in Atlas (Security, then
+   Database Access, then *Edit*, then *Edit Password*), never with
+   `db.changeUserPassword()`, which Atlas does not support.
+2. An Administration API service account (*Project Read Only* and *Project Network Access
+   Manager* only) is stored in `.env.mongodb`. Its client ID and secret are GitHub secrets,
+   and the project ID is a variable. Copy the project ID from Project Settings: an ID
+   copied from the address bar can carry a trailing `#`.
+3. The capability probes, the pilot publication, the reconciliation and the quota report
+   ran against the cluster, and the registry records the probes as *verified*.
 
-   If the organization requires an IP access list for the Administration API, GitHub
-   runners (which change address) cannot use it. Leave that requirement off, or run hosted
-   writes locally. Then run `mongodb tier`.
-3. Upload `MONGODB_ATLAS_CLIENT_ID` and `MONGODB_ATLAS_CLIENT_SECRET` as secrets and
-   `MONGODB_ATLAS_PROJECT_ID` as a variable.
-4. Run, in order:
-   1. `mongodb capabilities --search`;
-   2. the pilot `publish --apply`;
-   3. `mongodb reconcile`;
-   4. `mongodb quota`.
+### Owner recommendations
 
-   Then record each passing probe as *verified* in the registry.
+- **Remove `0.0.0.0/0` from the project access list.** The project has 4 permanent
+  entries, and one is open to the world. The workflow does not need it: it adds the
+  runner's address for 30 minutes and removes it afterwards. Keep an entry for your own
+  address first.
+- **Narrow the database user's role.** It holds `atlasAdmin@admin`. The platform needs
+  only `readWrite` on `data_platform_lab`.
+- **Decide on `sample_mflix`.** It uses about 30% of the 0.5 GB storage and one of the
+  three search-index slots. Drop it in *Browse Collections* if it is not needed.
+- **Rotate the service-account secret** before its expiry date.
