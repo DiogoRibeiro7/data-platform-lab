@@ -105,6 +105,12 @@ def load_credentials(project: GcpProject, *, loader: Loader | None = None) -> Ad
 
     The quota project is set to the configured project, so API usage is attributed there,
     and never to whatever project the ADC login happens to name.
+
+    A federated credential gets no quota project. google-auth would also send it on the
+    ``generateAccessToken`` call that impersonates the service account, and Google then
+    requires ``serviceusage.services.use`` from the federated identity itself, which it
+    deliberately lacks. Without the header, usage is attributed to the service account's
+    own project, which is the configured one.
     """
     load = loader or _default_loader()
     with guard("load credentials"):
@@ -122,6 +128,9 @@ def load_credentials(project: GcpProject, *, loader: Loader | None = None) -> Ad
         )
     if kind is CredentialKind.UNKNOWN:
         raise CredentialPolicyError("ADC resolved to an unrecognised credential type.")
+    if kind is CredentialKind.WORKLOAD_IDENTITY:
+        with guard("load credentials"):
+            credentials = credentials.with_quota_project(None)
     quota = getattr(credentials, "quota_project_id", None)
     return AdcCredentials(credentials, kind, quota if isinstance(quota, str) else None)
 

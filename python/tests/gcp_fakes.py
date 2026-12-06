@@ -74,6 +74,13 @@ class _Credentials:
         if service_account_email is not None:
             self.service_account_email = service_account_email
 
+    def with_quota_project(self, quota_project_id: str | None) -> _Credentials:
+        """A copy with ``quota_project_id`` replaced, as google-auth returns."""
+        changed = type(self).__new__(type(self))
+        changed.__dict__.update(self.__dict__)
+        changed.quota_project_id = quota_project_id
+        return changed
+
     def refresh(self, request: object) -> None:
         self.refreshed += 1
         self.token = TOKEN

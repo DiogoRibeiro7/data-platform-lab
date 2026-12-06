@@ -129,8 +129,15 @@ Credentials always come from **Application Default Credentials**. The platform:
   `application_default_credentials.json`, `*-service-account*.json` and `gha-creds-*.json`
   as a safety net.
 
-Every client is pointed explicitly at `GOOGLE_CLOUD_PROJECT`, with that project as the
-quota project, so the project an ADC login happens to carry is never used.
+Every client is pointed explicitly at `GOOGLE_CLOUD_PROJECT`. A user credential gets that
+project as its quota project, so the project an ADC login happens to carry is never used.
+
+A federated credential gets **no** quota project. google-auth would also send the
+`x-goog-user-project` header on the `generateAccessToken` call that impersonates the
+service account. Google then requires `serviceusage.services.use` from the GitHub
+identity itself, and the token exchange fails. The first hosted run failed this way.
+Without the header, usage is attributed to the service account's own project, which is
+the configured one, so no extra grant is needed.
 
 `GCP_AUTH_MODE=adc` accepts a user credential, a federated credential or an impersonated
 credential. `GCP_AUTH_MODE=workload-identity` (set in the workflow) accepts only a
