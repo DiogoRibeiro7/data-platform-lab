@@ -23,11 +23,13 @@ duckdb = {version = ">=2.0,<3.0", optional = true}
 fastapi = {version = ">=0.120,<1.0", optional = true}
 uvicorn = {version = ">=0.38,<1.0", optional = true}
 pymongo = {version = ">=4.10,<5.0", optional = true}
+pymysql = {version = ">=1.1,<2.0", optional = true}
 
 [tool.poetry.extras]
 analytics = ["duckdb"]
 serving = ["duckdb", "fastapi", "uvicorn"]
 mongodb = ["pymongo"]
+tidb = ["pymysql"]
 
 [tool.poetry.group.dev.dependencies]
 pytest = ">=8.0"

@@ -117,6 +117,11 @@ bucket-scoped token. To inspect what is configured without printing any value, r
 See [configuration and credentials](docs/configuration.md) for precedence, R2
 permission boundaries, GitHub Actions secrets and free-tier quota checks.
 
+[TiDB Cloud Starter](docs/tidb.md) (`.env.tidb`) adds a MySQL-compatible service with
+separate administrator, writer and reader identities. It publishes pinned Parquet tables
+from the curated archive with reader-verified acceptance. It also covers TiFlash, JSON,
+vector and full-text probes, and free-tier quota checks, all under a $0 spending limit.
+
 ## What is implemented
 
 Nine exercises are implemented in both Python and JavaScript:

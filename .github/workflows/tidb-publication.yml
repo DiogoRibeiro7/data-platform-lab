@@ -1,0 +1,171 @@
+name: TiDB publication
+
+# Publishes one pinned, verified Parquet table from the curated R2 archive to TiDB Cloud
+# Starter (docs/tidb.md). Manual only; never runs for pull requests.
+#
+#   plan     - always: resolves the exact pins from R2 and previews the table, DDL and
+#              content SHA-256. No TiDB credentials.
+#   publish  - only with apply=true from main: validates the writer and reader settings,
+#              applies the quota gate, creates the content-addressed table, verifies it as
+#              the reader and records acceptance. A separate reader-only process then
+#              re-verifies it before the run is reported accepted.
+#
+# Configuration:
+#   secrets   TIDB_HOST, TIDB_WRITER_USER, TIDB_WRITER_PASSWORD,
+#             TIDB_READER_USER, TIDB_READER_PASSWORD (never the administrator)
+#   variables TIDB_PORT, TIDB_DATABASE
+#   R2        secret R2_ACCOUNT_ID, variable DPL_CURATED_BUCKET,
+#             secrets DPL_CURATED_READ_* (preferred) or DPL_CURATED_*
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: Dataset ID
+        default: gdp-resilience.wdi_observations
+      catalog:
+        description: Catalogue SHA-256 (exact pin)
+        default: a015be95b133b5e9015c6add818d174011d5e9da0535a1816c18839895b2382a
+      parquet:
+        description: Parquet SHA-256 (exact pin)
+        default: 9d4190098c7539e3f4f08d21226ff45f1e0e06ec53511d178234d91fdaeb8bf3
+      apply:
+        description: Publish (main only)
+        type: boolean
+        default: false
+      essential:
+        description: Essential publication (allowed above 95% of a quota)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  PIN_DATASET: ${{ inputs.dataset }}
+  PIN_CATALOG: ${{ inputs.catalog }}
+  PIN_PARQUET: ${{ inputs.parquet }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: python
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+      DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+      DPL_CURATED_READ_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_READ_ACCESS_KEY_ID }}
+      DPL_CURATED_READ_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_READ_SECRET_ACCESS_KEY }}
+      DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+      DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
+    steps:
+      - name: Refuse publication outside main
+        if: inputs.apply && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Publication runs only from main; this run would only preview."
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install locked runtime
+        run: |
+          pipx install poetry==2.5.1
+          poetry config virtualenvs.in-project true
+          poetry sync --no-interaction --extras tidb
+          git diff --exit-code -- poetry.lock
+      - name: Preview the publication
+        run: |
+          set -euo pipefail
+          poetry run data-platform-lab config check --role curated-read --no-legacy > /dev/null
+          poetry run data-platform-lab tidb publish \
+            --dataset "$PIN_DATASET" --catalog "$PIN_CATALOG" --parquet "$PIN_PARQUET" \
+            --backend r2 --cache-root "$RUNNER_TEMP/research-cache" > "$RUNNER_TEMP/plan.json"
+          jq -e '.status == "preview"' "$RUNNER_TEMP/plan.json" > /dev/null
+          jq '.plan | {dataset_id, rows, table, content_sha256}' "$RUNNER_TEMP/plan.json" >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    needs: plan
+    if: inputs.apply && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: tidb-writer
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: python
+    env:
+      TIDB_HOST: ${{ secrets.TIDB_HOST }}
+      TIDB_PORT: ${{ vars.TIDB_PORT }}
+      TIDB_DATABASE: ${{ vars.TIDB_DATABASE }}
+      TIDB_READER_USER: ${{ secrets.TIDB_READER_USER }}
+      TIDB_READER_PASSWORD: ${{ secrets.TIDB_READER_PASSWORD }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+      DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+      DPL_CURATED_READ_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_READ_ACCESS_KEY_ID }}
+      DPL_CURATED_READ_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_READ_SECRET_ACCESS_KEY }}
+      DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+      DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install locked runtime
+        run: |
+          pipx install poetry==2.5.1
+          poetry config virtualenvs.in-project true
+          poetry sync --no-interaction --extras tidb
+          git diff --exit-code -- poetry.lock
+      - name: Validate configuration before any connection
+        env:
+          TIDB_WRITER_USER: ${{ secrets.TIDB_WRITER_USER }}
+          TIDB_WRITER_PASSWORD: ${{ secrets.TIDB_WRITER_PASSWORD }}
+        run: |
+          set -euo pipefail
+          poetry run data-platform-lab tidb check --role writer > /dev/null
+          poetry run data-platform-lab tidb check --role reader > /dev/null
+          poetry run data-platform-lab config check --role curated-read --no-legacy > /dev/null
+      - name: Publish (writer) with reader verification and quota gate
+        env:
+          TIDB_WRITER_USER: ${{ secrets.TIDB_WRITER_USER }}
+          TIDB_WRITER_PASSWORD: ${{ secrets.TIDB_WRITER_PASSWORD }}
+          ESSENTIAL: ${{ inputs.essential && '--essential' || '' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tidb-reports"
+          # shellcheck disable=SC2086
+          poetry run data-platform-lab tidb publish --apply $ESSENTIAL \
+            --dataset "$PIN_DATASET" --catalog "$PIN_CATALOG" --parquet "$PIN_PARQUET" \
+            --backend r2 --cache-root "$RUNNER_TEMP/research-cache" \
+            --receipt "$RUNNER_TEMP/tidb-reports/receipt.json" > /dev/null
+          jq -e '.status == "published" or .status == "reused" or .status == "recovered"' \
+            "$RUNNER_TEMP/tidb-reports/receipt.json" > /dev/null
+      # A separate process with only the reader identity accepts the run.
+      - name: Independent verification (reader only)
+        run: |
+          set -euo pipefail
+          poetry run data-platform-lab tidb verify \
+            --dataset "$PIN_DATASET" --catalog "$PIN_CATALOG" --parquet "$PIN_PARQUET" \
+            --backend cache --cache-root "$RUNNER_TEMP/research-cache" \
+            --output "$RUNNER_TEMP/tidb-reports/acceptance.json" > /dev/null
+          jq -e '.status == "verified"' "$RUNNER_TEMP/tidb-reports/acceptance.json" > /dev/null
+          jq '{status, table, rows, content_sha256, gates}' "$RUNNER_TEMP/tidb-reports/acceptance.json" >> "$GITHUB_STEP_SUMMARY"
+          echo "Accepted after independent verification." >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload receipt and acceptance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tidb-publication-${{ github.run_id }}
+          path: ${{ runner.temp }}/tidb-reports
+          if-no-files-found: ignore
+          retention-days: 90
