@@ -111,6 +111,8 @@ def load_driver() -> Any:
 class MongoDocumentStore:
     """One database through one client; implements :class:`DocumentSink`."""
 
+    schema_enforcement = "server"  # Collections carry a $jsonSchema validator.
+
     def __init__(self, settings: MongoSettings, *, driver: Any | None = None) -> None:
         self._settings = settings
         self._driver = driver

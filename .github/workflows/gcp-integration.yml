@@ -1,0 +1,182 @@
+name: Google Cloud integration
+
+# BigQuery (Sandbox) and Firestore operations for project GOOGLE_CLOUD_PROJECT
+# (docs/google-cloud.md). Manual runs from main only; never runs for pull requests, forks or
+# schedules.
+#
+# Authentication is Workload Identity Federation: the job's GitHub OIDC token is exchanged
+# for short-lived credentials impersonating GCP_SERVICE_ACCOUNT. There are no Google secrets
+# in GitHub. The provider's attribute condition accepts only this repository and owner (by
+# immutable ID), refs/heads/main, workflow_dispatch and this workflow file.
+#
+#   gate  - no credentials: refuses any ref but main.
+#   gcp   - main only, id-token: write at job level only. Installs and validates before any
+#           credential exists, authenticates, then runs one operation (all read-only):
+#             health        BigQuery SELECT 1 under the byte ceiling and Firestore metadata
+#                           plus one bounded read (the default)
+#             auth          ADC through the Python libraries, project identity, billing state
+#             bigquery      BigQuery health only
+#             firestore     Firestore health only
+#             capabilities  documented versus verified probes (no writes, no storage)
+#             inspect       BigQuery tables and Firestore collections
+#
+# Configuration (variables only):
+#   GOOGLE_CLOUD_PROJECT, GOOGLE_CLOUD_PROJECT_NUMBER, GCP_WORKLOAD_IDENTITY_PROVIDER,
+#   GCP_SERVICE_ACCOUNT, BIGQUERY_DATASET, BIGQUERY_LOCATION, BIGQUERY_MODE,
+#   BIGQUERY_MAX_BYTES_BILLED, FIRESTORE_DATABASE, FIRESTORE_LOCATION, GCP_ALLOW_BILLING
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Operation (all read-only)
+        type: choice
+        default: health
+        options:
+          - health
+          - auth
+          - bigquery
+          - firestore
+          - capabilities
+          - inspect
+
+permissions:
+  contents: read
+
+env:
+  OPERATION: ${{ inputs.operation }}
+  GOOGLE_CLOUD_PROJECT: ${{ vars.GOOGLE_CLOUD_PROJECT }}
+  GOOGLE_CLOUD_PROJECT_NUMBER: ${{ vars.GOOGLE_CLOUD_PROJECT_NUMBER }}
+  GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+  GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+  BIGQUERY_DATASET: ${{ vars.BIGQUERY_DATASET }}
+  BIGQUERY_LOCATION: ${{ vars.BIGQUERY_LOCATION }}
+  BIGQUERY_MODE: ${{ vars.BIGQUERY_MODE }}
+  BIGQUERY_MAX_BYTES_BILLED: ${{ vars.BIGQUERY_MAX_BYTES_BILLED }}
+  FIRESTORE_DATABASE: ${{ vars.FIRESTORE_DATABASE }}
+  FIRESTORE_LOCATION: ${{ vars.FIRESTORE_LOCATION }}
+  GCP_ALLOW_BILLING: ${{ vars.GCP_ALLOW_BILLING }}
+  # Refuse any credential that is not the federated one (e.g. a stray key file).
+  GCP_AUTH_MODE: workload-identity
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refuse refs other than main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Google Cloud operations run only from main."
+          exit 1
+      - name: Accepted
+        run: echo "Operation ${OPERATION} on main." >> "$GITHUB_STEP_SUMMARY"
+
+  gcp:
+    needs: gate
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: gcp-integration
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install locked runtime (before any credential exists)
+        run: |
+          pipx install poetry==2.5.1
+          poetry config virtualenvs.in-project true
+          poetry sync --no-interaction --extras gcp
+          git diff --exit-code -- poetry.lock
+      - name: Validate configuration (no credentials, no network)
+        run: |
+          set -euo pipefail
+          poetry run data-platform-lab gcp check > "$RUNNER_TEMP/check.json"
+          jq -e '.status == "valid"' "$RUNNER_TEMP/check.json" > /dev/null
+      - name: Authenticate through Workload Identity Federation
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GOOGLE_CLOUD_PROJECT }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+          export_environment_variables: true
+          cleanup_credentials: true
+      - name: Keep the credential file out of Git
+        working-directory: .
+        run: |
+          set -euo pipefail
+          if git status --porcelain --untracked-files=all | grep -q 'gha-creds-'; then
+            echo "::error::The federated credential file is not git-ignored."
+            exit 1
+          fi
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          version: ">= 363.0.0"
+      - name: CLI identity (gcloud)
+        run: |
+          set -euo pipefail
+          gcloud auth list --filter=status:ACTIVE --format="value(account)" | sed 's/^/active account: /' >> "$GITHUB_STEP_SUMMARY"
+          gcloud projects describe "$GOOGLE_CLOUD_PROJECT" --format="value(lifecycleState)" | sed 's/^/project state: /' >> "$GITHUB_STEP_SUMMARY"
+      - name: Run ${{ env.OPERATION }} through the application adapters
+        run: |
+          set -euo pipefail
+          reports="$RUNNER_TEMP/gcp-reports"
+          mkdir -p "$reports"
+          status=0
+          # stdout carries the JSON report, including the sanitised failure report.
+          report() { local name="$1"; shift; poetry run data-platform-lab "$@" > "$reports/$name.json" || status=$?; }
+          case "$OPERATION" in
+            health)
+              report health gcp health
+              summary='{status, billing, authentication, bigquery, firestore, warnings, error}' ;;
+            auth)
+              report auth gcp auth
+              summary='{status, billing, authentication, project_state, project_number_matches, error}' ;;
+            bigquery)
+              report bigquery gcp health --service bigquery
+              summary='{status, billing, bigquery, error}' ;;
+            firestore)
+              report firestore gcp health --service firestore
+              summary='{status, billing, firestore, error}' ;;
+            capabilities)
+              report capabilities gcp capabilities
+              summary='{status, billing, capabilities, probes: [.probes[]? | {service, probe, status, detail}], error}' ;;
+            inspect)
+              report bigquery-inspect bigquery inspect
+              report firestore-inspect firestore inspect
+              summary='{status, tables, collections, publications, error}' ;;
+            *)
+              echo "::error::Unknown operation."
+              exit 1 ;;
+          esac
+          for file in "$reports"/*.json; do
+            [ -f "$file" ] || continue
+            {
+              echo "### $(basename "$file")"
+              echo '```json'
+              jq "$summary" "$file" || echo "(not JSON)"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit "$status"
+      - name: Upload reports (never the credential file)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gcp-${{ env.OPERATION }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/gcp-reports
+          if-no-files-found: ignore
+          retention-days: 90

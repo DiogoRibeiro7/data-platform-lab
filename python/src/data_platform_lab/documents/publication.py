@@ -26,7 +26,14 @@ Document = dict[str, object]
 
 
 class DocumentSink(Protocol):
-    """Operations a document store offers to publication and verification."""
+    """Operations a document store offers to publication and verification.
+
+    A sink may declare ``schema_enforcement``: ``"server"`` (the default, e.g. a MongoDB
+    ``$jsonSchema`` validator the server enforces) or ``"client"`` (e.g. Firestore, where the
+    platform records the contract and checks every document itself). The acceptance gate is
+    named ``validator`` or ``contract`` accordingly, so a report never claims server-side
+    enforcement that does not exist.
+    """
 
     def collection_exists(self, name: str) -> bool: ...
 
@@ -112,9 +119,12 @@ def _now() -> str:
 def verify(plan: DocumentPlan, reader: DocumentSink) -> dict[str, str]:
     """Acceptance gates, run in a session separate from the writer's."""
     gates: dict[str, str] = {}
+    server_enforced = getattr(reader, "schema_enforcement", "server") == "server"
+    gate = "validator" if server_enforced else "contract"
     if dict(reader.validator(plan.collection) or {}) != plan.contract.json_schema():
-        raise PublicationError(f"The validator of {plan.collection} differs from the contract.")
-    gates["validator"] = "passed"
+        recorded = "validator" if server_enforced else "recorded contract"
+        raise PublicationError(f"The {recorded} of {plan.collection} differs from the contract.")
+    gates[gate] = "passed"
     count = reader.count(plan.collection)
     if count != len(plan.documents):
         raise PublicationError(f"{plan.collection} holds {count} documents, not the source's.")

@@ -17,6 +17,7 @@ from data_platform_lab.config.providers import (
     Capability,
     Evidence,
     Measurement,
+    ProviderStatus,
     UnsupportedCapabilityError,
     assess,
     gate,
@@ -139,11 +140,36 @@ def test_capability_index_ranks_verified_first() -> None:
     evidence = [item for _, item in offered]
     assert evidence == sorted(evidence, key=lambda item: item is not Evidence.VERIFIED)
     assert {name for name, item in offered if item is Evidence.VERIFIED} == {
+        "bigquery",
+        "firestore",
         "motherduck",
         "tidb-starter",
     }
     assert ("neon", Evidence.DOCUMENTED) in offered
     assert all(name != "cloudflare-r2" for name, _ in offered)
+
+
+def test_inactive_google_services_are_registered_but_never_offered() -> None:
+    for name, capability in (
+        ("gcs", Capability.OBJECT_STORAGE),
+        ("biglake", Capability.ICEBERG_TABLES),
+        ("pubsub", Capability.EVENT_BROKER),
+    ):
+        entry = provider(name)
+        assert entry.status is ProviderStatus.INACTIVE
+        assert entry.describe()["status"] == "inactive"
+        with pytest.raises(UnsupportedCapabilityError, match="inactive"):
+            entry.require(capability)
+        assert all(found != name for found, _ in providers_for(capability))
+    with pytest.raises(UnsupportedCapabilityError):
+        provider("bigquery").require(Capability.TRANSACTIONS)  # The Sandbox has no DML.
+    provider("firestore").require(Capability.TRANSACTIONS)
+
+
+def test_credential_references_are_names_never_values() -> None:
+    for item in PROVIDERS.values():
+        for reference in item.credential_references:
+            assert reference.isupper() and reference.replace("_", "").isalnum()
 
 
 def test_every_quota_cites_a_source() -> None:

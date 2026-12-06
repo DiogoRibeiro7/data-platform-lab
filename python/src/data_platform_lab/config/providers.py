@@ -9,6 +9,12 @@ offer it. Every claim carries its evidence:
 * ``unsupported`` - documented as unavailable on this plan, so callers must fail explicitly;
 * ``unknown`` - neither documented nor tested.
 
+Each provider also records its *deployment status* (``operational``: live probes passed
+against the hosted service; ``unverified``: implemented, not yet verified live;
+``inactive``: prepared or documented only and never contacted; ``local``: no hosted
+resources), its category and engine, how it authenticates, and the *names* of the settings
+that hold its credentials or identities (never values).
+
 Quotas are the documented free-tier limits. Consumption is supplied separately with its
 basis: ``measured`` (the provider's figure for the whole quota scope), ``lower-bound`` (a
 measured part, such as one branch of a project) or ``estimated``. A quota without a figure is
@@ -56,6 +62,7 @@ class Capability(StrEnum):
     HYBRID_EXECUTION = "hybrid-execution"
     ICEBERG_TABLES = "iceberg-tables"
     DUCKLAKE_TABLES = "ducklake-tables"
+    EVENT_BROKER = "event-broker"
 
 
 class Evidence(StrEnum):
@@ -65,6 +72,15 @@ class Evidence(StrEnum):
     VERIFIED = "verified"
     UNSUPPORTED = "unsupported"
     UNKNOWN = "unknown"
+
+
+class ProviderStatus(StrEnum):
+    """Whether a provider is in use and how far it has been verified."""
+
+    OPERATIONAL = "operational"
+    UNVERIFIED = "unverified"
+    INACTIVE = "inactive"
+    LOCAL = "local"
 
 
 class Action(StrEnum):
@@ -103,15 +119,24 @@ class Provider:
     quotas: tuple[Quota, ...]
     spending_guard: str
     docs: str
+    category: str = ""
+    engine: str = ""
+    status: ProviderStatus = ProviderStatus.OPERATIONAL
+    auth: str = ""
+    credential_references: tuple[str, ...] = ()
 
     def evidence(self, capability: Capability) -> Evidence:
         return self.capabilities.get(capability, Evidence.UNKNOWN)
 
     def require(self, capability: Capability) -> None:
-        """Fail explicitly unless the capability is documented or verified."""
+        """Fail explicitly unless the capability is documented or verified and in use."""
         evidence = self.evidence(capability)
         if evidence not in (Evidence.DOCUMENTED, Evidence.VERIFIED):
             raise UnsupportedCapabilityError(self.provider_id, capability, evidence)
+        if self.status is ProviderStatus.INACTIVE:
+            raise UnsupportedCapabilityError(
+                self.provider_id, capability, evidence, reason="the provider is inactive"
+            )
 
     def describe(self) -> dict[str, object]:
         return {
@@ -137,14 +162,27 @@ class Provider:
             ],
             "spending_guard": self.spending_guard,
             "docs": self.docs,
+            "category": self.category,
+            "engine": self.engine,
+            "status": self.status.value,
+            "auth": self.auth,
+            "credential_references": list(self.credential_references),
         }
 
 
 class UnsupportedCapabilityError(RuntimeError):
     """A provider was asked for a capability it does not (or is not known to) offer."""
 
-    def __init__(self, provider: str, capability: Capability, evidence: Evidence) -> None:
-        super().__init__(f"{provider} does not offer {capability.value} ({evidence.value}).")
+    def __init__(
+        self,
+        provider: str,
+        capability: Capability,
+        evidence: Evidence,
+        *,
+        reason: str | None = None,
+    ) -> None:
+        detail = reason or evidence.value
+        super().__init__(f"{provider} does not offer {capability.value} ({detail}).")
         self.provider = provider
         self.capability = capability
         self.evidence = evidence
@@ -234,6 +272,18 @@ _ATLAS_FREE = "https://www.mongodb.com/docs/atlas/reference/free-shared-limitati
 _ATLAS_SEARCH = "https://www.mongodb.com/docs/atlas/atlas-search/limitations/"
 _MOTHERDUCK_PRICING = "https://motherduck.com/pricing/"
 _MOTHERDUCK_BILLING = "https://motherduck.com/docs/about-motherduck/billing/pricing/"
+_BIGQUERY_SANDBOX = "https://docs.cloud.google.com/bigquery/docs/sandbox"
+_FIRESTORE_PRICING = "https://firebase.google.com/docs/firestore/pricing"
+_GCP_AUTH = (
+    "Application Default Credentials: gcloud user login locally; Workload Identity "
+    "Federation (short-lived, no keys) in GitHub Actions"
+)
+_GCP_IDENTITIES = ("GCP_WORKLOAD_IDENTITY_PROVIDER", "GCP_SERVICE_ACCOUNT")
+_GCP_GUARD = (
+    "No billing account. Every hosted command reads the project's billing state and stops if "
+    "billing is found enabled while GCP_ALLOW_BILLING=false (an application policy, not a "
+    "Google Cloud spending limit); unknown billing state blocks writes."
+)
 
 PROVIDERS: Mapping[str, Provider] = {
     "cloudflare-r2": Provider(
@@ -274,6 +324,17 @@ PROVIDERS: Mapping[str, Provider] = {
         ),
         spending_guard="Usage beyond the free tier is billed; there is no automatic cap.",
         docs="docs/cloudflare-r2.md",
+        category="object-storage",
+        engine="r2",
+        auth="Bucket-scoped S3 access keys, one pair per role",
+        credential_references=(
+            "DPL_CURATED_ACCESS_KEY_ID",
+            "DPL_CURATED_SECRET_ACCESS_KEY",
+            "DPL_CURATED_READ_ACCESS_KEY_ID",
+            "DPL_CURATED_READ_SECRET_ACCESS_KEY",
+            "DPL_MIRROR_ACCESS_KEY_ID",
+            "DPL_MIRROR_SECRET_ACCESS_KEY",
+        ),
     ),
     "neon": Provider(
         provider_id="neon",
@@ -311,6 +372,10 @@ PROVIDERS: Mapping[str, Provider] = {
         ),
         spending_guard="The Free plan has no billing; limits suspend compute or block writes.",
         docs="docs/neon-integration.md",
+        category="relational",
+        engine="postgresql",
+        auth="Connection string with a database role password",
+        credential_references=("DATABASE_URL", "DATABASE_URL_UNPOOLED"),
     ),
     "tidb-starter": Provider(
         provider_id="tidb-starter",
@@ -363,6 +428,15 @@ PROVIDERS: Mapping[str, Provider] = {
         ),
         spending_guard="Keep the monthly spending limit at $0 (console, manual check).",
         docs="docs/tidb.md",
+        category="relational",
+        engine="tidb",
+        auth="Separate reader and writer database users over verified TLS",
+        credential_references=(
+            "TIDB_READER_USER",
+            "TIDB_READER_PASSWORD",
+            "TIDB_WRITER_USER",
+            "TIDB_WRITER_PASSWORD",
+        ),
     ),
     "mongodb-atlas": Provider(
         provider_id="mongodb-atlas",
@@ -422,6 +496,16 @@ PROVIDERS: Mapping[str, Provider] = {
             "search nodes (console, manual check)."
         ),
         docs="docs/mongodb-atlas.md",
+        category="document",
+        engine="mongodb",
+        status=ProviderStatus.UNVERIFIED,
+        auth="One database user; Atlas Administration API service account for tier checks",
+        credential_references=(
+            "MONGODB_USERNAME",
+            "MONGODB_PASSWORD",
+            "MONGODB_ATLAS_CLIENT_ID",
+            "MONGODB_ATLAS_CLIENT_SECRET",
+        ),
     ),
     "motherduck": Provider(
         provider_id="motherduck",
@@ -476,6 +560,10 @@ PROVIDERS: Mapping[str, Provider] = {
             "gate stops publications early. Internal use only: no public-facing dashboards."
         ),
         docs="docs/motherduck.md",
+        category="analytical",
+        engine="duckdb",
+        auth="Access token passed only in the DuckDB connection configuration",
+        credential_references=("MOTHERDUCK_TOKEN",),
     ),
     "mongodb": Provider(
         provider_id="mongodb",
@@ -487,6 +575,167 @@ PROVIDERS: Mapping[str, Provider] = {
         quotas=(),
         spending_guard="Runs locally; no hosted resources.",
         docs="docs/ons-pay-portable-publishing.md",
+        category="document",
+        engine="mongodb",
+        status=ProviderStatus.LOCAL,
+        auth="Loopback connection to a disposable local server",
+    ),
+    "bigquery": Provider(
+        provider_id="bigquery",
+        supplier="Google Cloud",
+        service="BigQuery dataset data_platform_lab (location EU)",
+        plan="BigQuery Sandbox (no billing account; billing state read on every hosted command)",
+        env_file=".env.gcp",
+        # Verified by `data-platform-lab gcp capabilities` against data_platform_lab (EU) on
+        # 2026-12-06 through local ADC; nothing is stored by the probes. Full-text search is
+        # the SEARCH function (no search index). The Sandbox refuses DML, so multi-statement
+        # transactions are unsupported; BigLake Iceberg tables need billing.
+        capabilities={
+            Capability.RELATIONAL_SQL: Evidence.VERIFIED,
+            Capability.COLUMNAR_ANALYTICS: Evidence.VERIFIED,
+            Capability.JSON_DOCUMENTS: Evidence.VERIFIED,
+            Capability.FULL_TEXT_SEARCH: Evidence.VERIFIED,
+            Capability.TRANSACTIONS: Evidence.UNSUPPORTED,
+            Capability.ICEBERG_TABLES: Evidence.UNSUPPORTED,
+            Capability.DOCUMENT_STORE: Evidence.UNSUPPORTED,
+        },
+        quotas=(
+            Quota(
+                "storage-lifetime",
+                10 * GIB,
+                "bytes",
+                "lifetime",
+                "project",
+                _BIGQUERY_SANDBOX,
+                "A lifetime Sandbox allowance: deleting or expiring data does not refund it.",
+            ),
+            Quota(
+                "query-bytes",
+                1 << 40,
+                "bytes",
+                "month",
+                "project",
+                _BIGQUERY_SANDBOX,
+                "1 TiB of processed query data per month; at least 10 MiB per table per query.",
+            ),
+        ),
+        spending_guard=_GCP_GUARD
+        + " Every query is dry-run first and capped by BIGQUERY_MAX_BYTES_BILLED; tables "
+        "expire after 60 days, so the Sandbox is never the durable copy (R2 is).",
+        docs="docs/google-cloud.md",
+        category="analytical",
+        engine="bigquery",
+        auth=_GCP_AUTH,
+        credential_references=_GCP_IDENTITIES,
+    ),
+    "firestore": Provider(
+        provider_id="firestore",
+        supplier="Google Cloud",
+        service="Firestore Native database (default) (location eur3, Standard edition)",
+        plan="Free quota, Standard edition (no billing account)",
+        env_file=".env.gcp",
+        # Verified by `data-platform-lab gcp capabilities --write-probes` against (default)
+        # on 2026-12-06 through local ADC. Real-time listeners are documented but never opened.
+        capabilities={
+            Capability.DOCUMENT_STORE: Evidence.VERIFIED,
+            Capability.JSON_DOCUMENTS: Evidence.VERIFIED,
+            Capability.TRANSACTIONS: Evidence.VERIFIED,
+            Capability.CHANGE_STREAMS: Evidence.DOCUMENTED,
+            Capability.RELATIONAL_SQL: Evidence.UNSUPPORTED,
+            Capability.FULL_TEXT_SEARCH: Evidence.UNSUPPORTED,
+        },
+        quotas=(
+            Quota(
+                "storage",
+                1 * GIB,
+                "bytes",
+                "instant",
+                "database",
+                _FIRESTORE_PRICING,
+                "Documents plus index entries.",
+            ),
+            Quota(
+                "document-reads",
+                50_000,
+                "operations",
+                "day-pacific",
+                "project",
+                _FIRESTORE_PRICING,
+                "Resets at midnight Pacific time; every query costs at least one read.",
+            ),
+            Quota(
+                "document-writes",
+                20_000,
+                "operations",
+                "day-pacific",
+                "project",
+                _FIRESTORE_PRICING,
+                "Resets at midnight Pacific time.",
+            ),
+            Quota(
+                "document-deletes",
+                20_000,
+                "operations",
+                "day-pacific",
+                "project",
+                _FIRESTORE_PRICING,
+                "Resets at midnight Pacific time.",
+            ),
+            Quota("outbound-transfer", 10 * GIB, "bytes", "month", "project", _FIRESTORE_PRICING),
+        ),
+        spending_guard=_GCP_GUARD
+        + " Only the (default) database qualifies for the free quota; no backups, "
+        "point-in-time recovery or TTL policies.",
+        docs="docs/google-cloud.md",
+        category="document",
+        engine="firestore",
+        auth=_GCP_AUTH,
+        credential_references=_GCP_IDENTITIES,
+    ),
+    "gcs": Provider(
+        provider_id="gcs",
+        supplier="Google Cloud",
+        service="Cloud Storage (no bucket)",
+        plan="Not provisioned: buckets require billing",
+        env_file=".env.gcp",
+        capabilities={Capability.OBJECT_STORAGE: Evidence.DOCUMENTED},
+        quotas=(),
+        spending_guard="Inactive. GCS_BUCKET stays empty until the owner authorises a bucket.",
+        docs="docs/google-cloud.md",
+        category="object-storage",
+        engine="gcs",
+        status=ProviderStatus.INACTIVE,
+        auth=_GCP_AUTH,
+    ),
+    "biglake": Provider(
+        provider_id="biglake",
+        supplier="Google Cloud",
+        service="BigLake Iceberg REST catalogue (not provisioned)",
+        plan="Not provisioned: the BigLake API requires billing",
+        env_file=".env.gcp",
+        capabilities={Capability.ICEBERG_TABLES: Evidence.DOCUMENTED},
+        quotas=(),
+        spending_guard="Inactive. The local PostgreSQL Iceberg catalogue remains in use.",
+        docs="docs/google-cloud.md",
+        category="lakehouse-catalogue",
+        engine="iceberg-rest",
+        status=ProviderStatus.INACTIVE,
+        auth=_GCP_AUTH,
+    ),
+    "pubsub": Provider(
+        provider_id="pubsub",
+        supplier="Google Cloud",
+        service="Pub/Sub (no topics or subscriptions)",
+        plan="Not provisioned: Pub/Sub requires billing",
+        env_file=".env.gcp",
+        capabilities={Capability.EVENT_BROKER: Evidence.DOCUMENTED},
+        quotas=(),
+        spending_guard="Inactive. Kafka remains the event broker.",
+        docs="docs/google-cloud.md",
+        category="event-broker",
+        engine="pubsub",
+        status=ProviderStatus.INACTIVE,
+        auth=_GCP_AUTH,
     ),
 }
 
@@ -501,12 +750,12 @@ def provider(provider_id: str) -> Provider:
 
 
 def providers_for(capability: Capability) -> list[tuple[str, Evidence]]:
-    """List providers offering a capability (documented or verified), best evidence first."""
+    """List active providers offering a capability, best evidence first (inactive excluded)."""
     order = {Evidence.VERIFIED: 0, Evidence.DOCUMENTED: 1}
     offered = [
         (item.provider_id, item.evidence(capability))
         for item in PROVIDERS.values()
-        if item.evidence(capability) in order
+        if item.evidence(capability) in order and item.status is not ProviderStatus.INACTIVE
     ]
     return sorted(offered, key=lambda pair: (order[pair[1]], pair[0]))
 

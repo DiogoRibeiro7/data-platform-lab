@@ -12,6 +12,7 @@ from data_platform_lab.curation.gdp_gold_cli import main as gdp_resilience_gold_
 from data_platform_lab.curation.gdp_silver_cli import main as gdp_resilience_silver_main
 from data_platform_lab.curation.generic_cli import main as generic_curate_main
 from data_platform_lab.curation.ons_pay_cli import main as ons_pay_curate_main
+from data_platform_lab.gcp.cli import bigquery_main, firestore_main, gcp_main
 from data_platform_lab.iceberg.cli import main as iceberg_main
 from data_platform_lab.ingestion.gdp_resilience_batch import main as gdp_resilience_ingest_main
 from data_platform_lab.ingestion.registry_cli import main as registry_ingest_main
@@ -55,8 +56,11 @@ CommandHandler = Callable[[list[str] | None], None]
 
 _COMMANDS: dict[str, CommandHandler] = {
     "benchmark": benchmark_main,
+    "bigquery": bigquery_main,
     "broker": broker_main,
     "config": config_main,
+    "firestore": firestore_main,
+    "gcp": gcp_main,
     "gdp-resilience-deploy": gdp_resilience_deploy_main,
     "gdp-resilience-gold": gdp_resilience_gold_main,
     "gdp-resilience-ingest": gdp_resilience_ingest_main,

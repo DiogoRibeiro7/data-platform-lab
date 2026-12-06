@@ -9,9 +9,9 @@ locally and in GitHub Actions. The code is in
 | File | Tracked | Purpose |
 | --- | --- | --- |
 | `.env.example` | yes | Explains the layering and marks the repository root |
-| `.env.r2.example`, `.env.neon.example`, `.env.tidb.example`, `.env.mongodb.example`, `.env.motherduck.example` | yes | Templates: names and safe defaults only |
+| `.env.r2.example`, `.env.neon.example`, `.env.tidb.example`, `.env.mongodb.example`, `.env.motherduck.example`, `.env.gcp.example` | yes | Templates: names and safe defaults only |
 | `.env` | no | Shared, non-sensitive defaults |
-| `.env.r2`, `.env.neon`, `.env.tidb`, `.env.mongodb`, `.env.motherduck` | no | One file per provider |
+| `.env.r2`, `.env.neon`, `.env.tidb`, `.env.mongodb`, `.env.motherduck`, `.env.gcp` | no | One file per provider |
 | `.env.local` | no | Machine-local overrides |
 
 For each setting, a later layer overrides an earlier one:
@@ -171,6 +171,9 @@ for a file built for that purpose whose names you have checked.
 | `MOTHERDUCK_TOKEN` | secret | motherduck `motherduck` job only |
 | `MOTHERDUCK_ORGANIZATION`, `MOTHERDUCK_DATABASE`, `MOTHERDUCK_SCHEMA` | variable | motherduck |
 | `DPL_MOTHERDUCK_MONITORING_ENABLED` | variable (optional) | motherduck weekly quota check |
+| `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_PROJECT_NUMBER`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT` | variable | gcp-integration |
+| `BIGQUERY_DATASET`, `BIGQUERY_LOCATION`, `BIGQUERY_MODE`, `BIGQUERY_MAX_BYTES_BILLED` | variable | gcp-integration |
+| `FIRESTORE_DATABASE`, `FIRESTORE_LOCATION`, `GCP_ALLOW_BILLING` | variable | gcp-integration |
 
 The TiDB administrator (`TIDB_USER`, `TIDB_PASSWORD`) is never uploaded. See
 [tidb.md](tidb.md) for its roles and workflows.
@@ -182,6 +185,15 @@ string is built at runtime from its parts and is never uploaded, not even the
 MotherDuck uses one access token. The `md:` URI is built at runtime and never carries
 the token, which goes only into the DuckDB connection configuration. Upload the token
 itself, never its name or a URI. See [motherduck.md](motherduck.md).
+
+Google Cloud has no secrets at all. Locally, credentials come from Application Default
+Credentials (`gcloud auth application-default login`), which gcloud keeps outside the
+repository. In GitHub Actions, Workload Identity Federation exchanges the job's OIDC
+token for a short-lived credential. Only the repository, its owner, `main`, manual
+dispatch and the `gcp-integration` workflow are accepted, matched by immutable ID or
+exact path. `.env.gcp` holds identifiers and policy only: `gcp check` exits 4 if it
+contains a credential-looking name, and service-account key files are refused at
+runtime. See [google-cloud.md](google-cloud.md).
 
 How the workflows use them:
 
