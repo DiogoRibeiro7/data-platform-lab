@@ -122,6 +122,13 @@ separate administrator, writer and reader identities. It publishes pinned Parque
 from the curated archive with reader-verified acceptance. It also covers TiFlash, JSON,
 vector and full-text probes, and free-tier quota checks, all under a $0 spending limit.
 
+[MongoDB Atlas](docs/mongodb-atlas.md) (`.env.mongodb`, cluster `dpl-mongodb` on the Free
+tier) publishes pinned tables as validated documents. Each publication gets a
+content-addressed collection, a `$jsonSchema` contract, reconciliation and a ledger. Hosted
+writes run only after the Atlas Administration API confirms that the cluster is the
+configured Free (M0) cluster. CI runners get a single, self-expiring access-list entry,
+never `0.0.0.0/0`.
+
 ## What is implemented
 
 Nine exercises are implemented in both Python and JavaScript:

@@ -16,6 +16,7 @@ from data_platform_lab.iceberg.cli import main as iceberg_main
 from data_platform_lab.ingestion.gdp_resilience_batch import main as gdp_resilience_ingest_main
 from data_platform_lab.ingestion.registry_cli import main as registry_ingest_main
 from data_platform_lab.metadata.cli import main as metadata_main
+from data_platform_lab.mongodb.cli import main as mongodb_main
 from data_platform_lab.observability.ons_pay_job_status_cli import main as ons_pay_job_status_main
 from data_platform_lab.observability.ons_pay_load_verification_cli import (
     main as ons_pay_load_verify_main,
@@ -64,6 +65,7 @@ _COMMANDS: dict[str, CommandHandler] = {
     "generic-curate": generic_curate_main,
     "iceberg": iceberg_main,
     "metadata": metadata_main,
+    "mongodb": mongodb_main,
     "neon-production": neon_production_main,
     "postgres-service": postgres_service_main,
     "ons-pay-compare": ons_pay_compare_main,

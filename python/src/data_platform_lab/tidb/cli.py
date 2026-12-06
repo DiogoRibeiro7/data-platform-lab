@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import time
 from collections.abc import Mapping
 from pathlib import Path
@@ -22,7 +21,6 @@ from typing import NoReturn
 
 from data_platform_lab.config.environment import default_root, find_environment_root
 from data_platform_lab.config.errors import ConfigurationError
-from data_platform_lab.config.object_storage import StorageRole, resolve_object_store
 from data_platform_lab.config.providers import Action, assess, gate
 from data_platform_lab.config.tidb import PROVIDER_ID, TidbRole, resolve_tidb
 from data_platform_lab.mysql.client import (
@@ -36,35 +34,28 @@ from data_platform_lab.mysql.publication import (
     MySQLVerifier,
     PublicationError,
     PublicationPlan,
-    SourceTable,
     publish,
-    read_parquet_rows,
     verify,
 )
-from data_platform_lab.research.catalog import DataCatalog, DatasetPin, ResearchDataError
+from data_platform_lab.publishing.cli_support import (
+    EXIT_CONFIGURATION,
+    EXIT_DATABASE,
+    EXIT_REJECTED,
+    Rejected,
+    in_github_actions,
+    is_large,
+    pinned_source,
+)
+from data_platform_lab.publishing.cli_support import add_pin_arguments as _pins
+from data_platform_lab.publishing.cli_support import emit as _emit
+from data_platform_lab.research.catalog import ResearchDataError
 from data_platform_lab.tidb import capabilities, identities, quota
 
-EXIT_CONFIGURATION = 2
-EXIT_DATABASE = 3
-EXIT_REJECTED = 4
-LARGE_BYTES = 64 * 1024 * 1024
-LARGE_ROWS = 1_000_000
-
-
-class Rejected(RuntimeError):
-    """The request is refused for safety or failed an acceptance gate."""
-
-
-def _emit(payload: Mapping[str, object], output: Path | None = None) -> None:
-    text = json.dumps(payload, indent=2, sort_keys=True, default=str)
-    print(text)
-    if output is not None:
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(text + "\n", encoding="utf-8")
+__all__ = ["EXIT_CONFIGURATION", "EXIT_DATABASE", "EXIT_REJECTED", "main"]
 
 
 def _in_ci(environ: Mapping[str, str] | None) -> bool:
-    return (os.environ if environ is None else environ).get("GITHUB_ACTIONS") == "true"
+    return in_github_actions(environ)
 
 
 def _client(
@@ -81,38 +72,7 @@ def _client(
     return MySQLClient(connector, read_only=role is TidbRole.READER)
 
 
-def _pins(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--dataset", required=True, help="e.g. gdp-resilience.wdi_observations")
-    parser.add_argument("--catalog", required=True, help="Catalogue SHA-256 (exact pin).")
-    parser.add_argument("--parquet", required=True, help="Parquet SHA-256 (exact pin).")
-    parser.add_argument("--backend", choices=("r2", "cache"), default="cache")
-    parser.add_argument(
-        "--cache-root", type=Path, default=Path.home() / ".cache/data-platform-lab/research"
-    )
-
-
-def _source(
-    args: argparse.Namespace, environ: Mapping[str, str] | None, root: Path | None
-) -> tuple[SourceTable, int]:
-    """Resolve the exact pins through the verified research archive (no new downloads)."""
-    pin = DatasetPin(args.dataset, args.catalog, args.parquet)
-    pin.validate()
-    store = None
-    if args.backend == "r2":
-        store = resolve_object_store(StorageRole.CURATED_READ, environ=environ, root=root).open()
-    resolved = DataCatalog(args.cache_root, store=store).load(pin)
-    entry = resolved.entry
-    rows = read_parquet_rows(resolved.path, entry.definition.columns, entry.rows)
-    source = SourceTable(
-        dataset_id=entry.definition.dataset_id,
-        name=entry.definition.name.replace("-", "_"),
-        columns=entry.definition.columns,
-        keys=entry.definition.grain,
-        catalog_sha256=entry.catalog_sha256,
-        parquet_sha256=entry.parquet_sha256,
-        rows=rows,
-    )
-    return source, entry.size_bytes
+_source = pinned_source
 
 
 def _quota_gate(reader: MySQLClient, *, essential: bool, large: bool) -> dict[str, object]:
@@ -255,7 +215,7 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
             if not args.apply:
                 _emit({"status": "preview", "plan": plan.describe()})
                 return
-            large = size > LARGE_BYTES or len(source.rows) > LARGE_ROWS
+            large = is_large(source, size)
             reader = open_client(TidbRole.READER)
             writer = open_client(TidbRole.WRITER)
             quota_report = _quota_gate(reader, essential=args.essential, large=large)

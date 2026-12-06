@@ -198,7 +198,8 @@ def test_cli_catalogues(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
     assert len(json.loads(capsys.readouterr().out)["roles"]) == 3
     main(["providers", "--capability", "vector-index"], environ={})
     assert json.loads(capsys.readouterr().out)["providers"] == [
-        {"provider": "tidb-starter", "evidence": "verified"}
+        {"provider": "tidb-starter", "evidence": "verified"},
+        {"provider": "mongodb-atlas", "evidence": "documented"},
     ]
     measurements = tmp_path / "usage.json"
     measurements.write_text(
