@@ -105,3 +105,41 @@ def read_dotenv(path: Path) -> dict[str, str]:
 def is_valid_key(name: str) -> bool:
     """Return whether ``name`` is a valid environment variable name for these files."""
     return _KEY.fullmatch(name) is not None
+
+
+def _serialise(value: str) -> str:
+    if re.fullmatch(r"[A-Za-z0-9_./:@+-]*", value):
+        return value
+    if "'" not in value:
+        return f"'{value}'"
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def set_dotenv_values(path: Path, updates: dict[str, str]) -> None:
+    """Set ``KEY=VALUE`` lines in place (or append them), keeping every other byte.
+
+    The file must parse before and after the change. It is replaced atomically, so a failure
+    leaves the previous content. Values are never echoed in errors.
+    """
+    for key, value in updates.items():
+        if not is_valid_key(key) or not value or any(ord(char) < 32 for char in value):
+            raise ConfigurationError("Invalid setting to write.", invalid=(key,))
+    existing = path.read_bytes() if path.exists() else b""
+    text = existing.decode("utf-8")
+    parse_dotenv(text, label=path.name)
+    newline = "\r\n" if "\r\n" in text else "\n"
+    lines = text.splitlines()
+    pending = dict(updates)
+    for index, line in enumerate(lines):
+        match = _ASSIGNMENT.fullmatch(line.strip())
+        if match and match.group(1) in pending:
+            key = match.group(1)
+            lines[index] = f"{key}={_serialise(pending.pop(key))}"
+    lines.extend(f"{key}={_serialise(value)}" for key, value in pending.items())
+    result = newline.join(lines) + newline
+    parsed = parse_dotenv(result, label=path.name)
+    if any(parsed.get(key) != value for key, value in updates.items()):
+        raise ConfigurationError(f"{path.name} would not round-trip the new settings.")
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_bytes(result.encode("utf-8"))
+    temporary.replace(path)

@@ -46,6 +46,7 @@ from data_platform_lab.serving.publish_plan_cli import main as ons_pay_publish_p
 from data_platform_lab.serving.release_cli import main as ons_pay_release_main
 from data_platform_lab.storage.cli import main as storage_main
 from data_platform_lab.streaming.cli import main as streaming_main
+from data_platform_lab.tidb.cli import main as tidb_main
 from data_platform_lab.warehouse.cli import main as warehouse_main
 
 CommandHandler = Callable[[list[str] | None], None]
@@ -88,6 +89,7 @@ _COMMANDS: dict[str, CommandHandler] = {
     "research-refresh": research_refresh_main,
     "storage": storage_main,
     "stream": streaming_main,
+    "tidb": tidb_main,
     "warehouse": warehouse_main,
 }
 

@@ -162,6 +162,12 @@ for a file built for that purpose whose names you have checked.
 | `DPL_MIRROR_BUCKET` | variable | research-refresh |
 | `DPL_MIRROR_ACCESS_KEY_ID`, `DPL_MIRROR_SECRET_ACCESS_KEY` | secret | research-refresh `apply` |
 | `DPL_CURATED_ENDPOINT`, `DPL_MIRROR_ENDPOINT` | secret (optional) | only for a non-default jurisdiction |
+| `TIDB_HOST`, `TIDB_READER_USER`, `TIDB_READER_PASSWORD` | secret | tidb-verification, tidb-publication |
+| `TIDB_WRITER_USER`, `TIDB_WRITER_PASSWORD` | secret | tidb-publication publish job only |
+| `TIDB_PORT`, `TIDB_DATABASE` | variable | tidb-verification, tidb-publication |
+
+The TiDB administrator (`TIDB_USER`, `TIDB_PASSWORD`) is never uploaded. See
+[tidb.md](tidb.md) for its roles and workflows.
 
 How the workflows use them:
 

@@ -310,16 +310,18 @@ PROVIDERS: Mapping[str, Provider] = {
         service="TiDB Cloud Starter (MySQL-compatible, distributed)",
         plan="Starter with a $0 monthly spending limit",
         env_file=".env.tidb",
+        # Verified by `data-platform-lab tidb capabilities --writer --tiflash` against the
+        # eu-central-1 Starter instance on 2026-12-06 (TiDB v8.5.3); see docs/tidb.md.
         capabilities={
-            Capability.RELATIONAL_SQL: Evidence.DOCUMENTED,
-            Capability.TRANSACTIONS: Evidence.DOCUMENTED,
+            Capability.RELATIONAL_SQL: Evidence.VERIFIED,
+            Capability.TRANSACTIONS: Evidence.VERIFIED,
             Capability.DISTRIBUTED_TRANSACTIONS: Evidence.DOCUMENTED,
-            Capability.COLUMNAR_ANALYTICS: Evidence.DOCUMENTED,
-            Capability.JSON_DOCUMENTS: Evidence.DOCUMENTED,
-            Capability.VECTOR_STORAGE: Evidence.DOCUMENTED,
-            Capability.VECTOR_SIMILARITY: Evidence.DOCUMENTED,
-            Capability.VECTOR_INDEX: Evidence.DOCUMENTED,
-            Capability.FULL_TEXT_SEARCH: Evidence.UNKNOWN,
+            Capability.COLUMNAR_ANALYTICS: Evidence.VERIFIED,
+            Capability.JSON_DOCUMENTS: Evidence.VERIFIED,
+            Capability.VECTOR_STORAGE: Evidence.VERIFIED,
+            Capability.VECTOR_SIMILARITY: Evidence.VERIFIED,
+            Capability.VECTOR_INDEX: Evidence.VERIFIED,
+            Capability.FULL_TEXT_SEARCH: Evidence.VERIFIED,
         },
         quotas=(
             Quota(
