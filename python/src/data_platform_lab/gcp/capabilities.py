@@ -120,9 +120,10 @@ def bigquery_probes(adapter: BigQueryAdapter) -> list[ProbeResult]:
 
     def ceiling() -> str:
         # INFORMATION_SCHEMA bills at least 10 MiB; a 1 MiB ceiling makes BigQuery refuse it.
-        region = f"region-{adapter.settings.location.lower()}"
+        # The dataset's own view needs only dataset access; a region-wide view would need
+        # project-level dataset permissions, which the service account deliberately lacks.
         adapter.query(
-            f"SELECT COUNT(*) FROM `{region}`.INFORMATION_SCHEMA.SCHEMATA",
+            f"SELECT COUNT(*) FROM `{adapter.settings.dataset_ref}`.INFORMATION_SCHEMA.TABLES",
             operation="probe",
             max_rows=1,
             max_bytes=TINY_CEILING,
