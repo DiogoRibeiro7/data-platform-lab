@@ -27,6 +27,8 @@ SAFE_DEFAULTS = {
     "MONGODB_CONNECT_TIMEOUT_MS": "10000",
     "MONGODB_SOCKET_TIMEOUT_MS": "30000",
     "MONGODB_MAX_POOL_SIZE": "10",
+    "MOTHERDUCK_DATABASE": "data_platform_lab",
+    "MOTHERDUCK_SCHEMA": "main",
 }
 TEMPLATES = sorted(ROOT.glob(".env*.example"))
 

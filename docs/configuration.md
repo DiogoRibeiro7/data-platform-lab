@@ -9,9 +9,9 @@ locally and in GitHub Actions. The code is in
 | File | Tracked | Purpose |
 | --- | --- | --- |
 | `.env.example` | yes | Explains the layering and marks the repository root |
-| `.env.r2.example`, `.env.neon.example`, `.env.tidb.example`, `.env.mongodb.example` | yes | Templates: names and safe defaults only |
+| `.env.r2.example`, `.env.neon.example`, `.env.tidb.example`, `.env.mongodb.example`, `.env.motherduck.example` | yes | Templates: names and safe defaults only |
 | `.env` | no | Shared, non-sensitive defaults |
-| `.env.r2`, `.env.neon`, `.env.tidb`, `.env.mongodb` | no | One file per provider |
+| `.env.r2`, `.env.neon`, `.env.tidb`, `.env.mongodb`, `.env.motherduck` | no | One file per provider |
 | `.env.local` | no | Machine-local overrides |
 
 For each setting, a later layer overrides an earlier one:
@@ -168,6 +168,9 @@ for a file built for that purpose whose names you have checked.
 | `MONGODB_USERNAME`, `MONGODB_PASSWORD` | secret | mongodb-atlas `atlas` job only |
 | `MONGODB_ATLAS_CLIENT_ID`, `MONGODB_ATLAS_CLIENT_SECRET` | secret | mongodb-atlas `atlas` job only |
 | `MONGODB_HOST`, `MONGODB_DATABASE`, `MONGODB_CLUSTER`, `MONGODB_ATLAS_PROJECT_ID` | variable | mongodb-atlas |
+| `MOTHERDUCK_TOKEN` | secret | motherduck `motherduck` job only |
+| `MOTHERDUCK_ORGANIZATION`, `MOTHERDUCK_DATABASE`, `MOTHERDUCK_SCHEMA` | variable | motherduck |
+| `DPL_MOTHERDUCK_MONITORING_ENABLED` | variable (optional) | motherduck weekly quota check |
 
 The TiDB administrator (`TIDB_USER`, `TIDB_PASSWORD`) is never uploaded. See
 [tidb.md](tidb.md) for its roles and workflows.
@@ -175,6 +178,10 @@ The TiDB administrator (`TIDB_USER`, `TIDB_PASSWORD`) is never uploaded. See
 MongoDB uses one database user, so there is no reader or writer copy. The connection
 string is built at runtime from its parts and is never uploaded, not even the
 `${...}` template in `.env.mongodb`. See [mongodb-atlas.md](mongodb-atlas.md).
+
+MotherDuck uses one access token. The `md:` URI is built at runtime and never carries
+the token, which goes only into the DuckDB connection configuration. Upload the token
+itself, never its name or a URI. See [motherduck.md](motherduck.md).
 
 How the workflows use them:
 

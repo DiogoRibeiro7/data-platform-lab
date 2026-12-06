@@ -53,6 +53,9 @@ class Capability(StrEnum):
     FULL_TEXT_SEARCH = "full-text-search"
     DOCUMENT_STORE = "document-store"
     CHANGE_STREAMS = "change-streams"
+    HYBRID_EXECUTION = "hybrid-execution"
+    ICEBERG_TABLES = "iceberg-tables"
+    DUCKLAKE_TABLES = "ducklake-tables"
 
 
 class Evidence(StrEnum):
@@ -229,6 +232,8 @@ _TIDB_LIMITS = "https://docs.pingcap.com/tidbcloud/serverless-limitations/"
 _TIDB_PRICING = "https://docs.pingcap.com/tidbcloud/tidb-cloud-billing/"
 _ATLAS_FREE = "https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/"
 _ATLAS_SEARCH = "https://www.mongodb.com/docs/atlas/atlas-search/limitations/"
+_MOTHERDUCK_PRICING = "https://motherduck.com/pricing/"
+_MOTHERDUCK_BILLING = "https://motherduck.com/docs/about-motherduck/billing/pricing/"
 
 PROVIDERS: Mapping[str, Provider] = {
     "cloudflare-r2": Provider(
@@ -417,6 +422,60 @@ PROVIDERS: Mapping[str, Provider] = {
             "search nodes (console, manual check)."
         ),
         docs="docs/mongodb-atlas.md",
+    ),
+    "motherduck": Provider(
+        provider_id="motherduck",
+        supplier="MotherDuck",
+        service="MotherDuck serverless DuckDB (database data_platform_lab)",
+        plan="Lite (md_user_info() org_type 'free', checked on every hosted write)",
+        env_file=".env.motherduck",
+        # Verified by `data-platform-lab motherduck capabilities` against data_platform_lab on
+        # 2026-12-06 (DuckDB v2.0.1, extension v2.0.1-2026-12-84); see docs/motherduck.md.
+        # Iceberg and DuckLake are documented by MotherDuck but deliberately not exercised:
+        # both would need a new catalogue or R2 credentials stored in MotherDuck.
+        capabilities={
+            Capability.RELATIONAL_SQL: Evidence.VERIFIED,
+            Capability.TRANSACTIONS: Evidence.VERIFIED,
+            Capability.COLUMNAR_ANALYTICS: Evidence.VERIFIED,
+            Capability.JSON_DOCUMENTS: Evidence.VERIFIED,
+            Capability.VECTOR_STORAGE: Evidence.VERIFIED,
+            Capability.VECTOR_SIMILARITY: Evidence.VERIFIED,
+            Capability.HYBRID_EXECUTION: Evidence.VERIFIED,
+            Capability.ICEBERG_TABLES: Evidence.DOCUMENTED,
+            Capability.DUCKLAKE_TABLES: Evidence.DOCUMENTED,
+            Capability.DOCUMENT_STORE: Evidence.UNSUPPORTED,
+        },
+        quotas=(
+            Quota(
+                "storage",
+                10 * GB,
+                "bytes",
+                "month-average",
+                "organization",
+                _MOTHERDUCK_PRICING,
+                "10 GB included on Lite.",
+            ),
+            Quota(
+                "compute",
+                10,
+                "cu-hours",
+                "month",
+                "organization",
+                _MOTHERDUCK_BILLING,
+                "10 Compute Unit hours of Pulse per month.",
+            ),
+            Quota("users", 3, "users", "instant", "organization", _MOTHERDUCK_BILLING),
+            Quota(
+                "service-accounts", 2, "accounts", "instant", "organization", _MOTHERDUCK_BILLING
+            ),
+        ),
+        spending_guard=(
+            "No payment method; never upgrade (console, manual check). Hosted writes require "
+            "plan Lite. Without a card MotherDuck does not invoice Lite and throttles to a daily "
+            "CPU budget instead, but its pricing page still says overage is billed, so the quota "
+            "gate stops publications early. Internal use only: no public-facing dashboards."
+        ),
+        docs="docs/motherduck.md",
     ),
     "mongodb": Provider(
         provider_id="mongodb",
