@@ -444,17 +444,18 @@ PROVIDERS: Mapping[str, Provider] = {
         service="MongoDB Atlas document database (cluster dpl-mongodb)",
         plan="Free (M0)",
         env_file=".env.mongodb",
-        # Documented only until `data-platform-lab mongodb capabilities` passes against the
-        # hosted cluster; see docs/mongodb-atlas.md.
+        # Verified by `data-platform-lab mongodb capabilities --search` against dpl-mongodb
+        # (M0, MongoDB 8.0) on 2026-12-06; probe collections and search indexes were dropped
+        # afterwards. See docs/mongodb-atlas.md.
         capabilities={
-            Capability.DOCUMENT_STORE: Evidence.DOCUMENTED,
-            Capability.JSON_DOCUMENTS: Evidence.DOCUMENTED,
-            Capability.TRANSACTIONS: Evidence.DOCUMENTED,
-            Capability.CHANGE_STREAMS: Evidence.DOCUMENTED,
-            Capability.FULL_TEXT_SEARCH: Evidence.DOCUMENTED,
-            Capability.VECTOR_STORAGE: Evidence.DOCUMENTED,
-            Capability.VECTOR_SIMILARITY: Evidence.DOCUMENTED,
-            Capability.VECTOR_INDEX: Evidence.DOCUMENTED,
+            Capability.DOCUMENT_STORE: Evidence.VERIFIED,
+            Capability.JSON_DOCUMENTS: Evidence.VERIFIED,
+            Capability.TRANSACTIONS: Evidence.VERIFIED,
+            Capability.CHANGE_STREAMS: Evidence.VERIFIED,
+            Capability.FULL_TEXT_SEARCH: Evidence.VERIFIED,
+            Capability.VECTOR_STORAGE: Evidence.VERIFIED,
+            Capability.VECTOR_SIMILARITY: Evidence.VERIFIED,
+            Capability.VECTOR_INDEX: Evidence.VERIFIED,
             Capability.RELATIONAL_SQL: Evidence.UNSUPPORTED,
         },
         quotas=(

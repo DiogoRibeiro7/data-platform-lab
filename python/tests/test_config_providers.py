@@ -142,6 +142,7 @@ def test_capability_index_ranks_verified_first() -> None:
     assert {name for name, item in offered if item is Evidence.VERIFIED} == {
         "bigquery",
         "firestore",
+        "mongodb-atlas",
         "motherduck",
         "tidb-starter",
     }
@@ -229,8 +230,8 @@ def test_cli_catalogues(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
     assert len(json.loads(capsys.readouterr().out)["roles"]) == 3
     main(["providers", "--capability", "vector-index"], environ={})
     assert json.loads(capsys.readouterr().out)["providers"] == [
+        {"provider": "mongodb-atlas", "evidence": "verified"},
         {"provider": "tidb-starter", "evidence": "verified"},
-        {"provider": "mongodb-atlas", "evidence": "documented"},
     ]
     measurements = tmp_path / "usage.json"
     measurements.write_text(

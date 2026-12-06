@@ -749,9 +749,10 @@ def test_report_keeps_documented_and_observed_apart() -> None:
     ).describe()
     entries = report["capabilities"]
     assert isinstance(entries, dict)
-    assert entries["change-streams"] == {"documented": "documented", "probe": "verified"}
-    assert entries["vector-index"] == {"documented": "documented", "probe": "skipped"}
+    # The registry's evidence and this run's probe result stay separate entries.
+    assert entries["change-streams"] == {"documented": "verified", "probe": "verified"}
+    assert entries["vector-index"] == {"documented": "verified", "probe": "skipped"}
     assert entries["relational-sql"] == {"documented": "unsupported", "probe": "skipped"}
     registry = provider("mongodb-atlas")
-    assert registry.evidence(Capability.CHANGE_STREAMS).value == "documented"
+    assert registry.evidence(Capability.CHANGE_STREAMS).value == "verified"
     assert {quota.metric for quota in registry.quotas} >= {"storage", "search-indexes"}
