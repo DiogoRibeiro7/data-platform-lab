@@ -49,3 +49,4 @@ its value. The archive is written under the `research/curated` prefix of that bu
 | Job | Registry commit | Tables |
 | --- | --- | --- |
 | [portugal-gdp-population-revision](../configs/research-ingest/portugal-gdp-population-revision.job.json) | `88f2ad2` | 13 tables in `pt-gdp-population-revision`: eight Eurostat tables, the World Bank WDI panel, OECD employment by place of birth, declared remuneration per job, anchors and rebenchmarking episodes |
+| [tennessee-project-star](../configs/research-ingest/tennessee-project-star.job.json) | `9cfd276` | 1 table, `tennessee-project-star.students`: the Project STAR student-level public-access file (AER), 11,598 children and 48 columns, one row per child |
