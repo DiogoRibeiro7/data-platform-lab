@@ -6,7 +6,6 @@ credentials or the Google libraries.
 
 from __future__ import annotations
 
-import copy
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -75,7 +74,8 @@ class _Credentials:
 
     def with_quota_project(self, quota_project_id: str | None) -> _Credentials:
         """A copy with ``quota_project_id`` replaced, as google-auth returns."""
-        changed = copy.copy(self)
+        changed = type(self).__new__(type(self))
+        changed.__dict__.update(self.__dict__)
         changed.quota_project_id = quota_project_id
         return changed
 
