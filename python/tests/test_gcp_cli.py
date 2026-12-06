@@ -95,9 +95,8 @@ def _probe_ready(client: FakeBigQueryClient) -> FakeBigQueryClient:
             ),
             "SELECT JSON_VALUE(JSON '{\"a\": {\"b\": 7}}', '$.a.b')": Answer(rows=(("7",),)),
             "SELECT SEARCH('data platform lab', 'platform')": Answer(rows=((True,),)),
-            "SELECT COUNT(*) FROM `region-eu`.INFORMATION_SCHEMA.SCHEMATA": Answer(
-                bytes_processed=10_485_760
-            ),
+            "SELECT COUNT(*) FROM `data-platform-lab-516918.data_platform_lab`"
+            ".INFORMATION_SCHEMA.TABLES": Answer(bytes_processed=10_485_760),
         }
     )
     return client
