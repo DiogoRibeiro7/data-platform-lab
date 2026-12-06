@@ -5,43 +5,38 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 from collections.abc import Callable, Mapping
 from functools import cache
 from pathlib import Path
 
-from data_platform_lab.research.raw import RawDataError, RawMirror, RawPin, RawResolver
+from data_platform_lab.config.environment import default_root
+from data_platform_lab.config.object_storage import StorageRole, resolve_object_store
+from data_platform_lab.research.raw import RawMirror, RawPin, RawResolver
 from data_platform_lab.research.raw_contracts import read_raw_contract, resolve_raw_contracts
 from data_platform_lab.storage.s3 import S3BlobStore
 
-_R2_ENDPOINT = re.compile(r"https://[0-9a-f]{32}(?:\.(?:eu|us))?\.r2\.cloudflarestorage\.com")
-
 
 def open_registry_mirror(
-    bucket: str | None, endpoint: str | None, settings: Mapping[str, str]
+    bucket: str | None,
+    endpoint: str | None,
+    settings: Mapping[str, str],
+    *,
+    root: Path | None = None,
+    allow_legacy_credentials: bool = True,
 ) -> S3BlobStore:
-    """Construct the explicitly selected registry mirror; no ambient fallback."""
-    # Mirror location is independent of the platform's curated archive.
-    bucket = bucket or settings.get("DPL_MIRROR_BUCKET")
-    endpoint = endpoint or settings.get("DPL_MIRROR_ENDPOINT")
-    if (
-        not bucket
-        or re.fullmatch(r"[a-z0-9][a-z0-9-]{1,61}[a-z0-9]", bucket) is None
-        or not endpoint
-        or _R2_ENDPOINT.fullmatch(endpoint) is None
-    ):
-        raise RawDataError("Select the private R2 registry mirror explicitly.")
-    key = settings.get("AWS_ACCESS_KEY_ID")
-    secret = settings.get("AWS_SECRET_ACCESS_KEY")
-    if not key or not secret or settings.get("AWS_SESSION_TOKEN"):
-        raise RawDataError("Supply the mirror's bucket-scoped R2 key pair.")
-    return S3BlobStore.from_boto3(
+    """Construct the explicitly selected registry mirror with the ``raw-mirror-read`` role.
+
+    The mirror is independent of the curated archive: it has its own bucket, endpoint and
+    read-only key pair (``DPL_MIRROR_*``). There is no ambient or upstream fallback.
+    """
+    return resolve_object_store(
+        StorageRole.RAW_MIRROR_READ,
+        environ=settings,
+        root=root,
         bucket=bucket,
-        endpoint_url=endpoint,
-        region_name="auto",
-        access_key_id=key,
-        secret_access_key=secret,
-    )
+        endpoint=endpoint,
+        allow_legacy_credentials=allow_legacy_credentials,
+    ).open()
 
 
 def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = None) -> None:
@@ -71,7 +66,9 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
 
         @cache
         def open_mirror() -> RawMirror:
-            return open_registry_mirror(args.r2_bucket, args.r2_endpoint, settings)
+            return open_registry_mirror(
+                args.r2_bucket, args.r2_endpoint, settings, root=default_root(environ)
+            )
 
         factory = open_mirror
     try:

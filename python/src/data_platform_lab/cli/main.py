@@ -7,6 +7,7 @@ from collections.abc import Callable
 
 from data_platform_lab.benchmark.cli import main as benchmark_main
 from data_platform_lab.broker.cli import main as broker_main
+from data_platform_lab.config.cli import main as config_main
 from data_platform_lab.curation.gdp_gold_cli import main as gdp_resilience_gold_main
 from data_platform_lab.curation.gdp_silver_cli import main as gdp_resilience_silver_main
 from data_platform_lab.curation.generic_cli import main as generic_curate_main
@@ -52,6 +53,7 @@ CommandHandler = Callable[[list[str] | None], None]
 _COMMANDS: dict[str, CommandHandler] = {
     "benchmark": benchmark_main,
     "broker": broker_main,
+    "config": config_main,
     "gdp-resilience-deploy": gdp_resilience_deploy_main,
     "gdp-resilience-gold": gdp_resilience_gold_main,
     "gdp-resilience-ingest": gdp_resilience_ingest_main,

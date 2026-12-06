@@ -11,6 +11,9 @@ from dataexcept import DependencyError, StorageError
 
 from data_platform_lab.storage.local import StoredObject, normalize_key
 
+MAX_ATTEMPTS = 5
+"""Total attempts per S3 request (first try plus bounded retries) in botocore standard mode."""
+
 
 class S3Client(Protocol):
     """Subset of the boto3 S3 client used by :class:`S3BlobStore`."""
@@ -267,7 +270,12 @@ class S3BlobStore:
         resolved_path_style = (
             endpoint_url is not None if force_path_style is None else force_path_style
         )
-        config_kwargs: dict[str, Any] = {"signature_version": "s3v4"}
+        # Bounded, explicit retries: transient throttling and 5xx responses are retried at most
+        # MAX_ATTEMPTS times in total; integrity checks above the adapter never retry silently.
+        config_kwargs: dict[str, Any] = {
+            "signature_version": "s3v4",
+            "retries": {"max_attempts": MAX_ATTEMPTS, "mode": "standard"},
+        }
         if resolved_path_style:
             config_kwargs["s3"] = {"addressing_style": "path"}
         try:
