@@ -50,6 +50,7 @@ _STATUS: dict[int, str] = {
 # Fixed phrases searched in the lower-cased message to refine the category; never echoed.
 _PHRASES: tuple[tuple[str, str], ...] = (
     ("billing has not been enabled", _REASONS["BILLING_DISABLED"]),
+    ("requires billing", _REASONS["BILLING_DISABLED"]),
     ("billing account", _REASONS["BILLING_DISABLED"]),
     ("sandbox", "the operation is not available in the BigQuery sandbox (blocked)"),
     ("dml queries are not allowed", "the operation is not available in the BigQuery sandbox"),

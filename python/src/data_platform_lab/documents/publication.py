@@ -144,8 +144,13 @@ def publish(
     *,
     batch_size: int = 500,
     clock: Callable[[], str] = _now,
+    annotations: Mapping[str, object] | None = None,
 ) -> DocumentReceipt:
-    """Upsert, verify through ``reader``, then record acceptance (or reuse an accepted one)."""
+    """Upsert, verify through ``reader``, then record acceptance (or reuse an accepted one).
+
+    ``annotations`` adds store-specific facts to the ledger entry (for example Firestore's
+    estimated storage); they never replace the entry's own fields.
+    """
     started = clock()
     existing = writer.ledger_get(plan.ledger_id)
     if existing is not None:
@@ -174,6 +179,7 @@ def publish(
         "contract_version": plan.contract.version,
         "accepted_at": clock(),
     }
+    entry = {**dict(annotations or {}), **entry}
     writer.ledger_insert(entry)
     seen = reader.ledger_get(plan.ledger_id)
     if seen is None or seen.get("content_sha256") != plan.content_sha256:

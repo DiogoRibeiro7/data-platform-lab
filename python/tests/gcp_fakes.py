@@ -6,10 +6,12 @@ credentials or the Google libraries.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
+from urllib.parse import parse_qs, urlsplit
 
 TOKEN = "ya29.fake-access-token-never-printed"
 PROJECT = "data-platform-lab-516918"
@@ -130,6 +132,8 @@ class FakeTransport:
         }
     )
     requests: list[str] = field(default_factory=list)
+    # Monitoring answers by metric type; None answers as observed without billing (403).
+    monitoring: dict[str, list[dict[str, object]]] | None = None
 
     def __call__(
         self, method: str, url: str, body: Mapping[str, object] | None
@@ -151,6 +155,19 @@ class FakeTransport:
             )
         if "cloudresourcemanager" in url:
             return 200, {"name": f"projects/{self.project_number}", "state": "ACTIVE"}
+        if "monitoring.googleapis.com" in url:
+            if self.monitoring is None:
+                return 403, {
+                    "error": {
+                        "code": 403,
+                        "status": "PERMISSION_DENIED",
+                        "message": f"This API method requires billing to be enabled. Please "
+                        f"enable billing on project #{NUMBER} by visiting https://console...",
+                    }
+                }
+            query = parse_qs(urlsplit(url).query)
+            metric = re.findall(r'"([^"]+)"', query["filter"][0])[0]
+            return 200, {"timeSeries": self.monitoring.get(metric, [])}
         if "firestore.googleapis.com" in url:
             return 200, dict(self.database)
         return 404, {"error": {"status": "NOT_FOUND", "message": "nothing here"}}
@@ -183,16 +200,40 @@ class QueryJobConfig:
         self.labels = labels or {}
 
 
-class FakeBigQueryModule:
-    ScalarQueryParameter = ScalarQueryParameter
-    QueryJobConfig = QueryJobConfig
-
-
 @dataclass
 class SchemaField:
     name: str
     field_type: str
     mode: str = "NULLABLE"
+
+
+class LoadJobConfig:
+    def __init__(
+        self,
+        *,
+        source_format: str,
+        write_disposition: str,
+        create_disposition: str,
+        schema: list[SchemaField],
+        labels: dict[str, str],
+    ) -> None:
+        self.source_format = source_format
+        self.write_disposition = write_disposition
+        self.create_disposition = create_disposition
+        self.schema = schema
+        self.labels = labels
+
+
+class FakeBigQueryModule:
+    ScalarQueryParameter = ScalarQueryParameter
+    QueryJobConfig = QueryJobConfig
+    LoadJobConfig = LoadJobConfig
+    SchemaField = SchemaField
+
+
+# BigQuery stores standard types under legacy names (observed: INT64 reads back as INTEGER).
+LEGACY_TYPES = {"INT64": "INTEGER", "FLOAT64": "FLOAT", "BOOL": "BOOLEAN"}
+CREATED = datetime(2026, 12, 6, 12, 0, tzinfo=UTC)
 
 
 @dataclass
@@ -264,10 +305,35 @@ class FakeTable:
     schema: list[SchemaField]
     table_type: str = "TABLE"
     expires: datetime | None = None
+    rows: list[tuple[object, ...]] = field(default_factory=list)
+    labels: dict[str, str] = field(default_factory=dict)
+    description: str | None = None
+    created: datetime | None = None
 
     @property
     def reference(self) -> str:
         return self.table_id
+
+
+class FakeLoadJob:
+    def __init__(self, number: int, rows: int) -> None:
+        self.job_id = f"load-{number}"
+        self.location = "EU"
+        self.state = "DONE"
+        self.output_rows = rows
+        self.created = CREATED
+        self.ended = CREATED + timedelta(seconds=2)
+        self.error_result = None
+
+    def result(self, timeout: float | None = None) -> FakeLoadJob:
+        return self
+
+
+_AGGREGATE = re.compile(
+    r"^SELECT COUNT\(\*\), COUNT\(DISTINCT TO_JSON_STRING\(STRUCT\((?P<keys>[^)]*)\)\)\), "
+    r"(?P<nulls>.*) FROM `(?P<table>[^`]+)`$",
+    re.DOTALL,
+)
 
 
 class FakeBigQueryClient:
@@ -277,11 +343,34 @@ class FakeBigQueryClient:
         self.jobs: dict[str, FakeJob] = {}
         self.dataset_location = location
         self.tables: dict[str, FakeTable] = {}
+        self.loads: list[tuple[str, LoadJobConfig]] = []
+        self.updates: list[list[str]] = []
+        self.list_jobs_error: Exception | None = None
         self.closed = False
+
+    def _aggregate(self, sql: str) -> Answer | None:
+        """Answer the publication verification aggregate from the stored rows."""
+        match = _AGGREGATE.match(sql)
+        if match is None:
+            return None
+        table = self.tables.get(match["table"].rsplit(".", 1)[-1])
+        if table is None:
+            return Answer(error=named_error("NotFound", "Not found: Table", code=404))
+        names = [item.name for item in table.schema]
+        keys = [names.index(key.strip().strip("`")) for key in match["keys"].split(",")]
+        nulls = [names.index(name) for name in re.findall(r"COUNTIF\(`([^`]+)` IS NULL\)", sql)]
+        distinct = {tuple(row[index] for index in keys) for row in table.rows}
+        counts = [sum(1 for row in table.rows if row[index] is None) for index in nulls]
+        return Answer(
+            columns=tuple(f"f{index}_" for index in range(2 + len(nulls))),
+            rows=((len(table.rows), len(distinct), *counts),),
+            bytes_processed=8 * len(table.rows),
+            bytes_billed=10_485_760,  # BigQuery's minimum per referenced table.
+        )
 
     def query(self, sql: str, job_config: QueryJobConfig, location: str | None = None) -> FakeJob:
         self.queries.append((sql, job_config))
-        answer = self.answers.get(sql, Answer())
+        answer = self.answers.get(sql) or self._aggregate(sql) or Answer()
         job = FakeJob(answer, job_config, len(self.queries))
         self.jobs[job.job_id] = job
         return job
@@ -305,7 +394,67 @@ class FakeBigQueryClient:
 
     def get_table(self, reference: object) -> FakeTable:
         name = str(reference).rsplit(".", 1)[-1]
+        if name not in self.tables:
+            raise named_error("NotFound", f"Not found: Table {PROJECT}:x.{name}", code=404)
         return self.tables[name]
+
+    def load_table_from_file(
+        self,
+        file: Any,
+        destination: str,
+        job_config: LoadJobConfig,
+        location: str | None = None,
+        rewind: bool = False,
+    ) -> FakeLoadJob:
+        import pyarrow.parquet as pq  # type: ignore[import-untyped]
+
+        self.loads.append((destination, job_config))
+        name = destination.rsplit(".", 1)[-1]
+        existing = self.tables.get(name)
+        if existing is not None and existing.rows and job_config.write_disposition == "WRITE_EMPTY":
+            raise named_error("BadRequest", f"Already Exists: Table {destination}", code=400)
+        table = pq.read_table(file)
+        names = [item.name for item in job_config.schema]
+        rows = list(zip(*(table.column(name).to_pylist() for name in names), strict=True))
+        for index, item in enumerate(job_config.schema):
+            if item.mode == "REQUIRED" and any(row[index] is None for row in rows):
+                raise named_error("BadRequest", "Required field cannot be null", code=400)
+        schema = [
+            SchemaField(item.name, LEGACY_TYPES.get(item.field_type, item.field_type), item.mode)
+            for item in job_config.schema
+        ]
+        self.tables[name] = FakeTable(
+            name,
+            len(rows),
+            10 * len(rows),
+            schema,
+            expires=CREATED + timedelta(days=60),
+            rows=rows,
+            created=CREATED,
+        )
+        return FakeLoadJob(len(self.loads), len(rows))
+
+    def list_rows(
+        self, table: FakeTable, selected_fields: list[SchemaField], max_results: int
+    ) -> list[_Row]:
+        names = [item.name for item in table.schema]
+        indexes = [names.index(item.name) for item in selected_fields]
+        return [_Row(tuple(row[i] for i in indexes)) for row in table.rows[:max_results]]
+
+    def update_table(self, table: FakeTable, fields: list[str]) -> FakeTable:
+        self.updates.append(fields)
+        return table
+
+    def list_jobs(
+        self,
+        min_creation_time: datetime,
+        all_users: bool,
+        state_filter: str,
+        max_results: int,
+    ) -> list[FakeJob]:
+        if self.list_jobs_error is not None:
+            raise self.list_jobs_error
+        return [job for job in self.jobs.values() if not job.config.dry_run][:max_results]
 
     def close(self) -> None:
         self.closed = True

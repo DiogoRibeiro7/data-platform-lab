@@ -11,25 +11,37 @@ name: Google Cloud integration
 #
 #   gate  - no credentials: refuses any ref but main.
 #   gcp   - main only, id-token: write at job level only. Installs and validates before any
-#           credential exists, authenticates, then runs one operation (all read-only):
-#             health        BigQuery SELECT 1 under the byte ceiling and Firestore metadata
-#                           plus one bounded read (the default)
-#             auth          ADC through the Python libraries, project identity, billing state
-#             bigquery      BigQuery health only
-#             firestore     Firestore health only
-#             capabilities  documented versus verified probes (no writes, no storage)
-#             inspect       BigQuery tables and Firestore collections
+#           credential exists; for publication operations, fetches the pinned Parquet table
+#           from R2 (curated-read) into the runner cache, still before any Google credential;
+#           then authenticates and runs one operation:
+#             health             BigQuery SELECT 1 under the byte ceiling and Firestore
+#                                metadata plus one bounded read (the default)
+#             auth               ADC through the Python libraries, project identity, billing
+#             bigquery           BigQuery health only
+#             firestore          Firestore health only
+#             capabilities       documented versus verified probes (no writes, no storage)
+#             inspect            BigQuery tables and Firestore collections
+#             quota              free-tier consumption with its basis (unknown is never zero)
+#             bigquery-publish   plan; with apply, one WRITE_EMPTY load job, verification in a
+#                                separate client, acceptance in the Firestore ledger
+#             bigquery-verify    re-verify an accepted table, or report it expired
+#             firestore-publish  plan; with apply, documents, contract, verification, ledger
+#             firestore-verify   re-verify an accepted collection
+#           Publication needs the project's billing state to read as disabled and a measured
+#           (or, for Firestore storage, estimated) storage figure; otherwise it fails closed.
 #
 # Configuration (variables only):
 #   GOOGLE_CLOUD_PROJECT, GOOGLE_CLOUD_PROJECT_NUMBER, GCP_WORKLOAD_IDENTITY_PROVIDER,
 #   GCP_SERVICE_ACCOUNT, BIGQUERY_DATASET, BIGQUERY_LOCATION, BIGQUERY_MODE,
 #   BIGQUERY_MAX_BYTES_BILLED, FIRESTORE_DATABASE, FIRESTORE_LOCATION, GCP_ALLOW_BILLING
+# Publication sources (fetch step only): secret R2_ACCOUNT_ID, variable DPL_CURATED_BUCKET,
+#   secrets DPL_CURATED_READ_* (preferred) or DPL_CURATED_*.
 
 on:
   workflow_dispatch:
     inputs:
       operation:
-        description: Operation (all read-only)
+        description: Operation (publish writes only with apply)
         type: choice
         default: health
         options:
@@ -39,12 +51,42 @@ on:
           - firestore
           - capabilities
           - inspect
+          - quota
+          - bigquery-publish
+          - bigquery-verify
+          - firestore-publish
+          - firestore-verify
+      dataset:
+        description: Pinned dataset ID (publish and verify only)
+        type: string
+        default: ""
+      catalog:
+        description: Catalogue SHA-256 (exact pin)
+        type: string
+        default: ""
+      parquet:
+        description: Parquet SHA-256 (exact pin)
+        type: string
+        default: ""
+      apply:
+        description: Publish for real (otherwise print the plan)
+        type: boolean
+        default: false
+      essential:
+        description: Essential publication (allowed at 95% of a quota)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 env:
   OPERATION: ${{ inputs.operation }}
+  PIN_DATASET: ${{ inputs.dataset }}
+  PIN_CATALOG: ${{ inputs.catalog }}
+  PIN_PARQUET: ${{ inputs.parquet }}
+  APPLY: ${{ inputs.apply }}
+  ESSENTIAL: ${{ inputs.essential }}
   GOOGLE_CLOUD_PROJECT: ${{ vars.GOOGLE_CLOUD_PROJECT }}
   GOOGLE_CLOUD_PROJECT_NUMBER: ${{ vars.GOOGLE_CLOUD_PROJECT_NUMBER }}
   GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
@@ -104,6 +146,26 @@ jobs:
           set -euo pipefail
           poetry run data-platform-lab gcp check > "$RUNNER_TEMP/check.json"
           jq -e '.status == "valid"' "$RUNNER_TEMP/check.json" > /dev/null
+      - name: Fetch the pinned source (R2 curated-read, before any Google credential)
+        if: contains(fromJSON('["bigquery-publish", "bigquery-verify", "firestore-publish", "firestore-verify"]'), inputs.operation)
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+          DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+          DPL_CURATED_READ_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_READ_ACCESS_KEY_ID }}
+          DPL_CURATED_READ_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_READ_SECRET_ACCESS_KEY }}
+          DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+          DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          service="${OPERATION%%-*}"
+          # The plan needs no Google credential; it verifies the pins and fills the cache.
+          poetry run data-platform-lab "$service" publish \
+            --dataset "$PIN_DATASET" --catalog "$PIN_CATALOG" --parquet "$PIN_PARQUET" \
+            --backend r2 --cache-root "$RUNNER_TEMP/research-cache" > "$RUNNER_TEMP/plan.json"
+          jq -e '.status == "planned"' "$RUNNER_TEMP/plan.json" > /dev/null
+          jq '{table, collection, rows, documents, estimated_logical_bytes, estimated_storage_bytes, expiry}' \
+            "$RUNNER_TEMP/plan.json" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
       - name: Authenticate through Workload Identity Federation
         id: auth
         uses: google-github-actions/auth@v3
@@ -138,6 +200,11 @@ jobs:
           status=0
           # stdout carries the JSON report, including the sanitised failure report.
           report() { local name="$1"; shift; poetry run data-platform-lab "$@" > "$reports/$name.json" || status=$?; }
+          pins=(--dataset "$PIN_DATASET" --catalog "$PIN_CATALOG" --parquet "$PIN_PARQUET"
+                --backend cache --cache-root "$RUNNER_TEMP/research-cache")
+          flags=()
+          if [ "$APPLY" = "true" ]; then flags+=(--apply); fi
+          if [ "$ESSENTIAL" = "true" ]; then flags+=(--essential); fi
           case "$OPERATION" in
             health)
               report health gcp health
@@ -157,7 +224,23 @@ jobs:
             inspect)
               report bigquery-inspect bigquery inspect
               report firestore-inspect firestore inspect
+              report bigquery-publications bigquery publications
               summary='{status, tables, collections, publications, error}' ;;
+            quota)
+              report quota gcp quota
+              summary='{status, billing, assessments: [.assessments[]? | {provider, metric, used, basis, action}], error}' ;;
+            bigquery-publish)
+              report bigquery-publish bigquery publish "${pins[@]}" "${flags[@]}"
+              summary='{status, table, rows, gates, quota_gate: .quota_gate.action, expires: .table_metadata.expires, error}' ;;
+            bigquery-verify)
+              report bigquery-verify bigquery verify "${pins[@]}"
+              summary='{status, table, rows, expires, gates, error}' ;;
+            firestore-publish)
+              report firestore-publish firestore publish "${pins[@]}" "${flags[@]}"
+              summary='{status, collection, documents, written, gates, quota_gate: .quota_gate.action, error}' ;;
+            firestore-verify)
+              report firestore-verify firestore verify "${pins[@]}"
+              summary='{status, collection, documents, gates, error}' ;;
             *)
               echo "::error::Unknown operation."
               exit 1 ;;

@@ -21,6 +21,7 @@ from user input.
 
 from __future__ import annotations
 
+import io
 import re
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -39,6 +40,7 @@ MAX_ROWS = 10_000
 JOB_TIMEOUT_SECONDS = 120.0
 _TABLE = re.compile(r"[A-Za-z0-9_]{1,1024}")
 _LABEL = re.compile(r"[a-z][a-z0-9_-]{0,62}")
+_LABEL_VALUE = re.compile(r"[a-z0-9_-]{0,63}")
 # Statement types the Sandbox refuses (dry-run ``statement_type`` values).
 SANDBOX_REFUSED_TYPES = frozenset(
     {
@@ -61,6 +63,9 @@ _SANDBOX_KEYWORDS = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 READ_ONLY_TYPES = frozenset({"SELECT"})
+# BigQuery reports legacy type names for standard types (observed: INT64 is read back as
+# INTEGER and FLOAT64 as FLOAT); schemas are compared in standard GoogleSQL names.
+_STANDARD_TYPES = {"INTEGER": "INT64", "FLOAT": "FLOAT64", "BOOLEAN": "BOOL", "RECORD": "STRUCT"}
 
 ClientFactory = Callable[[BigQuerySettings, AdcCredentials | None], Any]
 Parameters = Sequence[object] | Mapping[str, object] | None
@@ -448,10 +453,119 @@ class BigQueryAdapter:
         return sorted(result, key=lambda item: str(item["table"]))
 
     def schema(self, table: str) -> list[tuple[str, str, str]]:
-        """A table's columns as (name, type, mode)."""
+        """A table's columns as (name, standard type, mode)."""
         with guard("read schema"):
-            found = self.client.get_table(f"{self._settings.dataset_ref}.{table_name(table)}")
-        return [
-            (field.name, str(field.field_type).upper(), str(field.mode or "NULLABLE").upper())
-            for field in found.schema
-        ]
+            found = self.client.get_table(self.table_ref(table))
+        result: list[tuple[str, str, str]] = []
+        for column in found.schema:
+            kind = str(column.field_type).upper()
+            mode = str(column.mode or "NULLABLE").upper()
+            result.append((column.name, _STANDARD_TYPES.get(kind, kind), mode))
+        return result
+
+    # Tables -------------------------------------------------------------------------
+
+    def table_ref(self, table: str) -> str:
+        return f"{self._settings.dataset_ref}.{table_name(table)}"
+
+    def table_info(self, table: str) -> dict[str, object] | None:
+        """A table's metadata, or ``None`` when it does not exist (or has expired)."""
+        try:
+            with guard("read table"):
+                found = self.client.get_table(self.table_ref(table))
+        except GcpError as error:
+            if error.status == 404:
+                return None
+            raise
+        created, expires = getattr(found, "created", None), getattr(found, "expires", None)
+        return {
+            "table": getattr(found, "table_id", table),
+            "rows": getattr(found, "num_rows", None),
+            "bytes": getattr(found, "num_bytes", None),
+            "created": created.isoformat() if isinstance(created, datetime) else None,
+            "expires": expires.isoformat() if isinstance(expires, datetime) else None,
+            "labels": dict(getattr(found, "labels", None) or {}),
+        }
+
+    def load_parquet(
+        self,
+        table: str,
+        data: bytes,
+        schema: Sequence[tuple[str, str, str]],
+        *,
+        labels: Mapping[str, str],
+    ) -> JobInfo:
+        """One load job from in-memory Parquet into a new table (``WRITE_EMPTY``).
+
+        Load jobs from local data are free and available in the Sandbox (DML is not).
+        ``WRITE_EMPTY`` makes BigQuery itself refuse to write into a table that holds data.
+        """
+        module = self.module
+        config = module.LoadJobConfig(
+            source_format="PARQUET",
+            write_disposition="WRITE_EMPTY",
+            create_disposition="CREATE_IF_NEEDED",
+            schema=[module.SchemaField(name, kind, mode=mode) for name, kind, mode in schema],
+            labels={"dpl": "data-platform-lab", **labels},
+        )
+        with guard("load table"):
+            job = self.client.load_table_from_file(
+                io.BytesIO(data),
+                self.table_ref(table),
+                job_config=config,
+                location=self._settings.location,
+                rewind=True,
+            )
+            job.result(timeout=self._timeout)
+        return JobInfo.from_job(job)
+
+    def read_rows(
+        self, table: str, columns: Sequence[str], *, max_rows: int
+    ) -> tuple[tuple[object, ...], ...]:
+        """Rows in ``columns`` order through ``tabledata.list``: no query job, nothing billed.
+
+        More than ``max_rows`` rows is an error, never a silent truncation.
+        """
+        with guard("read rows"):
+            found = self.client.get_table(self.table_ref(table))
+            fields = {field.name: field for field in found.schema}
+            if set(columns) - set(fields):
+                raise GcpPolicyError("The table lacks a requested column.")
+            iterator = self.client.list_rows(
+                found,
+                selected_fields=[fields[name] for name in columns],
+                max_results=max_rows + 1,
+            )
+            rows = tuple(tuple(row.values()) for row in iterator)
+        if len(rows) > max_rows:
+            raise GcpPolicyError("The table holds more rows than expected.")
+        return rows
+
+    def label_table(self, table: str, labels: Mapping[str, str], description: str) -> None:
+        """Set labels and the description (a metadata update; no data is touched)."""
+        for key, value in labels.items():
+            if not _LABEL.fullmatch(key) or not _LABEL_VALUE.fullmatch(value):
+                raise ValueError("Label keys and values must be lowercase identifiers.")
+        with guard("label table"):
+            found = self.client.get_table(self.table_ref(table))
+            found.labels = {**dict(getattr(found, "labels", None) or {}), **labels}
+            found.description = description
+            self.client.update_table(found, ["labels", "description"])
+
+    def billed_since(self, since: datetime, *, limit: int = 10_000) -> tuple[int, int, bool]:
+        """Bytes billed by this principal's finished jobs since ``since`` (``jobs.list``).
+
+        Returns the total, the job count and whether the listing hit ``limit`` (in which
+        case the total is a lower bound even for this principal).
+        """
+        with guard("list jobs"):
+            jobs = list(
+                self.client.list_jobs(
+                    min_creation_time=since,
+                    all_users=False,
+                    state_filter="done",
+                    max_results=limit + 1,
+                )
+            )
+        total = sum(int(getattr(job, "total_bytes_billed", None) or 0) for job in jobs[:limit])
+        return total, min(len(jobs), limit), len(jobs) > limit
