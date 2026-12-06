@@ -65,3 +65,4 @@ never its value.
 | Job | Registry commit | Tables |
 | --- | --- | --- |
 | [portugal-gdp-population-revision](../configs/research-ingest/portugal-gdp-population-revision.job.json) | `88f2ad2` | 13 tables in `pt-gdp-population-revision`: eight Eurostat tables, the World Bank WDI panel, OECD employment by place of birth, declared remuneration per job, anchors and rebenchmarking episodes |
+| [eu-engel-basic-needs](../configs/research-ingest/eu-engel-basic-needs.job.json) | `469118d` (move to the registry `main` commit after the merge) | 17 tables in `eu-engel-basic-needs`: household budget survey structure and spending by income fifth 1988-2020, HICP indices and weights for food, rent and energy, EU-SILC housing costs, tenure, poverty after housing costs and deprivation items by poverty status ([proposal](eu-engel-basic-needs-proposal.md)) |
