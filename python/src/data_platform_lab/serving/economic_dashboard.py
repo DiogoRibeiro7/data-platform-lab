@@ -34,6 +34,9 @@ def inventory(payload: bytes, pin: str) -> dict[str, tuple[str, int]]:
         or not re.fullmatch(r"[a-f0-9]{40}", manifest.get("sourceCommit", ""))
     ):
         raise ValueError("Invalid bundle source")
+    parent = manifest.get("parentManifestSha256")
+    if parent is not None and (not isinstance(parent, str) or not HEX.fullmatch(parent)):
+        raise ValueError("Invalid parent manifest identity")
     files: dict[str, tuple[str, int]] = {}
     for entry in manifest["files"]:
         name, sha, size = entry["path"], entry["sha256"], entry["size"]
@@ -78,6 +81,14 @@ def publish(store: BlobStore, root: Path, pin: str) -> None:
     contents = {
         name: checked((root / name).read_bytes(), expected) for name, expected in files.items()
     }
+    parent = json.loads(manifest).get("parentManifestSha256")
+    if parent is not None:
+        parent_manifest = store.get_bytes(f"{PREFIX}/{parent}/manifest.json")
+        parent_files = inventory(parent_manifest, parent)
+        if set(parent_files) != set(files):
+            raise ValueError("Parent inventory differs")
+        for name, expected in parent_files.items():
+            checked(store.get_bytes(f"{PREFIX}/{parent}/{name}"), expected)
     prefix = f"{PREFIX}/{pin}"
     for name, payload in contents.items():
         put_immutable(store, f"{prefix}/{name}", payload)

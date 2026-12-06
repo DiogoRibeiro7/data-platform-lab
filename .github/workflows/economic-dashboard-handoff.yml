@@ -6,6 +6,11 @@ on:
         type: choice
         options: [plan, publish, refresh-plan, refresh-publish]
         default: plan
+      parent_manifest_sha256:
+        description: Approved R2 parent hash (required for refresh operations)
+        type: string
+        required: false
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -31,17 +36,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify and package selected vintage
-        env:
-          OPERATION: ${{ inputs.operation }}
-        run: |
-          mode=baseline
-          if [ "$OPERATION" = refresh-plan ] || [ "$OPERATION" = refresh-publish ]; then mode=refresh; fi
-          node scripts/economic_dashboard_bundle.mjs dashboard-input "$DASHBOARD_COMMIT" "$RUNNER_TEMP/economic-bundle" "$mode" > "$RUNNER_TEMP/bundle-report.json"
-          cat "$RUNNER_TEMP/bundle-report.json"
-          echo '### Economic bundle' >> "$GITHUB_STEP_SUMMARY"
-          cat "$RUNNER_TEMP/bundle-report.json" >> "$GITHUB_STEP_SUMMARY"
-          echo "PIN=$(jq -er .manifestSha256 "$RUNNER_TEMP/bundle-report.json")" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -50,9 +44,48 @@ jobs:
         run: |
           pipx install poetry==2.5.1
           poetry sync --no-interaction
+      - name: Require an explicitly approved parent for refresh
+        env:
+          OPERATION: ${{ inputs.operation }}
+          PARENT_PIN: ${{ inputs.parent_manifest_sha256 }}
+        run: |
+          if [[ "$OPERATION" == refresh-* ]] || [ -n "$PARENT_PIN" ]; then
+            [[ "$PARENT_PIN" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::Provide an approved parent manifest SHA-256"; exit 1; }
+          fi
+      - name: Retrieve approved parent using read-only credentials
+        if: inputs.parent_manifest_sha256 != ''
+        working-directory: python
+        env:
+          PARENT_PIN: ${{ inputs.parent_manifest_sha256 }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+          DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+          DPL_CURATED_READ_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_READ_ACCESS_KEY_ID }}
+          DPL_CURATED_READ_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_READ_SECRET_ACCESS_KEY }}
+        run: poetry run python -m data_platform_lab.serving.economic_dashboard retrieve --bundle "$RUNNER_TEMP/parent-bundle" --pin "$PARENT_PIN"
+      - name: Verify and package selected vintage
+        env:
+          OPERATION: ${{ inputs.operation }}
+          PARENT_PIN: ${{ inputs.parent_manifest_sha256 }}
+        run: |
+          mode=baseline
+          if [ "$OPERATION" = refresh-plan ] || [ "$OPERATION" = refresh-publish ]; then mode=refresh; fi
+          args=()
+          if [ -n "$PARENT_PIN" ]; then args+=("$RUNNER_TEMP/parent-bundle" "$PARENT_PIN"); fi
+          node scripts/economic_dashboard_bundle.mjs dashboard-input "$DASHBOARD_COMMIT" "$RUNNER_TEMP/economic-bundle" "$mode" "${args[@]}" > "$RUNNER_TEMP/bundle-report.json"
+          cat "$RUNNER_TEMP/bundle-report.json"
+          echo '### Economic bundle' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/bundle-report.json" >> "$GITHUB_STEP_SUMMARY"
+          echo "PIN=$(jq -er .manifestSha256 "$RUNNER_TEMP/bundle-report.json")" >> "$GITHUB_ENV"
       - name: Local archive round trip
         working-directory: python
         run: |
+          if [ -d "$RUNNER_TEMP/parent-bundle" ]; then
+            # Seed the already verified parent locally for the child round-trip test.
+            parent_pin="$(sha256sum "$RUNNER_TEMP/parent-bundle/manifest.json" | cut -d " " -f 1)"
+            mkdir -p "$RUNNER_TEMP/archive/economic-dashboard/v1/$parent_pin"
+            cp -R "$RUNNER_TEMP/parent-bundle/." "$RUNNER_TEMP/archive/economic-dashboard/v1/$parent_pin/"
+          fi
           poetry run python -m data_platform_lab.serving.economic_dashboard publish --bundle "$RUNNER_TEMP/economic-bundle" --pin "$PIN" --local-archive "$RUNNER_TEMP/archive"
           poetry run python -m data_platform_lab.serving.economic_dashboard retrieve --bundle "$RUNNER_TEMP/local-verified" --pin "$PIN" --local-archive "$RUNNER_TEMP/archive"
           diff -r "$RUNNER_TEMP/economic-bundle" "$RUNNER_TEMP/local-verified"
