@@ -1,0 +1,78 @@
+name: Economic dashboard handoff
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        options: [plan, publish]
+        default: plan
+permissions:
+  contents: read
+concurrency:
+  group: r2-curated-archive-writer
+  cancel-in-progress: false
+jobs:
+  handoff:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      DASHBOARD_COMMIT: 8322cbddaf9c3fb04e6e3f1dde9ee037928eb47e
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: DiogoRibeiro7/portugal-econ-dashboard
+          ref: ${{ env.DASHBOARD_COMMIT }}
+          path: dashboard-input
+          token: ${{ secrets.DPL_DASHBOARD_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify and package baseline
+        run: |
+          node scripts/economic_dashboard_bundle.mjs dashboard-input "$DASHBOARD_COMMIT" "$RUNNER_TEMP/economic-bundle" > "$RUNNER_TEMP/bundle-report.json"
+          cat "$RUNNER_TEMP/bundle-report.json"
+          echo "PIN=$(jq -er .manifestSha256 "$RUNNER_TEMP/bundle-report.json")" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install locked runtime
+        working-directory: python
+        run: |
+          pipx install poetry==2.5.1
+          poetry sync --no-interaction
+      - name: Local archive round trip
+        working-directory: python
+        run: |
+          poetry run python -m data_platform_lab.serving.economic_dashboard publish --bundle "$RUNNER_TEMP/economic-bundle" --pin "$PIN" --local-archive "$RUNNER_TEMP/archive"
+          poetry run python -m data_platform_lab.serving.economic_dashboard retrieve --bundle "$RUNNER_TEMP/local-verified" --pin "$PIN" --local-archive "$RUNNER_TEMP/archive"
+          diff -r "$RUNNER_TEMP/economic-bundle" "$RUNNER_TEMP/local-verified"
+      - name: Publish to private R2
+        if: inputs.operation == 'publish'
+        working-directory: python
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+          DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+          DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+          DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
+        run: poetry run python -m data_platform_lab.serving.economic_dashboard publish --bundle "$RUNNER_TEMP/economic-bundle" --pin "$PIN"
+      - name: Independent R2 read-back
+        if: inputs.operation == 'publish'
+        working-directory: python
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+          DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+          DPL_CURATED_READ_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_READ_ACCESS_KEY_ID }}
+          DPL_CURATED_READ_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_READ_SECRET_ACCESS_KEY }}
+        run: |
+          poetry run python -m data_platform_lab.serving.economic_dashboard retrieve --bundle "$RUNNER_TEMP/r2-verified" --pin "$PIN"
+          diff -r "$RUNNER_TEMP/economic-bundle" "$RUNNER_TEMP/r2-verified"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: economic-dashboard-bundle
+          path: ${{ runner.temp }}/economic-bundle
