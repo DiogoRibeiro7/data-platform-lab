@@ -14,6 +14,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, NoReturn, cast
 from uuid import uuid4
 
+from data_platform_lab.config.dotenv import read_dotenv
+from data_platform_lab.config.errors import ConfigurationError
+
 if TYPE_CHECKING:
     from data_platform_lab.serving.publish_plan import PublishPlan
     from data_platform_lab.serving.publish_reconcile import MongoReader, PostgresReader
@@ -131,31 +134,19 @@ def _required(environ: Mapping[str, str], name: str) -> str:
 def _neon_connection_urls(path: Path) -> dict[str, str]:
     """Read only PostgreSQL URLs from a Neon-generated dotenv file.
 
-    The Neon CLI writes straightforward KEY=VALUE lines. Do not evaluate shell
-    syntax, interpolate values, read Auth tokens, or include file content in an
-    exception: database URLs may contain credentials.
+    The file is parsed by the platform's strict dotenv reader: no shell syntax,
+    interpolation or duplicate keys, and errors name the file and line only, never
+    content, because database URLs contain credentials. Auth and other Neon settings
+    in the same file are parsed but discarded.
     """
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except (OSError, UnicodeError):
-        raise _ConfigurationError("Cannot read the selected Neon environment file.") from None
-
-    urls: dict[str, str] = {}
-    allowed = {"DATABASE_URL_UNPOOLED", "DATABASE_URL"}
-    for line in lines:
-        key, separator, value = line.strip().partition("=")
-        key = key.removeprefix("export ").strip()
-        if not separator or key not in allowed:
-            continue
-        if key in urls:
-            raise _ConfigurationError("Duplicate Neon PostgreSQL setting in environment file.")
-        value = value.strip()
-        if value.startswith(("'", '"')):
-            if len(value) < 2 or value[-1] != value[0]:
-                raise _ConfigurationError("Invalid quoted Neon PostgreSQL setting.")
-            value = value[1:-1]
-        urls[key] = value
-    return urls
+        settings = read_dotenv(path)
+    except ConfigurationError as error:
+        if str(error).startswith("Cannot read"):
+            raise _ConfigurationError("Cannot read the selected Neon environment file.") from None
+        raise _ConfigurationError(f"Invalid Neon environment file: {error}") from None
+    allowed = ("DATABASE_URL_UNPOOLED", "DATABASE_URL")
+    return {name: settings[name] for name in allowed if settings.get(name)}
 
 
 def _postgres_address(environ: Mapping[str, str], env_file: Path | None) -> str:

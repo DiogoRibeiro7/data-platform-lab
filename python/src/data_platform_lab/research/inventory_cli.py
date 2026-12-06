@@ -8,6 +8,8 @@ import os
 from collections.abc import Mapping
 from pathlib import Path
 
+from data_platform_lab.config.environment import default_root
+from data_platform_lab.config.errors import ConfigurationError
 from data_platform_lab.research.inventory import read_inventory, reconcile
 from data_platform_lab.research.raw_cli import open_registry_mirror
 
@@ -25,8 +27,12 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
     settings = os.environ if environ is None else environ
     try:
         inventory = read_inventory(args.manifest, args.catalog, expected_commit=args.commit)
-        mirror = open_registry_mirror(args.r2_bucket, args.r2_endpoint, settings)
+        mirror = open_registry_mirror(
+            args.r2_bucket, args.r2_endpoint, settings, root=default_root(environ)
+        )
         report = reconcile(inventory, mirror, verify_bytes=args.verify_bytes)
+    except ConfigurationError as error:
+        parser.exit(3, error.summary())
     except Exception:
         parser.exit(1, "Inventory audit failed; check pinned inputs and private mirror access.\n")
     print(json.dumps(report, sort_keys=True))

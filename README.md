@@ -106,6 +106,29 @@ vintage discovery and read-only queries to the same API, with Python and R examp
 For an isolated Neon development branch, follow the
 [ONS-to-Neon operator runbook](docs/neon-ons-pay-runbook.md) before enabling writes.
 
+## Configuration and credentials
+
+Provider settings live in git-ignored env files (`.env.r2`, `.env.neon`, `.env.local`)
+created from the tracked `*.example` templates. The process environment always wins.
+Each operation loads only the names it needs. Cloudflare R2 access is split into
+`raw-mirror-read`, `curated-read` and `curated-publish` roles, each with its own
+bucket-scoped token. To inspect what is configured without printing any value, run
+`data-platform-lab config check --role curated-read` or `data-platform-lab config files`.
+See [configuration and credentials](docs/configuration.md) for precedence, R2
+permission boundaries, GitHub Actions secrets and free-tier quota checks.
+
+[TiDB Cloud Starter](docs/tidb.md) (`.env.tidb`) adds a MySQL-compatible service with
+separate administrator, writer and reader identities. It publishes pinned Parquet tables
+from the curated archive with reader-verified acceptance. It also covers TiFlash, JSON,
+vector and full-text probes, and free-tier quota checks, all under a $0 spending limit.
+
+[MongoDB Atlas](docs/mongodb-atlas.md) (`.env.mongodb`, cluster `dpl-mongodb` on the Free
+tier) publishes pinned tables as validated documents. Each publication gets a
+content-addressed collection, a `$jsonSchema` contract, reconciliation and a ledger. Hosted
+writes run only after the Atlas Administration API confirms that the cluster is the
+configured Free (M0) cluster. CI runners get a single, self-expiring access-list entry,
+never `0.0.0.0/0`.
+
 ## What is implemented
 
 Nine exercises are implemented in both Python and JavaScript:

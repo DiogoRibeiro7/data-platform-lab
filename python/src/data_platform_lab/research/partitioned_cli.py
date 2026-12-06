@@ -8,6 +8,8 @@ import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 
+from data_platform_lab.config.environment import default_root
+from data_platform_lab.config.errors import ConfigurationError
 from data_platform_lab.research.catalog import MAX_ARTIFACT, canonical, sha256
 from data_platform_lab.research.cli import _store
 from data_platform_lab.research.generic_archive import prepare_generic_manifest
@@ -50,6 +52,7 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     settings = os.environ if environ is None else environ
+    root = default_root(environ)
     if args.apply and (args.operation != "archive" or args.backend == "offline"):
         parser.error("--apply requires archive and an explicit local or R2 backend.")
     try:
@@ -94,7 +97,7 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                 raw = canonical(manifest)
                 identity = sha256(raw)
                 if args.apply:
-                    store = _store(args, settings, write=True)
+                    store = _store(args, settings, write=True, root=root)
                     assert store is not None
                     result = publish_partitioned(store, manifest, paths)
                 else:
@@ -105,7 +108,9 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                         "tables": [entry.describe() for entry in parse_partitioned(raw, identity)],
                     }
         else:
-            catalog = PartitionCatalog(args.cache_root, store=_store(args, settings, write=False))
+            catalog = PartitionCatalog(
+                args.cache_root, store=_store(args, settings, write=False, root=root)
+            )
             if args.operation == "load":
                 if not all((args.dataset_id, args.catalog_sha256, args.partition_set_sha256)):
                     parser.error("Select the exact dataset, catalogue and partition-set hashes.")
@@ -121,6 +126,8 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                 result = {"datasets": [entry.describe() for entry in catalog.search(args.query)]}
             else:
                 result = {"datasets": [entry.describe() for entry in catalog.list()]}
+    except ConfigurationError as error:
+        parser.exit(2, error.summary())
     except Exception:
         parser.exit(
             1, "Partitioned data operation failed; check exact pins, scratch space and archive.\n"

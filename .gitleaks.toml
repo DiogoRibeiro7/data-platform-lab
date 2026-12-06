@@ -1,0 +1,11 @@
+# gitleaks configuration: the default rules plus documented, value-free exceptions.
+title = "data-platform-lab"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Templates hold names only; their values are checked by python/tests/test_env_templates.py."
+paths = [
+  '''(^|/)\.env(\.[a-z0-9]+)?\.example$''',
+]

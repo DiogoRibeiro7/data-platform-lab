@@ -1,28 +1,39 @@
 name: Registry ingestion to R2
 
-# Curates pinned registry snapshots into typed Silver Parquet and publishes them to the private R2
-# research archive, so articles find them with `research-data search --backend r2`.
+# Curates pinned registry snapshots into typed Silver Parquet and publishes them to the private
+# curated research archive (data-platform-lab-raw/research/curated), so articles find them with
+# `research-data search --backend r2`.
 #
 # A job is a file configs/research-ingest/<name>.job.json naming a full registry commit and a
 # recipe. For each job the workflow checks out DiogoRibeiro7/data at that commit, builds the
 # expected inventory with the registry's own mirror script, seeds the raw cache from the checkout
 # (no mirror credentials needed), curates offline and previews the archive identity.
 #
-# Pull requests stop at the preview and never see a secret. Pushes to main and manual runs then
-# publish with `archive-generic --backend r2 --apply`: content-addressed Parquet first, the
-# complete catalogue last, matching objects reused, so a rerun is safe. One writer at a time.
+# Pull requests stop at the preview and never see a secret. Publication happens only on main:
+# after a push to main, or a manual run from main with `publish` ticked (a manual run from any
+# other branch that asks to publish fails before doing work). Publication validates the
+# configuration first, writes content-addressed Parquet then the complete catalogue (matching
+# objects are reused, so reruns are safe), reads every table back through a fresh cache, and only
+# then records the job as accepted. Archive writers share one concurrency group with
+# research-refresh.yml.
 #
-# R2 credentials use the same repository secrets as the registry's R2 workflows (r2-mirror.yml,
-# r2-restricted-backup.yml in DiogoRibeiro7/data): R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
-# R2_SECRET_ACCESS_KEY and R2_BUCKET, with R2_ENDPOINT optional (default
-# https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com). They reach only the publication step.
+# Configuration (docs/configuration.md):
+#   secrets   R2_ACCOUNT_ID, DPL_CURATED_ACCESS_KEY_ID, DPL_CURATED_SECRET_ACCESS_KEY
+#             optional DPL_CURATED_ENDPOINT (default https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com)
+#             optional DPL_CURATED_READ_ACCESS_KEY_ID / DPL_CURATED_READ_SECRET_ACCESS_KEY for the
+#             read-back (otherwise the publisher pair is used and reported as not least-privilege)
+#   variable  DPL_CURATED_BUCKET (data-platform-lab-raw)
+# The registry's own R2_BUCKET/R2_ACCESS_KEY_ID secrets belong to DiogoRibeiro7/data and its
+# mirror bucket; they are not used here.
 
 on:
   pull_request:
     paths: &ingestion_paths
       - "configs/research-ingest/**"
+      - "python/src/data_platform_lab/config/**"
       - "python/src/data_platform_lab/curation/generic*.py"
       - "python/src/data_platform_lab/research/**"
+      - "python/src/data_platform_lab/storage/**"
       - "python/pyproject.toml"
       - "python/poetry.lock"
       - "scripts/registry_ingest_inputs.py"
@@ -37,7 +48,7 @@ on:
         required: false
         default: ""
       publish:
-        description: "Publish to R2 after the preview"
+        description: "Publish to R2 after the preview (main only)"
         type: boolean
         default: true
 
@@ -45,7 +56,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: registry-ingestion-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  # Previews run per pull request; every run that may write shares the archive writer group.
+  group: ${{ github.event_name == 'pull_request' && format('registry-ingestion-{0}', github.ref) || 'r2-curated-archive-writer' }}
   cancel-in-progress: false
 
 jobs:
@@ -53,8 +65,31 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       jobs: ${{ steps.list.outputs.jobs }}
+      publish: ${{ steps.mode.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Decide whether this run may publish
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REQUESTED: ${{ inputs.publish }}
+        run: |
+          publish=false
+          if [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then
+            publish=true
+          elif [ "$EVENT" = workflow_dispatch ] && [ "$REQUESTED" = true ]; then
+            if [ "$REF" != refs/heads/main ]; then
+              echo "::error::Publication runs only from main. Run from main, or untick publish for a preview."
+              exit 1
+            fi
+            publish=true
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "Publication: $publish ($EVENT on $REF)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: List ingestion jobs
         id: list
@@ -88,8 +123,11 @@ jobs:
         job: ${{ fromJSON(needs.plan.outputs.jobs) }}
     env:
       JOB: configs/research-ingest/${{ matrix.job }}
+      PUBLISH: ${{ needs.plan.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set the private work directory
         run: echo "WORK=$RUNNER_TEMP/ingest" >> "$GITHUB_ENV"
@@ -122,6 +160,21 @@ jobs:
       - name: Install the platform
         working-directory: python
         run: poetry sync --no-interaction --extras analytics --extras serving
+
+      # Fail before any curation work when publication is requested but not configured.
+      - name: Validate the curated archive configuration
+        if: env.PUBLISH == 'true'
+        working-directory: python
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+          DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+          DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+          DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          poetry run data-platform-lab config check --role curated-publish --no-legacy \
+            | tee "$RUNNER_TEMP/curated-publish-config.json"
 
       - name: Prepare the inventory and the raw cache from the registry checkout
         run: |
@@ -167,50 +220,83 @@ jobs:
               print(f"| `{table['dataset_id']}` | {table['rows']} | `{table['parquet_sha256']}` |")
           PY
 
-      - name: Check the R2 secrets
-        id: secrets
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)
-        env:
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
-        run: |
-          missing=""
-          for name in R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET; do
-            [ -n "${!name}" ] || missing="$missing $name"
-          done
-          if [ -n "$missing" ]; then
-            echo "::error::Repository secrets not set:$missing"
-            exit 1
-          fi
-          echo "publish=true" >> "$GITHUB_OUTPUT"
-
-      - name: Publish to the R2 research archive
-        if: steps.secrets.outputs.publish == 'true'
+      - name: Publish to the curated research archive
+        if: env.PUBLISH == 'true'
         working-directory: python
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-          DPL_S3_BUCKET: ${{ secrets.R2_BUCKET }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
+          DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+          DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+          DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+          DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
-          export DPL_S3_ENDPOINT_URL="${R2_ENDPOINT:-https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com}"
           mapfile -t args < "$WORK/archive-args"
           poetry run data-platform-lab research-data archive-generic "${args[@]}" --backend r2 --apply \
             > "$WORK/archive-result.json"
+          planned="$(jq -er '.catalog_sha256' "$WORK/archive-plan.json")"
+          published="$(jq -er '.catalog_sha256' "$WORK/archive-result.json")"
+          [ "$planned" = "$published" ] || { echo "::error::Published catalogue differs from the preview"; exit 1; }
+
+      # Independent read-back: a separate process with an empty cache and the read role resolves
+      # every published table by exact pins and checks its SHA-256 before acceptance.
+      - name: Read every table back and accept the job
+        if: env.PUBLISH == 'true'
+        working-directory: python
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+          DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+          DPL_CURATED_READ_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_READ_ACCESS_KEY_ID }}
+          DPL_CURATED_READ_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_READ_SECRET_ACCESS_KEY }}
+          DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+          DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          poetry run data-platform-lab config check --role curated-read --no-legacy \
+            > "$WORK/curated-read-config.json"
+          catalog="$(jq -er '.catalog_sha256' "$WORK/archive-result.json")"
+          mkdir -p "$WORK/readback"
+          jq -c '.tables[] | [.dataset_id, .parquet_sha256]' "$WORK/archive-result.json" |
+            while IFS= read -r pair; do
+              dataset="$(jq -er '.[0]' <<<"$pair")"
+              parquet="$(jq -er '.[1]' <<<"$pair")"
+              poetry run data-platform-lab research-data load --backend r2 \
+                --dataset-id "$dataset" --catalog-sha256 "$catalog" --parquet-sha256 "$parquet" \
+                --cache-root "$WORK/readback-cache" > "$WORK/readback/$dataset.json"
+            done
           namespace="$(jq -er '.tables[0].dataset_id | split(".")[0]' "$WORK/curation.json")"
-          poetry run data-platform-lab research-data search --backend r2 --query "$namespace" > "$WORK/search.json"
-          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          poetry run data-platform-lab research-data search --backend r2 --query "$namespace" \
+            --cache-root "$WORK/readback-cache" > "$WORK/search.json"
+          python3 - <<'PY'
           import json, os
-          work = os.environ["WORK"]
-          result = json.load(open(f"{work}/archive-result.json"))
-          found = json.load(open(f"{work}/search.json"))
-          print("\nPublished to R2. Catalogue: `" + str(result.get("catalog_sha256", "see artifact")) + "`")
-          print(f"Searching R2 for the namespace returns {len(found['datasets'])} table(s).")
+          from pathlib import Path
+          work = Path(os.environ["WORK"])
+          result = json.loads((work / "archive-result.json").read_text())
+          reader = json.loads((work / "curated-read-config.json").read_text())
+          found = {item["dataset_id"] for item in json.loads((work / "search.json").read_text())["datasets"]}
+          tables = []
+          for table in result["tables"]:
+              loaded = json.loads((work / "readback" / f"{table['dataset_id']}.json").read_text())
+              if loaded["parquet_sha256"] != table["parquet_sha256"] or table["dataset_id"] not in found:
+                  raise SystemExit(f"Read-back mismatch for {table['dataset_id']}")
+              tables.append({"dataset_id": table["dataset_id"], "parquet_sha256": table["parquet_sha256"]})
+          acceptance = {
+              "status": "accepted",
+              "job": os.environ["JOB"],
+              "catalog_sha256": result["catalog_sha256"],
+              "files_published": result["files_published"],
+              "files_reused": result["files_reused"],
+              "read_back_least_privilege": reader["least_privilege"],
+              "tables": tables,
+          }
+          (work / "acceptance.json").write_text(json.dumps(acceptance, indent=2, sort_keys=True))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print(f"\nAccepted catalogue `{result['catalog_sha256']}`: {len(tables)} table(s) read back,"
+                    f" {result['files_published']} new and {result['files_reused']} reused object(s).",
+                    file=summary)
+              if not reader["least_privilege"]:
+                  print("Read-back used the publisher pair; add DPL_CURATED_READ_* secrets.", file=summary)
           PY
 
       - name: Keep the curation evidence
@@ -223,7 +309,9 @@ jobs:
             ${{ runner.temp }}/ingest/curation.json
             ${{ runner.temp }}/ingest/archive-plan.json
             ${{ runner.temp }}/ingest/archive-result.json
+            ${{ runner.temp }}/ingest/acceptance.json
             ${{ runner.temp }}/ingest/search.json
+            ${{ runner.temp }}/ingest/readback/
             ${{ runner.temp }}/ingest/silver/manifests/
           if-no-files-found: ignore
           retention-days: 90

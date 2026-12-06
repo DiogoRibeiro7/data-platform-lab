@@ -1,0 +1,122 @@
+name: TiDB verification
+
+# Read-only checks of the TiDB Cloud Starter instance as the reader identity: settings, TLS
+# connectivity, reader capability probes (which include the server refusing a reader write),
+# the accepted pilot table against its pinned Parquet, and the free-tier figures SQL exposes.
+# Never runs for pull requests. The weekly schedule is opt-in
+# (variable DPL_TIDB_VERIFICATION_ENABLED=true). See docs/tidb.md.
+#
+# Configuration:
+#   secrets   TIDB_HOST, TIDB_READER_USER, TIDB_READER_PASSWORD
+#   variables TIDB_PORT (default 4000), TIDB_DATABASE (default data_platform_lab)
+#   R2 (to load the pinned Parquet): secret R2_ACCOUNT_ID, variable DPL_CURATED_BUCKET,
+#     secrets DPL_CURATED_READ_* (preferred) or DPL_CURATED_* (reported least_privilege=false)
+# The administrator and writer identities are never used here.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: Dataset ID of the accepted table to verify
+        default: gdp-resilience.wdi_observations
+      catalog:
+        description: Catalogue SHA-256 (exact pin)
+        default: a015be95b133b5e9015c6add818d174011d5e9da0535a1816c18839895b2382a
+      parquet:
+        description: Parquet SHA-256 (exact pin)
+        default: 9d4190098c7539e3f4f08d21226ff45f1e0e06ec53511d178234d91fdaeb8bf3
+  schedule:
+    - cron: "41 6 * * 2"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tidb-verification
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DPL_TIDB_VERIFICATION_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: python
+    env:
+      TIDB_HOST: ${{ secrets.TIDB_HOST }}
+      TIDB_PORT: ${{ vars.TIDB_PORT }}
+      TIDB_DATABASE: ${{ vars.TIDB_DATABASE }}
+      TIDB_READER_USER: ${{ secrets.TIDB_READER_USER }}
+      TIDB_READER_PASSWORD: ${{ secrets.TIDB_READER_PASSWORD }}
+      PIN_DATASET: ${{ inputs.dataset || 'gdp-resilience.wdi_observations' }}
+      PIN_CATALOG: ${{ inputs.catalog || 'a015be95b133b5e9015c6add818d174011d5e9da0535a1816c18839895b2382a' }}
+      PIN_PARQUET: ${{ inputs.parquet || '9d4190098c7539e3f4f08d21226ff45f1e0e06ec53511d178234d91fdaeb8bf3' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install locked runtime
+        run: |
+          pipx install poetry==2.5.1
+          poetry config virtualenvs.in-project true
+          poetry sync --no-interaction --extras tidb
+          git diff --exit-code -- poetry.lock
+      - name: Validate reader configuration
+        run: |
+          set -euo pipefail
+          REPORTS="$RUNNER_TEMP/tidb-reports"
+          echo "REPORTS=$REPORTS" >> "$GITHUB_ENV"
+          mkdir -p "$REPORTS"
+          poetry run data-platform-lab tidb check --role reader > "$REPORTS/check.json"
+          echo "Reader configuration valid." >> "$GITHUB_STEP_SUMMARY"
+      - name: Connect over TLS as the reader
+        run: |
+          set -euo pipefail
+          poetry run data-platform-lab tidb connect --role reader > "$REPORTS/connect.json"
+          jq -e '.tls_version != null and (.privileges == ["SELECT"])' "$REPORTS/connect.json" > /dev/null \
+            || { echo "::error::Reader is not TLS-only SELECT"; exit 1; }
+          jq '{server_version, tls_version, privileges, round_trip_ms}' "$REPORTS/connect.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Reader capability probes
+        run: |
+          set -euo pipefail
+          poetry run data-platform-lab tidb capabilities --output "$REPORTS/capabilities.json" > /dev/null
+          failed="$(jq '[.probes[] | select(.status != "verified")] | length' "$REPORTS/capabilities.json")"
+          [ "$failed" = 0 ] || { echo "::error::$failed reader probe(s) failed"; exit 1; }
+      - name: Verify the accepted table against its pinned Parquet
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+          DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+          DPL_CURATED_READ_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_READ_ACCESS_KEY_ID }}
+          DPL_CURATED_READ_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_READ_SECRET_ACCESS_KEY }}
+          DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+          DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          poetry run data-platform-lab config check --role curated-read --no-legacy > /dev/null
+          poetry run data-platform-lab tidb verify \
+            --dataset "$PIN_DATASET" --catalog "$PIN_CATALOG" --parquet "$PIN_PARQUET" \
+            --backend r2 --cache-root "$RUNNER_TEMP/research-cache" \
+            --output "$REPORTS/verify.json" > /dev/null
+          jq -e '.status == "verified"' "$REPORTS/verify.json" > /dev/null
+          jq '{dataset_id, table, rows, gates}' "$REPORTS/verify.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Free-tier figures
+        run: |
+          set -euo pipefail
+          poetry run data-platform-lab tidb quota --output "$REPORTS/quota.json" > /dev/null
+          jq -r '.assessments[] | "\(.metric): \(.action) (\(.basis // "unmeasured"))"' "$REPORTS/quota.json" >> "$GITHUB_STEP_SUMMARY"
+          if jq -e '[.assessments[] | select(.action == "restrict-large" or .action == "stop-non-essential")] | length > 0' "$REPORTS/quota.json" > /dev/null; then
+            echo "::warning::A TiDB quota is at or above 85% of its free-tier limit."
+          fi
+      - name: Upload value-free reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tidb-verification-${{ github.run_id }}
+          path: ${{ runner.temp }}/tidb-reports
+          if-no-files-found: ignore
+          retention-days: 30

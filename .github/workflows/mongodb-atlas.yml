@@ -1,0 +1,255 @@
+name: MongoDB Atlas
+
+# Hosted operations against the Atlas Free (M0) cluster (docs/mongodb-atlas.md). Manual, or a
+# weekly quota report when DPL_MONGODB_MONITORING_ENABLED is "true". Never runs for pull
+# requests, and every job that holds Atlas credentials runs only from main.
+#
+#   plan   - publish only: resolves the exact pins from R2 and previews the collection and
+#            content SHA-256. No MongoDB or Atlas credentials.
+#   atlas  - verifies the configuration, adds this runner's single public address to the
+#            project access list with an Atlas-side expiry (30 minutes), runs the operation
+#            and removes the address again, even when the operation fails. No 0.0.0.0/0
+#            entry is ever created; without the Atlas API secrets the job stops first.
+#
+# Operations: connectivity (connect + tier), capabilities (optionally Atlas Search), inspect,
+# quota, publish (apply=true; then an independent reconcile in a separate process),
+# reconcile.
+#
+# Configuration:
+#   secrets   MONGODB_USERNAME, MONGODB_PASSWORD (one database user; never a URI)
+#             MONGODB_ATLAS_CLIENT_ID, MONGODB_ATLAS_CLIENT_SECRET (service account with
+#             "Project Read Only" and "Project Network Access Manager" only)
+#   variables MONGODB_HOST, MONGODB_DATABASE, MONGODB_CLUSTER, MONGODB_ATLAS_PROJECT_ID
+#   R2        secret R2_ACCOUNT_ID, variable DPL_CURATED_BUCKET,
+#             secrets DPL_CURATED_READ_* (preferred) or DPL_CURATED_* (publish/reconcile)
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Operation
+        type: choice
+        options: [connectivity, capabilities, inspect, quota, publish, reconcile]
+        default: connectivity
+      search:
+        description: Capabilities - also probe Atlas Search and Vector Search (uses 1 of 3 index slots, then drops it)
+        type: boolean
+        default: false
+      dataset:
+        description: Dataset ID (publish/reconcile)
+        default: gdp-resilience.country_economy_year
+      catalog:
+        description: Catalogue SHA-256 (exact pin)
+        default: a015be95b133b5e9015c6add818d174011d5e9da0535a1816c18839895b2382a
+      parquet:
+        description: Parquet SHA-256 (exact pin)
+        default: 0c70515b85fc1d1535afeeae452cc4f67bf649c73b93c942c63453b085e7d1a4
+      apply:
+        description: Publish (main only)
+        type: boolean
+        default: false
+      essential:
+        description: Essential publication (allowed above 95% of a quota)
+        type: boolean
+        default: false
+  schedule:
+    - cron: "37 6 * * 1"
+
+permissions:
+  contents: read
+
+env:
+  OPERATION: ${{ inputs.operation || 'quota' }}
+  PIN_DATASET: ${{ inputs.dataset }}
+  PIN_CATALOG: ${{ inputs.catalog }}
+  PIN_PARQUET: ${{ inputs.parquet }}
+
+jobs:
+  plan:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'publish'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: python
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+      DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+      DPL_CURATED_READ_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_READ_ACCESS_KEY_ID }}
+      DPL_CURATED_READ_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_READ_SECRET_ACCESS_KEY }}
+      DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+      DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install locked runtime
+        run: |
+          pipx install poetry==2.5.1
+          poetry config virtualenvs.in-project true
+          poetry sync --no-interaction --extras mongodb
+          git diff --exit-code -- poetry.lock
+      - name: Preview the publication
+        run: |
+          set -euo pipefail
+          poetry run data-platform-lab config check --role curated-read --no-legacy > /dev/null
+          poetry run data-platform-lab mongodb publish \
+            --dataset "$PIN_DATASET" --catalog "$PIN_CATALOG" --parquet "$PIN_PARQUET" \
+            --backend r2 --cache-root "$RUNNER_TEMP/research-cache" > "$RUNNER_TEMP/plan.json"
+          jq -e '.status == "preview"' "$RUNNER_TEMP/plan.json" > /dev/null
+          jq '.plan | {dataset_id, documents, collection, content_sha256}' "$RUNNER_TEMP/plan.json" >> "$GITHUB_STEP_SUMMARY"
+
+  atlas:
+    needs: plan
+    if: >-
+      always() && needs.plan.result != 'failure' && needs.plan.result != 'cancelled'
+      && (github.event_name == 'workflow_dispatch'
+          || vars.DPL_MONGODB_MONITORING_ENABLED == 'true')
+      && (inputs.operation != 'publish' || inputs.apply)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: mongodb-atlas
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: python
+    env:
+      MONGODB_HOST: ${{ vars.MONGODB_HOST }}
+      MONGODB_DATABASE: ${{ vars.MONGODB_DATABASE }}
+      MONGODB_CLUSTER: ${{ vars.MONGODB_CLUSTER }}
+      MONGODB_USERNAME: ${{ secrets.MONGODB_USERNAME }}
+      MONGODB_PASSWORD: ${{ secrets.MONGODB_PASSWORD }}
+      MONGODB_ATLAS_PROJECT_ID: ${{ vars.MONGODB_ATLAS_PROJECT_ID }}
+      MONGODB_ATLAS_CLIENT_ID: ${{ secrets.MONGODB_ATLAS_CLIENT_ID }}
+      MONGODB_ATLAS_CLIENT_SECRET: ${{ secrets.MONGODB_ATLAS_CLIENT_SECRET }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+      DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+      DPL_CURATED_READ_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_READ_ACCESS_KEY_ID }}
+      DPL_CURATED_READ_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_READ_SECRET_ACCESS_KEY }}
+      DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+      DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
+    steps:
+      - name: Refuse runs outside main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Jobs that hold Atlas credentials run only from main."
+          exit 1
+      - name: Require the Atlas API service account (no open network access instead)
+        run: |
+          if [ -z "$MONGODB_ATLAS_CLIENT_ID" ] || [ -z "$MONGODB_ATLAS_CLIENT_SECRET" ] || [ -z "$MONGODB_ATLAS_PROJECT_ID" ]; then
+            echo "::error::Set MONGODB_ATLAS_CLIENT_ID/SECRET (secrets) and MONGODB_ATLAS_PROJECT_ID (variable); see docs/mongodb-atlas.md."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install locked runtime
+        run: |
+          pipx install poetry==2.5.1
+          poetry config virtualenvs.in-project true
+          poetry sync --no-interaction --extras mongodb
+          git diff --exit-code -- poetry.lock
+      - name: Validate configuration and the cluster tier before any connection
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mongodb-reports"
+          echo "REPORTS=$RUNNER_TEMP/mongodb-reports" >> "$GITHUB_ENV"
+          poetry run data-platform-lab mongodb check > /dev/null
+          poetry run data-platform-lab mongodb tier > "$RUNNER_TEMP/mongodb-reports/tier.json"
+          jq -e '.free_tier == true and .host_matches == true' "$RUNNER_TEMP/mongodb-reports/tier.json" > /dev/null
+          jq -e '.network_access.open_to_world == 0' "$RUNNER_TEMP/mongodb-reports/tier.json" > /dev/null \
+            || echo "::warning::The project access list has an entry open to the world."
+          jq '{cluster, instance_size, state, mongodb_version, network_access}' "$RUNNER_TEMP/mongodb-reports/tier.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Allow this runner temporarily (single address, expires in 30 minutes)
+        id: grant
+        run: |
+          set -euo pipefail
+          address="$(curl -fsS --max-time 10 https://checkip.amazonaws.com | tr -d '[:space:]')"
+          echo "::add-mask::$address"
+          echo "RUNNER_ADDRESS=$address" >> "$GITHUB_ENV"
+          poetry run data-platform-lab mongodb access grant --ip "$address" --minutes 30 > /dev/null
+      - name: Wait for the access entry to apply
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 18); do
+            if poetry run data-platform-lab mongodb connect > "$REPORTS/connect.json" 2>/dev/null; then
+              jq '{status, deployment, database, server, roles, round_trip_ms}' "$REPORTS/connect.json" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            code="$(jq -r '.code // empty' "$REPORTS/connect.json" 2>/dev/null || true)"
+            if [ -n "$code" ]; then
+              jq '{status, error, code}' "$REPORTS/connect.json"
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "::error::The cluster was not reachable within 3 minutes."
+          exit 1
+      - name: Run the operation
+        env:
+          SEARCH: ${{ inputs.search && '--search' || '' }}
+          ESSENTIAL: ${{ inputs.essential && '--essential' || '' }}
+        run: |
+          set -euo pipefail
+          pins=(--dataset "$PIN_DATASET" --catalog "$PIN_CATALOG" --parquet "$PIN_PARQUET")
+          case "$OPERATION" in
+            connectivity)
+              ;;
+            capabilities)
+              # shellcheck disable=SC2086
+              poetry run data-platform-lab mongodb capabilities $SEARCH --output "$REPORTS/capabilities.json" > /dev/null
+              jq '.capabilities' "$REPORTS/capabilities.json" >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            inspect)
+              poetry run data-platform-lab mongodb inspect --output "$REPORTS/inspect.json" > /dev/null
+              jq '{database, collections: [.collections[] | {collection, documents, validated}]}' "$REPORTS/inspect.json" >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            quota)
+              poetry run data-platform-lab mongodb quota --output "$REPORTS/quota.json" > /dev/null
+              jq '[.assessments[] | {metric, used, limit, basis, action}]' "$REPORTS/quota.json" >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            publish)
+              poetry run data-platform-lab config check --role curated-read --no-legacy > /dev/null
+              # shellcheck disable=SC2086
+              poetry run data-platform-lab mongodb publish --apply $ESSENTIAL "${pins[@]}" \
+                --backend r2 --cache-root "$RUNNER_TEMP/research-cache" \
+                --receipt "$REPORTS/receipt.json" > /dev/null
+              jq -e '.status == "published" or .status == "reused"' "$REPORTS/receipt.json" > /dev/null
+              # A separate process re-verifies before the run is reported accepted.
+              poetry run data-platform-lab mongodb reconcile "${pins[@]}" \
+                --backend cache --cache-root "$RUNNER_TEMP/research-cache" \
+                --output "$REPORTS/acceptance.json" > /dev/null
+              jq '{status, collection, documents, content_sha256, gates}' "$REPORTS/acceptance.json" >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            reconcile)
+              poetry run data-platform-lab config check --role curated-read --no-legacy > /dev/null
+              poetry run data-platform-lab mongodb reconcile "${pins[@]}" \
+                --backend r2 --cache-root "$RUNNER_TEMP/research-cache" \
+                --output "$REPORTS/reconcile.json" > /dev/null
+              jq '{status, collection, documents, content_sha256, gates}' "$REPORTS/reconcile.json" >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *)
+              echo "::error::Unknown operation."
+              exit 1
+              ;;
+          esac
+      - name: Remove the runner's access entry
+        if: always() && steps.grant.outcome != 'skipped' && env.RUNNER_ADDRESS != ''
+        run: poetry run data-platform-lab mongodb access revoke --ip "$RUNNER_ADDRESS" > /dev/null
+      - name: Upload reports (value-free)
+        if: always() && env.REPORTS != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: mongodb-atlas-${{ github.run_id }}
+          path: ${{ env.REPORTS }}
+          if-no-files-found: ignore
+          retention-days: 90

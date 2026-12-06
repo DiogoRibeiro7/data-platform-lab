@@ -14,11 +14,16 @@ a size mismatch or corrupt bytes fails closed.
 
 ## CLI
 
-From the Python environment, set `DPL_MIRROR_BUCKET` and
-`DPL_MIRROR_ENDPOINT` to the actual **registry mirror** bucket and its
-HTTPS R2 account endpoint. These are independent of the curated storage
-settings. Supply a bucket-scoped read-only R2 key pair through
-`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. Never commit credentials.
+Configure the `raw-mirror-read` role ([configuration](configuration.md)) in
+`.env.r2` or the process environment: `DPL_MIRROR_BUCKET` (the registry
+mirror, `diogoribeiro7-data`), `DPL_MIRROR_ENDPOINT` (or `R2_ACCOUNT_ID`),
+and an Object Read token scoped to that bucket as `DPL_MIRROR_ACCESS_KEY_ID`
+and `DPL_MIRROR_SECRET_ACCESS_KEY`. These are independent of the curated
+archive settings. For compatibility, a process-level `AWS_ACCESS_KEY_ID` /
+`AWS_SECRET_ACCESS_KEY` pair is still accepted when the mirror pair is unset.
+Check the role without printing values:
+`poetry run data-platform-lab config check --role raw-mirror-read`.
+Never commit credentials.
 
 ```bash
 poetry run data-platform-lab raw-data \

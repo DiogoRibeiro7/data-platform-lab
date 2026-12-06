@@ -7,7 +7,14 @@ import os
 from collections.abc import Mapping
 from pathlib import Path
 
-from data_platform_lab.orchestration.gdp_deploy import Inputs, StorageTarget
+from data_platform_lab.config.environment import default_root
+from data_platform_lab.config.errors import ConfigurationError
+from data_platform_lab.config.object_storage import (
+    CURATED_PREFIX,
+    StorageRole,
+    resolve_object_store,
+)
+from data_platform_lab.orchestration.gdp_deploy import Inputs
 from data_platform_lab.research.adapters import from_gdp, from_ons
 from data_platform_lab.research.catalog import (
     DataCatalog,
@@ -21,9 +28,9 @@ from data_platform_lab.research.catalog import (
 from data_platform_lab.research.contracts import read_contract, resolve_contract
 from data_platform_lab.research.definitions import describe_models
 from data_platform_lab.research.generic_archive import from_generic
-from data_platform_lab.storage import BlobStore, LocalBlobStore, S3BlobStore
+from data_platform_lab.storage import BlobStore, LocalBlobStore
 
-CURATED_PREFIX = "research/curated"
+__all__ = ["CURATED_PREFIX", "main"]
 
 
 def _store(
@@ -31,8 +38,15 @@ def _store(
     settings: Mapping[str, str],
     *,
     write: bool,
+    root: Path | None = None,
+    allow_legacy_credentials: bool = True,
+    allow_legacy_locations: bool = True,
 ) -> BlobStore | None:
-    """Construct an explicit archive backend, with no database or provider fallback."""
+    """Construct an explicit archive backend, with no database or provider fallback.
+
+    R2 reads use the ``curated-read`` role and writes the ``curated-publish`` role; see
+    :mod:`data_platform_lab.config.object_storage` for names, precedence and legacy aliases.
+    """
     if args.backend == "offline":
         if write:
             raise ResearchDataError("Select an explicit local or R2 archive for publication.")
@@ -41,21 +55,16 @@ def _store(
         if args.archive_root is None or (not write and not args.archive_root.is_dir()):
             raise ResearchDataError("Select an existing local archive for reads.")
         return LocalBlobStore(args.archive_root)
-    bucket = args.r2_bucket or settings.get("DPL_S3_BUCKET")
-    endpoint = args.r2_endpoint or settings.get("DPL_S3_ENDPOINT_URL")
-    StorageTarget("r2", Path("."), bucket, endpoint).describe()
-    key, secret = settings.get("AWS_ACCESS_KEY_ID"), settings.get("AWS_SECRET_ACCESS_KEY")
-    if not key or not secret or settings.get("AWS_SESSION_TOKEN"):
-        raise ResearchDataError("Supply the private bucket-scoped R2 credentials.")
-    assert bucket is not None and endpoint is not None
-    return S3BlobStore.from_boto3(
-        bucket=bucket,
-        endpoint_url=endpoint,
-        region_name="auto",
-        access_key_id=key,
-        secret_access_key=secret,
-        key_prefix=CURATED_PREFIX,
+    resolved = resolve_object_store(
+        StorageRole.CURATED_PUBLISH if write else StorageRole.CURATED_READ,
+        environ=settings,
+        root=root,
+        bucket=args.r2_bucket,
+        endpoint=args.r2_endpoint,
+        allow_legacy_credentials=allow_legacy_credentials,
+        allow_legacy_locations=allow_legacy_locations,
     )
+    return resolved.open()
 
 
 def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = None) -> None:
@@ -102,6 +111,7 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     settings = os.environ if environ is None else environ
+    root = default_root(environ)
     archive_operations = ("archive-gdp", "archive-ons", "archive-generic")
     if args.include_partitioned and args.operation not in ("list", "search"):
         parser.error("--include-partitioned is only for list or search.")
@@ -158,7 +168,7 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
             raw = canonical(manifest)
             identity = sha256(raw)
             if args.apply:
-                store = _store(args, settings, write=True)
+                store = _store(args, settings, write=True, root=root)
                 assert store is not None
                 result = publish_catalogue(store, manifest, candidates)
             else:
@@ -185,7 +195,7 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                     tuple(args.column),
                 )
                 pin.validate()
-            archive = _store(args, settings, write=False)
+            archive = _store(args, settings, write=False, root=root)
             catalog = DataCatalog(args.cache_root, store=archive)
             if args.operation in ("list", "search"):
                 if args.operation == "search" and (not args.query or not args.query.strip()):
@@ -209,6 +219,8 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                 result = catalog.load(pin).describe()
             else:
                 result = resolve_contract(catalog, contract)
+    except ConfigurationError as error:
+        parser.exit(2, error.summary())
     except Exception:
         # Remote driver errors may contain credential-bearing values.
         parser.exit(
