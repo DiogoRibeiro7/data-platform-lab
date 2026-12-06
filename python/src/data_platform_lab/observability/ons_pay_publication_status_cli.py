@@ -5,19 +5,19 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from data_platform_lab.arguments import ArgumentError, SafeParser
 from data_platform_lab.observability.ons_pay_publication_status import (
     PublicationStatusError,
     format_publication_prometheus,
     publication_status,
 )
 from data_platform_lab.observability.textfile import TextfileExportError, write_prometheus_textfile
-from data_platform_lab.serving.publish_cli import _ArgumentError, _Parser
 from data_platform_lab.serving.publish_evidence import PublicationEvidenceError
 
 
 def main(argv: list[str] | None = None) -> None:
     """Print JSON or gauges; exit 0/1/2/5 for OK/attention/config-export/archive failure."""
-    parser = _Parser(prog="data-platform-lab ons-pay-publication-status", allow_abbrev=False)
+    parser = SafeParser(prog="data-platform-lab ons-pay-publication-status", allow_abbrev=False)
     parser.add_argument("--data-root", type=Path, default=Path("../data"))
     parser.add_argument("--model-version", type=int, choices=(1,), required=True)
     parser.add_argument("--registry-commit", required=True)
@@ -39,7 +39,7 @@ def main(argv: list[str] | None = None) -> None:
     try:
         args = parser.parse_args(argv)
         if args.textfile is not None and args.format != "prometheus":
-            raise _ArgumentError("--textfile requires --format prometheus.")
+            raise ArgumentError("--textfile requires --format prometheus.")
         report = publication_status(
             data_root=args.data_root,
             sink=args.sink,
@@ -52,7 +52,7 @@ def main(argv: list[str] | None = None) -> None:
             target_id=args.target_id,
             max_age_hours=args.max_age_hours,
         )
-    except (_ArgumentError, PublicationStatusError) as exc:
+    except (ArgumentError, PublicationStatusError) as exc:
         print(json.dumps({"error": {"code": "invalid_arguments", "message": str(exc)}}))
         raise SystemExit(2) from None
     except PublicationEvidenceError:

@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from data_platform_lab.analytical.engine import AnalyticalEngine, Policy
-from data_platform_lab.publishing.cli_support import Rejected
+from data_platform_lab.errors import Rejected
 
 LITE_PLANS = frozenset({"lite", "free"})
 

@@ -30,8 +30,8 @@ from urllib.parse import parse_qsl, quote_plus, unquote, urlsplit
 
 from data_platform_lab.config.environment import load_settings
 from data_platform_lab.config.errors import ConfigurationError
+from data_platform_lab.config.hosts import is_loopback
 from data_platform_lab.config.secrets import Secret
-from data_platform_lab.config.tidb import is_loopback
 
 PROVIDER_FILE = "mongodb"
 PROVIDER_ID = "mongodb-atlas"

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from data_platform_lab.serving.publish_cli import _ArgumentError, _Parser
+from data_platform_lab.arguments import ArgumentError, SafeParser
 from data_platform_lab.serving.publish_evidence import (
     PublicationArchive,
     PublicationEvidenceError,
@@ -15,7 +15,7 @@ from data_platform_lab.serving.publish_evidence import (
 
 def main(argv: list[str] | None = None) -> None:
     """Validate the full archive and print recent or explicitly selected evidence."""
-    parser = _Parser(prog="data-platform-lab ons-pay-publication-history", allow_abbrev=False)
+    parser = SafeParser(prog="data-platform-lab ons-pay-publication-history", allow_abbrev=False)
     parser.add_argument("--data-root", type=Path, default=Path("../data"))
     parser.add_argument("--last", type=int, default=50, help="Latest records (1-10000).")
     parser.add_argument("--target-id", help="Show only records with this non-secret target label.")
@@ -28,7 +28,7 @@ def main(argv: list[str] | None = None) -> None:
             try:
                 validate_target_id(args.target_id)
             except PublicationEvidenceError as exc:
-                raise _ArgumentError(str(exc)) from None
+                raise ArgumentError(str(exc)) from None
         archive = PublicationArchive(args.data_root)
         records = archive.history(last=args.last, target_id=args.target_id)
         if args.attempt_id is not None:
@@ -41,7 +41,7 @@ def main(argv: list[str] | None = None) -> None:
                 )
                 else ()
             )
-    except _ArgumentError as exc:
+    except ArgumentError as exc:
         print(json.dumps({"error": {"code": "invalid_arguments", "message": str(exc)}}))
         raise SystemExit(2) from None
     except PublicationEvidenceError:

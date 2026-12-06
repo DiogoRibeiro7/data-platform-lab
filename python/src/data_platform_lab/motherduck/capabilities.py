@@ -19,10 +19,10 @@ from dataclasses import dataclass
 from importlib import import_module
 from typing import Literal
 
+from data_platform_lab import vector
 from data_platform_lab.analytical.engine import AnalyticalEngine, AnalyticalError, Policy, quote
 from data_platform_lab.config.motherduck import PROVIDER_ID, MotherDuckSettings
 from data_platform_lab.config.providers import Capability, provider
-from data_platform_lab.tidb import vector
 
 Status = Literal["verified", "failed", "skipped"]
 
