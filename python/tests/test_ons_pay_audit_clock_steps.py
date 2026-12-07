@@ -10,6 +10,7 @@ written, so readers accept timestamps up to a fixed bound ahead of their clock.
 from __future__ import annotations
 
 import itertools
+import json
 import os
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
@@ -211,3 +212,33 @@ def test_transform_audit_reader_accepts_audits_up_to_the_future_bound(tmp_path: 
         MonitorError, match=r"^cannot verify transformation audits and linked evidence$"
     ):
         read_transform_audits(root, earliest - _JUST_BEYOND)
+
+
+def _reported_ages(tmp_path: Path, offset: timedelta) -> tuple[float, float, float]:
+    """Job-status and monitor ages read ``offset`` after the audit, and the unclamped age."""
+    path, _, manifest = _job(tmp_path)
+    result = _execute(path, [Response(manifest["objects"][0])])
+    item = result.sources[0]
+    key = VintageKey(1, item.registry_commit, item.source_sha256)
+    now = datetime.fromisoformat(_json(result.receipt_path)["created_at"]) + offset
+    job_age = status.inspect_ons_pay_job(job_path=path, now=now).last_success_age_hours
+    monitor = monitor_ons_pay(data_root=result.receipt_path.parent.parent, key=key, now=now)
+    assert job_age is not None
+    return job_age, monitor.metrics["last_vintage_refresh_age_hours"], offset.total_seconds() / 3600
+
+
+def test_success_inside_the_future_tolerance_reports_age_zero(tmp_path: Path) -> None:
+    job_age, monitor_age, unclamped = _reported_ages(tmp_path, -timedelta(minutes=1))
+    assert unclamped < 0
+    assert json.dumps([job_age, monitor_age]) == "[0.0, 0.0]"
+
+
+@pytest.mark.parametrize(
+    "offset",
+    [timedelta(0), timedelta(seconds=1, microseconds=7), timedelta(minutes=90)],
+    ids=["same_instant", "just_after", "hours_after"],
+)
+def test_success_in_the_past_reports_the_unclamped_age(tmp_path: Path, offset: timedelta) -> None:
+    job_age, monitor_age, unclamped = _reported_ages(tmp_path, offset)
+    # Byte-identical to the age reported before the clamp, including 0.0 at the same instant.
+    assert json.dumps([job_age, monitor_age]) == json.dumps([unclamped, unclamped])

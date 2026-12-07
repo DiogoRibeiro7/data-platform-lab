@@ -295,8 +295,12 @@ def inspect_ons_pay_job(
         runs.sort(key=lambda item: (item.completed_at, item.run_id))
         latest = runs[-1] if runs else None
         success = next((item for item in reversed(runs) if item.status == "success"), None)
+        # Readers accept audits up to FUTURE_TIMESTAMP_TOLERANCE in the future, so an
+        # accepted success can be newer than the check; report its age as zero.
         age = (
-            (checked - _aware_utc(success.completed_at)).total_seconds() / 3600 if success else None
+            max(0.0, (checked - _aware_utc(success.completed_at)).total_seconds() / 3600)
+            if success
+            else None
         )
         state: Literal["success", "failed", "stale", "never_run"] = "never_run"
         if latest is not None:

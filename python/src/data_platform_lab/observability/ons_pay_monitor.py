@@ -489,7 +489,11 @@ def monitor_ons_pay(
                 f"Selected vintage has a successful {noun} audit",
             )
         )
-        age_hours = (checked_at - latest_vintage_success.created_at).total_seconds() / 3600.0
+        # Readers accept audits up to FUTURE_TIMESTAMP_TOLERANCE in the future, so an
+        # accepted success can be newer than the check; report its age as zero.
+        age_hours = max(
+            0.0, (checked_at - latest_vintage_success.created_at).total_seconds() / 3600.0
+        )
         metrics[age_metric] = age_hours
         if max_run_age is None:
             checks.append(

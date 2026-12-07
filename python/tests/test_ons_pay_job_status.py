@@ -20,6 +20,7 @@ from test_ons_pay_remote_refresh import _source as remote_source
 from test_registry_fetch import SECRET, Response
 
 from data_platform_lab.cli.main import main as platform_main
+from data_platform_lab.curation.ons_pay import FUTURE_TIMESTAMP_TOLERANCE
 from data_platform_lab.ingestion import registry_fetch
 from data_platform_lab.observability import ons_pay_job_status as status
 from data_platform_lab.orchestration import ons_pay_refresh as refresh
@@ -250,7 +251,10 @@ def test_a_run_completing_during_inspection_is_not_a_future_audit(tmp_path: Path
         report = _inspect(path)
     assert report.status == "success" and report.matching_runs == 2
     assert report.last_success_age_hours >= 0
-    assert report.checked_at_utc >= report.latest_run.completed_at
+    # Readers accept audits up to FUTURE_TIMESTAMP_TOLERANCE ahead of their clock.
+    checked_at = datetime.fromisoformat(report.checked_at_utc)
+    completed_at = datetime.fromisoformat(report.latest_run.completed_at)
+    assert checked_at + FUTURE_TIMESTAMP_TOLERANCE >= completed_at
 
 
 @pytest.mark.parametrize("fault", ["model", "row_counts", "duplicate", "older"])
