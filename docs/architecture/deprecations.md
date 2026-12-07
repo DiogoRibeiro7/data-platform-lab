@@ -70,6 +70,54 @@ Not deprecated: the package `data_platform_lab.documents`, which also holds the 
 publication code, and the lab's extension-point instances (the research registries and the raw
 contract resolvers), which are lab objects of core's `ExtensionPoint` class.
 
+## data-platform-connectors v0.1.0
+
+The lab depends on `data-platform-connectors` at tag `v0.1.0` (commit `f745c2e`) with the `s3`,
+`kafka` and `postgresql` extras, which bring the drivers the lab already pins. Connectors 0.1.0
+requires core `v0.2.0`, the version the lab already uses. Connectors was extracted from lab commit
+`d8ad4d5`; its `PROVENANCE.md` records the source of every file. At `333d61c` the lab copies
+differed from the connectors modules only in their imports and in the differences listed below.
+
+| Lab path (deprecated) | Replacement | Kind | Removed no earlier than |
+|---|---|---|---|
+| `data_platform_lab.storage.local` | `data_platform_connectors.object_storage.local` | alias | Phase 9 |
+| `data_platform_lab.storage.s3` | `data_platform_connectors.object_storage.s3` | alias | Phase 9 |
+| `data_platform_lab.storage.config` | `data_platform_connectors.object_storage.selection` | alias | Phase 9 |
+| `data_platform_lab.config.object_storage` | `data_platform_connectors.object_storage.roles` | alias | Phase 9 |
+| `data_platform_lab.config.cloudflare` | `data_platform_connectors.object_storage.r2` | alias | Phase 9 |
+| `data_platform_lab.broker.kafka` | `data_platform_connectors.streaming.kafka` | alias | Phase 9 |
+| `data_platform_lab.metadata.postgres` | `data_platform_connectors.relational.postgresql.run_metadata` | alias | Phase 9 |
+| `data_platform_lab.config.tidb` | `data_platform_connectors.relational.tidb.settings` | alias | Phase 9 |
+| `data_platform_lab.config.neon` | `data_platform_connectors.relational.postgresql.neon` | alias | Phase 9 |
+| `data_platform_lab.config.mongodb` | `data_platform_connectors.document.mongodb.settings` | alias | Phase 9 |
+| `data_platform_lab.config.motherduck` | `data_platform_connectors.analytical.motherduck.settings` | alias | Phase 9 |
+| `data_platform_lab.config.gcp` | `data_platform_connectors.google.settings` | alias | Phase 9 |
+| `data_platform_lab.vector` | `data_platform_connectors.vector` | alias | Phase 9 |
+
+`data_platform_lab.storage.local` was a partial re-export of core 0.1.0. It is now an alias of the
+connectors module, which itself re-exports `BlobStore`, `StoredObject` and `StorageKeyError` from
+core, so those names are still core's objects.
+
+Differences from the lab copies:
+
+- **TiDB default database.** The connectors module's `DEFAULT_DATABASE` is `None`. The lab's
+  package root sets it to `data_platform_lab` on the connectors module when `data_platform_lab` is
+  imported. The module reads it on every call, so every lab path keeps the lab's default.
+- **Docstrings.** The R2 (`config.cloudflare`) and Neon (`config.neon`) docstrings no longer name
+  the lab's bucket or command-line tools, and `storage.local` has the connectors docstring.
+- **Client identifiers.** The MongoDB `appname` fallback and the MotherDuck user agent are still
+  `data-platform-lab`.
+
+Not deprecated:
+- the packages `data_platform_lab.storage`, `.broker`, `.metadata` and `.config`, which also hold
+  lab code;
+- the lab command-line tools that use these modules.
+
+`__module__` of the moved classes is now `data_platform_connectors...`. These modules have no
+loggers. `python/tests/test_connectors_compatibility.py` compares object keys, S3 locations, the
+serialised S3 selection, the storage-role report and the TiDB settings report with output frozen
+from the pre-shim code.
+
 ## What changes for callers
 
 - Object identity does not change: a class, enum member or exception imported through either path
