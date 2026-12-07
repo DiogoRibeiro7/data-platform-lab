@@ -46,8 +46,7 @@ from data_platform_lab.publishing.cli_support import (
     is_large,
     pinned_source,
 )
-from data_platform_lab.publishing.source import PublicationError
-from data_platform_lab.research.catalog import ResearchDataError
+from data_platform_lab.tables import PublicationError
 
 __all__ = ["EXIT_CONFIGURATION", "EXIT_DATABASE", "EXIT_REJECTED", "main"]
 
@@ -305,7 +304,7 @@ def main(
         fail(EXIT_DATABASE, {"error": str(error), "code": error.code})
     except AtlasApiError as error:
         fail(EXIT_DATABASE, {"error": str(error), "http_status": error.status})
-    except (Rejected, TierRejected, PublicationError, ResearchDataError) as error:
+    except (Rejected, TierRejected, PublicationError) as error:
         fail(EXIT_REJECTED, {"error": str(error)})
     finally:
         for store in stores:

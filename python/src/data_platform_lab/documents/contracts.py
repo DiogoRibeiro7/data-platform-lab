@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 
-from data_platform_lab.publishing.source import PublicationError, Row, SourceTable
+from data_platform_lab.tables import PublicationError, Row, SourceTable
 
 CONTRACT_VERSION = 1
 _BSON: dict[str, list[str]] = {

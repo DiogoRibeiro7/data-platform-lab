@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from typing import Protocol
 
 from data_platform_lab.documents.contracts import DocumentContract
-from data_platform_lab.publishing.source import PublicationError, SourceTable, canonical_sha256
+from data_platform_lab.tables import PublicationError, SourceTable, canonical_sha256
 
 LEDGER = "dpl_publications"
 Document = dict[str, object]
