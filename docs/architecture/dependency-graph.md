@@ -137,8 +137,8 @@ module edges are cut:
 |---|---|---|
 | `config.mongodb` | `config.tidb` | is_loopback moves to core |
 | `tidb.vector` | `mysql.client` | distance SQL stays in relational.tidb; literals and synthetic vectors go to connectors.vector |
-| `mongodb.capabilities` | `tidb` | use connectors.vector |
-| `motherduck.capabilities` | `tidb` | use connectors.vector |
+| `mongodb.capabilities` | `tidb.vector` | use connectors.vector |
+| `motherduck.capabilities` | `tidb.vector` | use connectors.vector |
 | `ingestion.registry_cli` | `serving.publish_cli` | shared parser helpers move to a pipelines CLI module |
 | `observability.ons_pay_transform_audits` | `observability.ons_pay_monitor` | module cycle: shared monitor records move to their own module |
 | `research.catalog` | `research.generic_archive` | manifest-parser registry |
