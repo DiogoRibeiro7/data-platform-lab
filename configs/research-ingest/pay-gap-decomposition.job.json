@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "registry_commit": "abaa83444eb848ac54f8abd2ab8ac7d39e673a96",
+  "recipe": "configs/research-ingest/pay-gap-decomposition.recipe.json"
+}
