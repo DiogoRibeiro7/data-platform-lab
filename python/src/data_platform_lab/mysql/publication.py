@@ -25,7 +25,7 @@ from typing import Protocol
 
 from data_platform_lab.mysql.client import MySQLClient, Row, as_int, quote_identifier
 from data_platform_lab.mysql.types import family, mysql_type
-from data_platform_lab.publishing.source import read_parquet_rows  # re-exported only
+from data_platform_lab.parquet_rows import read_parquet_rows  # re-exported only
 from data_platform_lab.tables import PublicationError, SourceTable, canonical_sha256
 
 __all__ = [
