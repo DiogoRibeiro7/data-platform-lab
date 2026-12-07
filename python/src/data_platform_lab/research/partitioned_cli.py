@@ -1,139 +1,37 @@
-"""Operate the shared partitioned Parquet archive with explicit immutable pins."""
+"""Deprecated alias of :mod:`data_platform_lakehouse.archive.partitioned_cli`.
 
-from __future__ import annotations
+Import that module instead: the code moved to the ``data-platform-lakehouse`` package (ADR
+0004). Importing this path binds the lakehouse module itself through ``sys.modules``, so
+both paths name one module object: its classes, functions, private helpers and module
+globals, including any attribute patched through either path, and any registry or
+extension point it holds. The explicit re-exports below are for static type checkers.
+This path is removed no earlier than Phase 9 (``docs/architecture/deprecations.md``).
 
-import argparse
-import os
-import tempfile
-from collections.abc import Mapping
-from pathlib import Path
+Run as a script (``python -m data_platform_lab.research.partitioned_cli``), this file
+is ``__main__`` and runs the lakehouse module's ``main``; imported, this path is the
+lakehouse module.
+"""
 
-from data_platform_lab.config.environment import default_root
-from data_platform_lab.config.errors import ConfigurationError
-from data_platform_lab.research.catalog import MAX_ARTIFACT, canonical, sha256
-from data_platform_lab.research.cli import _store
-from data_platform_lab.research.generic_archive import prepare_generic_manifest
-from data_platform_lab.research.partitioned import (
-    DEFAULT_ROWS,
-    MAX_SOURCE_BYTES,
-    PartitionCatalog,
-    parse_partitioned,
-    prepare_partitioned,
-    publish_partitioned,
+import sys
+
+import data_platform_lakehouse.archive.partitioned_cli as _lakehouse
+from data_platform_core.config.environment import default_root as default_root
+from data_platform_core.config.errors import ConfigurationError as ConfigurationError
+from data_platform_lakehouse.archive.catalogue import MAX_ARTIFACT as MAX_ARTIFACT
+from data_platform_lakehouse.archive.catalogue import canonical as canonical
+from data_platform_lakehouse.archive.catalogue import sha256 as sha256
+from data_platform_lakehouse.archive.generic import (
+    prepare_generic_manifest as prepare_generic_manifest,
 )
-
-
-def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = None) -> None:
-    """Preview partition publication locally; use explicit apply for archive writes."""
-    parser = argparse.ArgumentParser(prog="data-platform-lab partitioned-data", allow_abbrev=False)
-    parser.add_argument("operation", choices=("archive", "list", "search", "load"))
-    parser.add_argument("--backend", choices=("offline", "local", "r2"), default="offline")
-    parser.add_argument("--archive-root", type=Path)
-    parser.add_argument(
-        "--cache-root", type=Path, default=Path.home() / ".cache/data-platform-lab/research"
-    )
-    parser.add_argument("--r2-bucket")
-    parser.add_argument("--r2-endpoint")
-    parser.add_argument("--work-root", type=Path)
-    parser.add_argument("--curation-manifest-sha256")
-    parser.add_argument("--recipe", type=Path)
-    parser.add_argument("--inventory-manifest", type=Path)
-    parser.add_argument("--registry-catalog", type=Path)
-    parser.add_argument("--registry-commit")
-    parser.add_argument("--partition", action="append", default=[], metavar="TABLE=COLUMN")
-    parser.add_argument("--rows-per-shard", type=int, default=DEFAULT_ROWS)
-    parser.add_argument("--max-shard-bytes", type=int, default=MAX_ARTIFACT)
-    parser.add_argument("--scratch-root", type=Path)
-    parser.add_argument("--query")
-    parser.add_argument("--dataset-id")
-    parser.add_argument("--catalog-sha256")
-    parser.add_argument("--partition-set-sha256")
-    parser.add_argument("--partition-value", type=int, action="append", default=[])
-    parser.add_argument("--apply", action="store_true")
-    args = parser.parse_args(argv)
-    settings = os.environ if environ is None else environ
-    root = default_root(environ)
-    if args.apply and (args.operation != "archive" or args.backend == "offline"):
-        parser.error("--apply requires archive and an explicit local or R2 backend.")
-    try:
-        if args.operation == "archive":
-            if not all(
-                (
-                    args.work_root,
-                    args.curation_manifest_sha256,
-                    args.recipe,
-                    args.inventory_manifest,
-                    args.registry_catalog,
-                    args.registry_commit,
-                    args.partition,
-                )
-            ):
-                parser.error("Select the exact verified Silver batch and partition columns.")
-            selections: dict[str, str] = {}
-            for selection in args.partition:
-                table, separator, column = selection.partition("=")
-                if not separator or not column or table in selections:
-                    parser.error("Use a unique TABLE=COLUMN selection for each model.")
-                selections[table] = column
-            curation, plan = prepare_generic_manifest(
-                root=args.work_root,
-                manifest_sha256=args.curation_manifest_sha256,
-                recipe=args.recipe,
-                inventory_manifest=args.inventory_manifest,
-                registry_catalog=args.registry_catalog,
-                registry_commit=args.registry_commit,
-                max_artifact_bytes=MAX_SOURCE_BYTES,
-            )
-            with tempfile.TemporaryDirectory(dir=args.scratch_root) as directory:
-                manifest, paths = prepare_partitioned(
-                    curation,
-                    plan,
-                    args.work_root,
-                    Path(directory),
-                    selections,
-                    rows_per_shard=args.rows_per_shard,
-                    max_bytes=args.max_shard_bytes,
-                )
-                raw = canonical(manifest)
-                identity = sha256(raw)
-                if args.apply:
-                    store = _store(args, settings, write=True, root=root)
-                    assert store is not None
-                    result = publish_partitioned(store, manifest, paths)
-                else:
-                    result = {
-                        "operation": "archive_plan",
-                        "writes": False,
-                        "catalog_sha256": identity,
-                        "tables": [entry.describe() for entry in parse_partitioned(raw, identity)],
-                    }
-        else:
-            catalog = PartitionCatalog(
-                args.cache_root, store=_store(args, settings, write=False, root=root)
-            )
-            if args.operation == "load":
-                if not all((args.dataset_id, args.catalog_sha256, args.partition_set_sha256)):
-                    parser.error("Select the exact dataset, catalogue and partition-set hashes.")
-                result = catalog.load(
-                    args.dataset_id,
-                    args.catalog_sha256,
-                    args.partition_set_sha256,
-                    values=tuple(args.partition_value),
-                )
-            elif args.operation == "search":
-                if not args.query or not args.query.strip():
-                    parser.error("Supply a nonempty --query.")
-                result = {"datasets": [entry.describe() for entry in catalog.search(args.query)]}
-            else:
-                result = {"datasets": [entry.describe() for entry in catalog.list()]}
-    except ConfigurationError as error:
-        parser.exit(2, error.summary())
-    except Exception:
-        parser.exit(
-            1, "Partitioned data operation failed; check exact pins, scratch space and archive.\n"
-        )
-    print(canonical(result).decode("utf-8"), end="")
-
+from data_platform_lakehouse.archive.partitioned import DEFAULT_ROWS as DEFAULT_ROWS
+from data_platform_lakehouse.archive.partitioned import MAX_SOURCE_BYTES as MAX_SOURCE_BYTES
+from data_platform_lakehouse.archive.partitioned import PartitionCatalog as PartitionCatalog
+from data_platform_lakehouse.archive.partitioned import parse_partitioned as parse_partitioned
+from data_platform_lakehouse.archive.partitioned import prepare_partitioned as prepare_partitioned
+from data_platform_lakehouse.archive.partitioned import publish_partitioned as publish_partitioned
+from data_platform_lakehouse.archive.partitioned_cli import main as main
 
 if __name__ == "__main__":
-    main()
+    _lakehouse.main()
+else:
+    sys.modules[__name__] = _lakehouse
