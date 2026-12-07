@@ -1,39 +1,18 @@
-"""Local filesystem implementation of the platform object-store boundary."""
+"""Local filesystem implementation of the platform object-store boundary.
+
+The boundary itself, :class:`BlobStore`, :class:`StoredObject` and :class:`StorageKeyError`, moved
+to :mod:`data_platform_core.storage.store` (ADR 0004) and is re-exported here; import it from
+there. The re-export is removed no earlier than Phase 9 (``docs/architecture/deprecations.md``).
+:func:`normalize_key` and :class:`LocalBlobStore` stay in the lab.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Protocol, runtime_checkable
 
-
-class StorageKeyError(ValueError):
-    """Raised when a storage key is unsafe or invalid."""
-
-
-@dataclass(frozen=True, slots=True)
-class StoredObject:
-    """Metadata for one object stored by a :class:`BlobStore`."""
-
-    key: str
-    size_bytes: int
-
-
-@runtime_checkable
-class BlobStore(Protocol):
-    """Minimal object-storage contract used by platform workflows."""
-
-    def put_bytes(self, key: str, payload: bytes) -> StoredObject:
-        """Persist *payload* under *key* and return object metadata."""
-
-    def get_bytes(self, key: str) -> bytes:
-        """Return the bytes stored under *key*."""
-
-    def exists(self, key: str) -> bool:
-        """Return whether *key* exists."""
-
-    def list_objects(self, prefix: str = "") -> list[StoredObject]:
-        """List stored objects below *prefix* in deterministic key order."""
+from data_platform_core.storage.store import BlobStore as BlobStore
+from data_platform_core.storage.store import StorageKeyError as StorageKeyError
+from data_platform_core.storage.store import StoredObject as StoredObject
 
 
 def normalize_key(key: str) -> str:

@@ -29,240 +29,38 @@ Threshold policy for a measured ratio ``used / limit``:
 
 A large publication also needs every relevant quota *measured* below 0.85; unknown,
 lower-bound and estimated figures do not establish capacity (see :func:`gate`).
+
+The provider-independent model moved to :mod:`data_platform_core.config.providers` (ADR 0004):
+the size constants and ratio thresholds, :class:`Capability`, :class:`Evidence`,
+:class:`ProviderStatus`, :class:`Action`, :class:`Quota`, :class:`Provider`,
+:class:`UnsupportedCapabilityError`, :class:`Basis`, :class:`Measurement`, :class:`Assessment` and
+:func:`gate`. They are re-exported here; import them from there. The re-export is removed no
+earlier than Phase 9 (``docs/architecture/deprecations.md``). This module keeps the registry: the
+documentation URLs, :data:`PROVIDERS`, :func:`provider`, :func:`providers_for` and :func:`assess`.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
-from enum import StrEnum
 
-GB = 1_000_000_000
-GIB = 1 << 30
-INFO_RATIO = 0.70
-RESTRICT_RATIO = 0.85
-STOP_RATIO = 0.95
-
-
-class Capability(StrEnum):
-    """Platform needs, independent of who supplies them."""
-
-    OBJECT_STORAGE = "object-storage"
-    RELATIONAL_SQL = "relational-sql"
-    TRANSACTIONS = "transactions"
-    DISTRIBUTED_TRANSACTIONS = "distributed-transactions"
-    COLUMNAR_ANALYTICS = "columnar-analytics"
-    JSON_DOCUMENTS = "json-documents"
-    VECTOR_STORAGE = "vector-storage"
-    VECTOR_SIMILARITY = "vector-similarity"
-    VECTOR_INDEX = "vector-index"
-    FULL_TEXT_SEARCH = "full-text-search"
-    DOCUMENT_STORE = "document-store"
-    CHANGE_STREAMS = "change-streams"
-    HYBRID_EXECUTION = "hybrid-execution"
-    ICEBERG_TABLES = "iceberg-tables"
-    DUCKLAKE_TABLES = "ducklake-tables"
-    EVENT_BROKER = "event-broker"
-
-
-class Evidence(StrEnum):
-    """How much is known about a provider's capability."""
-
-    DOCUMENTED = "documented"
-    VERIFIED = "verified"
-    UNSUPPORTED = "unsupported"
-    UNKNOWN = "unknown"
-
-
-class ProviderStatus(StrEnum):
-    """Whether a provider is in use and how far it has been verified."""
-
-    OPERATIONAL = "operational"
-    UNVERIFIED = "unverified"
-    INACTIVE = "inactive"
-    LOCAL = "local"
-
-
-class Action(StrEnum):
-    """What the quota policy permits at the measured level."""
-
-    OK = "ok"
-    INFO = "info"
-    RESTRICT_LARGE = "restrict-large"
-    STOP_NON_ESSENTIAL = "stop-non-essential"
-    UNKNOWN = "unknown"
-
-
-@dataclass(frozen=True, slots=True)
-class Quota:
-    """One documented free-tier limit."""
-
-    metric: str
-    limit: float
-    unit: str
-    period: str
-    scope: str
-    source: str
-    note: str = ""
-
-
-@dataclass(frozen=True, slots=True)
-class Provider:
-    """A supplier's service and plan, with evidence-qualified capabilities."""
-
-    provider_id: str
-    supplier: str
-    service: str
-    plan: str
-    env_file: str | None
-    capabilities: Mapping[Capability, Evidence]
-    quotas: tuple[Quota, ...]
-    spending_guard: str
-    docs: str
-    category: str = ""
-    engine: str = ""
-    status: ProviderStatus = ProviderStatus.OPERATIONAL
-    auth: str = ""
-    credential_references: tuple[str, ...] = ()
-
-    def evidence(self, capability: Capability) -> Evidence:
-        return self.capabilities.get(capability, Evidence.UNKNOWN)
-
-    def require(self, capability: Capability) -> None:
-        """Fail explicitly unless the capability is documented or verified and in use."""
-        evidence = self.evidence(capability)
-        if evidence not in (Evidence.DOCUMENTED, Evidence.VERIFIED):
-            raise UnsupportedCapabilityError(self.provider_id, capability, evidence)
-        if self.status is ProviderStatus.INACTIVE:
-            raise UnsupportedCapabilityError(
-                self.provider_id, capability, evidence, reason="the provider is inactive"
-            )
-
-    def describe(self) -> dict[str, object]:
-        return {
-            "provider": self.provider_id,
-            "supplier": self.supplier,
-            "service": self.service,
-            "plan": self.plan,
-            "env_file": self.env_file,
-            "capabilities": {
-                capability.value: self.evidence(capability).value for capability in Capability
-            },
-            "quotas": [
-                {
-                    "metric": quota.metric,
-                    "limit": quota.limit,
-                    "unit": quota.unit,
-                    "period": quota.period,
-                    "scope": quota.scope,
-                    "source": quota.source,
-                    **({"note": quota.note} if quota.note else {}),
-                }
-                for quota in self.quotas
-            ],
-            "spending_guard": self.spending_guard,
-            "docs": self.docs,
-            "category": self.category,
-            "engine": self.engine,
-            "status": self.status.value,
-            "auth": self.auth,
-            "credential_references": list(self.credential_references),
-        }
-
-
-class UnsupportedCapabilityError(RuntimeError):
-    """A provider was asked for a capability it does not (or is not known to) offer."""
-
-    def __init__(
-        self,
-        provider: str,
-        capability: Capability,
-        evidence: Evidence,
-        *,
-        reason: str | None = None,
-    ) -> None:
-        detail = reason or evidence.value
-        super().__init__(f"{provider} does not offer {capability.value} ({detail}).")
-        self.provider = provider
-        self.capability = capability
-        self.evidence = evidence
-
-
-class Basis(StrEnum):
-    """How a consumption figure was obtained."""
-
-    MEASURED = "measured"  # the provider's own figure for the whole quota scope
-    LOWER_BOUND = "lower-bound"  # a measured part of the scope; true use may be higher
-    ESTIMATED = "estimated"  # derived or extrapolated, not observed
-
-
-@dataclass(frozen=True, slots=True)
-class Measurement:
-    """Consumption of one quota metric; ``value=None`` means not measured."""
-
-    provider_id: str
-    metric: str
-    value: float | None
-    unit: str
-    method: str
-    measured_at: str | None = None
-    basis: Basis = Basis.MEASURED
-
-
-@dataclass(frozen=True, slots=True)
-class Assessment:
-    """A quota compared with its measurement under the threshold policy."""
-
-    provider_id: str
-    quota: Quota
-    measurement: Measurement | None
-
-    @property
-    def ratio(self) -> float | None:
-        if self.measurement is None or self.measurement.value is None:
-            return None
-        return self.measurement.value / self.quota.limit
-
-    @property
-    def action(self) -> Action:
-        ratio = self.ratio
-        if ratio is None:
-            return Action.UNKNOWN
-        if ratio >= STOP_RATIO:
-            return Action.STOP_NON_ESSENTIAL
-        if ratio >= RESTRICT_RATIO:
-            return Action.RESTRICT_LARGE
-        if ratio >= INFO_RATIO:
-            return Action.INFO
-        return Action.OK
-
-    @property
-    def confirms_capacity(self) -> bool:
-        """Whether a fully measured figure shows room below the large-publication threshold."""
-        measured = self.measurement is not None and self.measurement.basis is Basis.MEASURED
-        return measured and self.action in (Action.OK, Action.INFO)
-
-    def describe(self) -> dict[str, object]:
-        ratio = self.ratio
-        measurement = self.measurement
-        return {
-            "provider": self.provider_id,
-            "metric": self.quota.metric,
-            "limit": self.quota.limit,
-            "unit": self.quota.unit,
-            "period": self.quota.period,
-            "used": None if measurement is None else measurement.value,
-            "basis": None
-            if measurement is None or measurement.value is None
-            else measurement.basis.value,
-            "ratio": None if ratio is None else round(ratio, 6),
-            "action": self.action.value,
-            "confirms_capacity": self.confirms_capacity,
-            "method": None if measurement is None else measurement.method,
-            "measured_at": None if measurement is None else measurement.measured_at,
-            "source": self.quota.source,
-        }
-
+from data_platform_core.config.providers import GB as GB
+from data_platform_core.config.providers import GIB as GIB
+from data_platform_core.config.providers import INFO_RATIO as INFO_RATIO
+from data_platform_core.config.providers import RESTRICT_RATIO as RESTRICT_RATIO
+from data_platform_core.config.providers import STOP_RATIO as STOP_RATIO
+from data_platform_core.config.providers import Action as Action
+from data_platform_core.config.providers import Assessment as Assessment
+from data_platform_core.config.providers import Basis as Basis
+from data_platform_core.config.providers import Capability as Capability
+from data_platform_core.config.providers import Evidence as Evidence
+from data_platform_core.config.providers import Measurement as Measurement
+from data_platform_core.config.providers import Provider as Provider
+from data_platform_core.config.providers import ProviderStatus as ProviderStatus
+from data_platform_core.config.providers import Quota as Quota
+from data_platform_core.config.providers import (
+    UnsupportedCapabilityError as UnsupportedCapabilityError,
+)
+from data_platform_core.config.providers import gate as gate
 
 _R2_PRICING = "https://developers.cloudflare.com/r2/pricing/"
 _NEON_PLANS = "https://neon.com/docs/introduction/plans"
@@ -784,24 +582,3 @@ def assess(measurements: Iterable[Measurement]) -> list[Assessment]:
         for item in PROVIDERS.values()
         for quota in item.quotas
     ]
-
-
-def gate(assessments: Iterable[Assessment], *, essential: bool, large: bool) -> Action:
-    """Return the action that blocks this publication, or ``ok``.
-
-    Pass the assessments of the providers the publication writes to.
-
-    * Any figure at or above 95% (a lower bound or estimate included) blocks non-essential
-      publications.
-    * A large publication additionally needs every quota to be *measured* below 85%: an
-      unknown, lower-bound or estimated figure does not establish that capacity exists.
-    * Small publications are not blocked by unknown figures; callers report them.
-    """
-    worst = Action.OK
-    for item in assessments:
-        action = item.action
-        if action is Action.STOP_NON_ESSENTIAL and not essential:
-            return action
-        if large and not item.confirms_capacity:
-            worst = Action.RESTRICT_LARGE
-    return worst
