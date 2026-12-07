@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-from data_platform_lab import tables
+from data_platform_lab import parquet_rows, tables
 from data_platform_lab.analytical import export
 from data_platform_lab.cli.main import _COMMANDS
 from data_platform_lab.gcp.runtime import run
@@ -51,6 +51,8 @@ LOWER_LAYERS = (
     "data_platform_lab.mongodb.cli",
     "data_platform_lab.motherduck.cli",
     "data_platform_lab.motherduck.publication",
+    "data_platform_lab.mysql.publication",
+    "data_platform_lab.parquet_rows",
     "data_platform_lab.publishing.cli_support",
     "data_platform_lab.tidb.cli",
 )
@@ -110,7 +112,8 @@ def test_old_import_paths_name_the_same_objects() -> None:
         assert getattr(source, name) is getattr(tables, name)
     for name in ("PublicationError", "SourceTable", "canonical_sha256"):
         assert getattr(mysql_publication, name) is getattr(tables, name)
-    assert mysql_publication.read_parquet_rows is source.read_parquet_rows
+    assert mysql_publication.read_parquet_rows is parquet_rows.read_parquet_rows
+    assert source.read_parquet_rows is parquet_rows.read_parquet_rows
 
 
 def test_the_entry_point_installs_the_lakehouse_services() -> None:

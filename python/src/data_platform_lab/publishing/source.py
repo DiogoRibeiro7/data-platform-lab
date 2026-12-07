@@ -4,43 +4,23 @@ A :class:`SourceTable` is one verified Parquet table from the curated research a
 resolved by exact catalogue and Parquet SHA-256 pins (no implicit "latest", no new
 download). The table contract and content hashing (:class:`SourceTable`,
 :func:`canonical_sha256`) live in :mod:`data_platform_lab.tables` and are re-exported here,
-so existing imports keep working.
+so existing imports keep working, and so is the contract-checked Parquet reader
+(:func:`read_parquet_rows`, in :mod:`data_platform_lab.parquet_rows`).
 """
 
 from __future__ import annotations
 
-import math
-from collections.abc import Mapping, Sequence
-from importlib import import_module
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
 
 from data_platform_lab.config.object_storage import StorageRole, resolve_object_store
+from data_platform_lab.parquet_rows import read_parquet_rows as read_parquet_rows
 from data_platform_lab.research.catalog import DataCatalog, DatasetPin, ResearchDataError
 from data_platform_lab.tables import PublicationError as PublicationError
 from data_platform_lab.tables import Row as Row
 from data_platform_lab.tables import SourceTable as SourceTable
 from data_platform_lab.tables import canonical_sha256 as canonical_sha256
 from data_platform_lab.tables import canonical_value as canonical_value
-
-
-def read_parquet_rows(
-    path: Path, columns: Sequence[tuple[str, str]], expected_rows: int
-) -> tuple[Row, ...]:
-    """Read every row in contract column order, checking names, count and finite numbers."""
-    parquet: Any = import_module("pyarrow.parquet")
-    table = parquet.read_table(path)
-    names = [name for name, _ in columns]
-    if list(table.schema.names) != names:
-        raise PublicationError("Parquet columns differ from the table contract.")
-    if table.num_rows != expected_rows:
-        raise PublicationError("Parquet row count differs from the catalogue.")
-    rows = tuple(zip(*(table.column(name).to_pylist() for name in names), strict=True))
-    for row in rows:
-        for value in row:
-            if isinstance(value, float) and not math.isfinite(value):
-                raise PublicationError("A non-finite number cannot be published.")
-    return rows
 
 
 def source_from_catalog(
