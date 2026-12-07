@@ -140,7 +140,7 @@ module edges are cut:
 | `mongodb.capabilities` | `tidb` | use connectors.vector |
 | `motherduck.capabilities` | `tidb` | use connectors.vector |
 | `ingestion.registry_cli` | `serving.publish_cli` | shared parser helpers move to a pipelines CLI module |
-| `observability.ons_pay_monitor` | `observability.ons_pay_transform_audits` | module cycle |
+| `observability.ons_pay_transform_audits` | `observability.ons_pay_monitor` | module cycle: shared monitor records move to their own module |
 | `research.catalog` | `research.generic_archive` | manifest-parser registry |
 | `motherduck.account` | `publishing.cli_support` | output helper moves below the CLI layer |
 | `serving.postgres_service` | `serving.publish_plan` | table definitions are passed in, not imported |
