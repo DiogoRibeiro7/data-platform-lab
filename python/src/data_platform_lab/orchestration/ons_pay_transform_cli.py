@@ -6,6 +6,7 @@ import json
 import re
 from pathlib import Path
 
+from data_platform_lab.arguments import ArgumentError, SafeParser
 from data_platform_lab.curation.ons_pay import MODEL_VERSION
 from data_platform_lab.orchestration.ons_pay_transform import (
     TransformBusyError,
@@ -13,14 +14,13 @@ from data_platform_lab.orchestration.ons_pay_transform import (
     plan_ons_pay_transform,
     transform_ons_pay,
 )
-from data_platform_lab.serving.publish_cli import _ArgumentError, _Parser
 from data_platform_lab.storage import BlobStore, LocalBlobStore
 from data_platform_lab.storage.config import add_s3_arguments, s3_from_arguments
 
 
 def main(argv: list[str] | None = None) -> None:
     """Print JSON plans/results; use exit 1 for failure, 2 for invalid input, 3 for busy."""
-    parser = _Parser(
+    parser = SafeParser(
         prog="data-platform-lab ons-pay-transform",
         allow_abbrev=False,
         description="Transform a successful raw-load batch without downloading sources.",
@@ -38,10 +38,10 @@ def main(argv: list[str] | None = None) -> None:
     try:
         args = parser.parse_args(argv)
         if args.load_sha256 is not None and re.fullmatch(r"[0-9a-f]{64}", args.load_sha256) is None:
-            raise _ArgumentError("load-sha256 must be a lowercase SHA-256 digest.")
+            raise ArgumentError("load-sha256 must be a lowercase SHA-256 digest.")
         object_store = s3_from_arguments(args)
         if object_store is None and args.object_root is None:
-            raise _ArgumentError("Local transformation requires --object-root.")
+            raise ArgumentError("Local transformation requires --object-root.")
         object_root = (
             args.object_root.expanduser().resolve() if args.object_root is not None else None
         )
@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> None:
                 )
             )
             return
-    except (_ArgumentError, TransformError, OSError, RuntimeError, ValueError):
+    except (ArgumentError, TransformError, OSError, RuntimeError, ValueError):
         parser.exit(2, "Invalid transformation arguments or load evidence.\n")
     try:
         store: BlobStore

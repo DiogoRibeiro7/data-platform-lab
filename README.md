@@ -4,6 +4,8 @@ A hands-on data-engineering laboratory implemented in Python and JavaScript. The
 
 Milestone 3 adds optional infrastructure adapters without making those vendors part of the workflow architecture.
 
+The reusable parts of this repository are moving into separately versioned packages. The audit, migration inventory and architectural decisions are in [docs/architecture](docs/architecture/README.md); nothing has moved yet, and every existing command keeps working.
+
 ## Platform architecture
 
 ```mermaid

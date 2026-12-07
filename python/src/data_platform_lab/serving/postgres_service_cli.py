@@ -7,23 +7,20 @@ import os
 from collections.abc import Mapping
 from pathlib import Path
 
+from data_platform_lab.arguments import ArgumentError, SafeParser
+from data_platform_lab.config.neon import NeonEnvironmentError
+from data_platform_lab.config.neon import neon_connection_urls as _neon_connection_urls
 from data_platform_lab.serving.postgres_service import (
     PostgresServiceError,
     apply_migrations,
     preview_service,
     verify_service,
 )
-from data_platform_lab.serving.publish_cli import (
-    _ArgumentError,
-    _ConfigurationError,
-    _neon_connection_urls,
-    _Parser,
-)
 
 
 def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = None) -> None:
     """Return 0 for success, 1 for an unavailable/unready service, 2 for invalid input."""
-    parser = _Parser(prog="data-platform-lab postgres-service", allow_abbrev=False)
+    parser = SafeParser(prog="data-platform-lab postgres-service", allow_abbrev=False)
     parser.add_argument(
         "--env-file",
         type=Path,
@@ -36,7 +33,7 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
     )
     try:
         args = parser.parse_args(argv)
-    except _ArgumentError:
+    except ArgumentError:
         parser.exit(2, "Invalid PostgreSQL service arguments.\n")
     try:
         if not args.apply and not args.verify:
@@ -50,7 +47,7 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                         # Administrative DDL and migration SET commands must
                         # not use Neon's transaction-pooled DATABASE_URL.
                         dsn = _neon_connection_urls(args.env_file).get("DATABASE_URL_UNPOOLED")
-                    except _ConfigurationError:
+                    except NeonEnvironmentError:
                         parser.exit(2, "Cannot read the Neon PostgreSQL environment file.\n")
                 if not isinstance(dsn, str) or not dsn.strip():
                     parser.exit(

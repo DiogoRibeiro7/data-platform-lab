@@ -1,51 +1,17 @@
-"""Secret values that cannot leak through ``repr``, ``str``, logging or formatting."""
+"""Deprecated alias of :mod:`data_platform_core.config.secrets`; import that module instead.
 
-from __future__ import annotations
+The code moved to the ``data-platform-core`` package (ADR 0004). Importing this path binds the
+core module itself through ``sys.modules``, so both paths name one module object: its classes,
+functions, private helpers and module globals, including any attribute patched through either
+path. The explicit re-exports below are for static type checkers. This path is removed no earlier
+than Phase 9 (``docs/architecture/deprecations.md``).
+"""
 
-from collections.abc import Iterable
-from dataclasses import dataclass, field
+import sys
 
-REDACTED = "***"
+import data_platform_core.config.secrets as _core
+from data_platform_core.config.secrets import REDACTED as REDACTED
+from data_platform_core.config.secrets import Secret as Secret
+from data_platform_core.config.secrets import redact as redact
 
-
-@dataclass(frozen=True, slots=True)
-class Secret:
-    """Wrap a credential so accidental printing shows ``Secret(***)``.
-
-    Call :meth:`reveal` only at the point where a driver needs the raw value.
-    """
-
-    _value: str = field(repr=False)
-
-    def __post_init__(self) -> None:
-        if not isinstance(self._value, str) or not self._value:
-            raise ValueError("A secret must be a non-empty string.")
-
-    def reveal(self) -> str:
-        """Return the raw value for a driver call; never log the result."""
-        return self._value
-
-    def __repr__(self) -> str:
-        return f"Secret({REDACTED})"
-
-    def __str__(self) -> str:
-        return REDACTED
-
-    def __format__(self, format_spec: str) -> str:
-        return REDACTED
-
-
-def redact(text: str, secrets: Iterable[Secret | str]) -> str:
-    """Replace every occurrence of each secret in ``text`` with ``***``.
-
-    Longer secrets are replaced first so a secret that contains another is fully hidden.
-    Empty strings are ignored.
-    """
-    values = sorted(
-        {item.reveal() if isinstance(item, Secret) else item for item in secrets} - {""},
-        key=len,
-        reverse=True,
-    )
-    for value in values:
-        text = text.replace(value, REDACTED)
-    return text
+sys.modules[__name__] = _core

@@ -6,6 +6,7 @@ import json
 import math
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,6 +14,7 @@ import pytest
 from test_ons_pay_release_health import _policy, _prepare
 
 from data_platform_lab.cli.main import main as platform_main
+from data_platform_lab.observability import ons_pay_history_alerts
 from data_platform_lab.observability.ons_pay_history_alerts import (
     HistoryAlertError,
     HistoryAlertReport,
@@ -28,13 +30,21 @@ from data_platform_lab.serving.catalog import CuratedCatalog, VintageKey
 from data_platform_lab.serving.release_store import ReleaseStore
 
 
-def _record(root: Path, *, minutes: int = 0, maximum: float = 20.0) -> None:
+def _record(root: Path, *, minutes: int = 0, maximum: float = 20.0) -> datetime:
+    """Record one assessment and return its reference time.
+
+    Evaluate relative to the returned time, not a fresh clock reading: the
+    wall clock can step backwards (NTP, WSL host time sync) between the two,
+    which makes the assessment future-dated.
+    """
+    checked_at = datetime.now(UTC) + timedelta(minutes=minutes)
     report = assess_ons_pay_release(
         data_root=root,
         max_missing_pay_percent=maximum,
-        now=datetime.now(UTC) + timedelta(minutes=minutes),
+        now=checked_at,
     )
     ReleaseHealthArchive(root).record(report)
+    return checked_at
 
 
 def _checks(report: HistoryAlertReport) -> dict[str, tuple[str, int | float | None]]:
@@ -94,9 +104,10 @@ def test_prior_generation_health_cannot_satisfy_current_active_check(tmp_path: P
 
 def test_current_healthy_snapshot_passes_configured_non_drift_policies(tmp_path: Path) -> None:
     root, _, _ = _prepare(tmp_path)
-    _record(root, maximum=40)
+    recorded_at = _record(root, minutes=1, maximum=40)
     report = evaluate_ons_pay_history_alerts(
         data_root=root,
+        now=recorded_at + timedelta(minutes=1),
         max_assessment_age_hours=2,
         alert_after_unhealthy=2,
         max_unhealthy_share_percent=10,
@@ -235,9 +246,12 @@ def test_corrupted_active_parquet_has_no_comparable_missing_rate(tmp_path: Path)
     root, keys, _ = _prepare(tmp_path)
     curated_path = CuratedCatalog(root).get_vintage(keys[1]).artifacts["observations"].path
     curated_path.write_bytes(b"damaged Parquet")
-    _record(root)
+    recorded_at = _record(root, minutes=1)
     report = evaluate_ons_pay_history_alerts(
-        data_root=root, max_missing_pay_increase_pp=3, max_cumulative_missing_pay_drift_pp=8
+        data_root=root,
+        now=recorded_at + timedelta(minutes=1),
+        max_missing_pay_increase_pp=3,
+        max_cumulative_missing_pay_drift_pp=8,
     )
     assert _checks(report)["active_assessment"][0] == "pass"
     assert _checks(report)["missing_pay_increase_pp"][0] == "unavailable"
@@ -290,20 +304,24 @@ def test_alert_cli_json_and_explicit_prometheus_export_are_read_only(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root, _, _ = _prepare(tmp_path)
-    _record(root, maximum=40)
+    recorded_at = _record(root, minutes=1, maximum=40)
     store = ReleaseStore(root)
     head_before = store.head.read_bytes()
     events_before = {p.name: p.read_bytes() for p in store.events.glob("*.json")}
     records_before = {p.name: p.read_bytes() for p in ReleaseHealthArchive(root).records.glob("*")}
     prefix = ["ons-pay-release", "--data-root", str(root), "alerts"]
+    # The CLI has no reference-time option; pin the one it evaluates at.
+    pinned = partial(evaluate_ons_pay_history_alerts, now=recorded_at + timedelta(minutes=1))
 
-    platform_main([*prefix, "--max-assessment-age-hours", "1", "--alert-after-unhealthy", "2"])
+    with patch.object(ons_pay_history_alerts, "evaluate_ons_pay_history_alerts", pinned):
+        platform_main([*prefix, "--max-assessment-age-hours", "1", "--alert-after-unhealthy", "2"])
     body = json.loads(capsys.readouterr().out)
     assert body["status"] == "ok" and body["active_generation"] == 2
     assert body["checks"][0]["name"] == "active_assessment"
 
     textfile = tmp_path / "release-alerts.prom"
-    platform_main([*prefix, "--format", "prometheus", "--textfile", str(textfile)])
+    with patch.object(ons_pay_history_alerts, "evaluate_ons_pay_history_alerts", pinned):
+        platform_main([*prefix, "--format", "prometheus", "--textfile", str(textfile)])
     metrics = capsys.readouterr().out
     assert textfile.read_text(encoding="utf-8") == metrics
     assert "dpl_ons_pay_history_alert" in metrics

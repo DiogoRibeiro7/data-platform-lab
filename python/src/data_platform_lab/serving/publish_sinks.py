@@ -13,6 +13,7 @@ from datetime import date
 from typing import Literal, Protocol, cast
 
 from data_platform_lab.serving.catalog import VintageKey
+from data_platform_lab.serving.postgres_service import ColumnDefinition
 from data_platform_lab.serving.publish_plan import (
     _NULLABLE_FIELDS,
     _TABLES,
@@ -142,6 +143,22 @@ def postgres_schema_sql(table: TableName) -> str:
     return (
         f"CREATE TABLE IF NOT EXISTS {_table_name(table)} (\n  " + ",\n  ".join(definitions) + "\n)"
     )
+
+
+def postgres_service_tables() -> dict[str, tuple[ColumnDefinition, ...]]:
+    """Describe both Gold tables for the persistent dataset service's schema checks.
+
+    Columns, types and nullability are the ones :func:`postgres_schema_sql` declares, keyed by
+    the ``public`` table name. Pass the result as ``tables`` to the service's
+    ``verify_service`` or ``apply_migrations``.
+    """
+    return {
+        f"public.{_table_name(table)}": tuple(
+            ColumnDefinition(name, _SQL_TYPES[name], name in _NULLABLE_FIELDS)
+            for name in ("record_id", "model_version", *contract.columns)
+        )
+        for table, contract in _TABLES.items()
+    }
 
 
 def postgres_upsert_sql(table: TableName) -> str:

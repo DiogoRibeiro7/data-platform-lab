@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid5
 
+from data_platform_lab.arguments import SafeParser
 from data_platform_lab.curation.ons_pay import DATASET_ID
 from data_platform_lab.ingestion.registry_fetch import RegistryFetchOptions
 from data_platform_lab.orchestration.ons_pay_refresh import (
@@ -21,7 +22,7 @@ from data_platform_lab.orchestration.ons_pay_refresh import (
     plan_ons_pay_refresh,
     refresh_ons_pay,
 )
-from data_platform_lab.serving.publish_cli import _Parser, _postgres_address, run_publication
+from data_platform_lab.serving.publish_cli import _postgres_address, run_publication
 from data_platform_lab.serving.publish_evidence import (
     PublicationArchive,
     validate_attempt_id,
@@ -37,7 +38,7 @@ TABLES: tuple[TableName, TableName] = ("geography_year", "local_authority_yoy")
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = _Parser(
+    parser = SafeParser(
         prog="data-platform-lab ons-pay-postgres",
         description="Preview or explicitly ingest, curate and publish both pinned ONS Gold tables.",
         allow_abbrev=False,
@@ -235,6 +236,7 @@ def _apply(
     import psycopg
 
     from data_platform_lab.serving.postgres_service import verify_service
+    from data_platform_lab.serving.publish_sinks import postgres_service_tables
 
     with psycopg.connect(dsn, autocommit=False, connect_timeout=10) as connection:
         for setting, value in (
@@ -246,7 +248,7 @@ def _apply(
                 "SELECT pg_catalog.set_config(%s, %s, false)", (setting, value)
             ).close()
         connection.commit()
-        if verify_service(connection)["status"] != "ready":
+        if verify_service(connection, tables=postgres_service_tables())["status"] != "ready":
             raise ValueError("Persistent PostgreSQL service is not ready.")
         store = storage.open() if storage is not None else LocalBlobStore(args.object_root)
         refreshed = refresh_ons_pay(sources=[source], store=store, output_root=args.data_root)

@@ -1,11 +1,20 @@
-"""Explicit, transactional migrations and read-only readiness for curated PostgreSQL."""
+"""Explicit, transactional migrations and read-only readiness for curated PostgreSQL.
+
+Readiness compares each managed data table with the column definitions it is given. The
+default, :data:`MANAGED_TABLES`, describes the tables the packaged migration creates; ONS
+callers pass the publisher's own definitions
+(:func:`data_platform_lab.serving.publish_sinks.postgres_service_tables`), so this module
+imports nothing from the publisher.
+"""
 
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from importlib.resources import files
-from typing import TYPE_CHECKING, Any
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any, NamedTuple, TypeAlias
 
 if TYPE_CHECKING:
     from psycopg import Connection
@@ -42,6 +51,57 @@ _PUBLICATION_COLUMNS = (
     ("published_at", "timestamp with time zone"),
     ("evidence_path", "text"),
 )
+
+
+class ColumnDefinition(NamedTuple):
+    """One column of a managed data table, as its migration declares it."""
+
+    name: str
+    sql_type: str
+    """The declared DDL type, for example ``CHAR(64)`` or ``DOUBLE PRECISION``."""
+    nullable: bool
+
+
+TableDefinitions: TypeAlias = Mapping[str, Sequence[ColumnDefinition]]
+"""Columns in declaration order, keyed by schema-qualified table name."""
+
+MANAGED_TABLES: TableDefinitions = MappingProxyType(
+    {
+        "public.ons_pay_geography_year": (
+            ColumnDefinition("record_id", "CHAR(64)", False),
+            ColumnDefinition("model_version", "INTEGER", False),
+            ColumnDefinition("geography", "TEXT", False),
+            ColumnDefinition("pay_year", "INTEGER", False),
+            ColumnDefinition("areas_total", "INTEGER", False),
+            ColumnDefinition("areas_with_pay", "INTEGER", False),
+            ColumnDefinition("areas_without_pay", "INTEGER", False),
+            ColumnDefinition("min_area_weekly_pay_gbp", "DOUBLE PRECISION", True),
+            ColumnDefinition("median_area_weekly_pay_gbp", "DOUBLE PRECISION", True),
+            ColumnDefinition("max_area_weekly_pay_gbp", "DOUBLE PRECISION", True),
+            ColumnDefinition("source_sha256", "CHAR(64)", False),
+            ColumnDefinition("registry_commit", "CHAR(40)", False),
+        ),
+        "public.ons_pay_local_authority_yoy": (
+            ColumnDefinition("record_id", "CHAR(64)", False),
+            ColumnDefinition("model_version", "INTEGER", False),
+            ColumnDefinition("area_code", "TEXT", False),
+            ColumnDefinition("area_name", "TEXT", False),
+            ColumnDefinition("reference_date", "DATE", False),
+            ColumnDefinition("pay_year", "INTEGER", False),
+            ColumnDefinition("weekly_pay_gbp", "DOUBLE PRECISION", True),
+            ColumnDefinition("status_code", "TEXT", True),
+            ColumnDefinition("previous_year", "INTEGER", True),
+            ColumnDefinition("previous_weekly_pay_gbp", "DOUBLE PRECISION", True),
+            ColumnDefinition("yoy_nominal_pct", "DOUBLE PRECISION", True),
+            ColumnDefinition("source_sha256", "CHAR(64)", False),
+            ColumnDefinition("registry_commit", "CHAR(40)", False),
+        ),
+    }
+)
+"""The data tables migration 0001 creates, in the order the checks inspect them.
+
+A test keeps them equal to the ONS publisher's definitions.
+"""
 
 
 class PostgresServiceError(RuntimeError):
@@ -132,22 +192,22 @@ def _columns(connection: Connection[Any], relation: str) -> list[tuple[Any, ...]
     )
 
 
-def _schemas_match(connection: Connection[Any]) -> bool:
-    """Refuse incompatible pre-existing tables instead of silently accepting IF NOT EXISTS."""
-    # Keep CLI help and metadata-only previews independent of optional analytics imports.
-    from data_platform_lab.serving.publish_plan import _NULLABLE_FIELDS, _TABLES
-    from data_platform_lab.serving.publish_sinks import _SQL_TYPES
+def _expected_columns(columns: Sequence[ColumnDefinition]) -> list[tuple[str, str, bool]]:
+    """Spell declared columns as the catalogue reports them: name, format_type, NOT NULL."""
+    return [
+        (
+            column.name,
+            column.sql_type.lower().replace("char(", "character("),
+            not column.nullable,
+        )
+        for column in columns
+    ]
 
-    for table, contract in _TABLES.items():
-        expected = [
-            (
-                name,
-                _SQL_TYPES[name].lower().replace("char(", "character("),
-                name not in _NULLABLE_FIELDS,
-            )
-            for name in ("record_id", "model_version", *contract.columns)
-        ]
-        relation = f"public.ons_pay_{table}"
+
+def _schemas_match(connection: Connection[Any], tables: TableDefinitions = MANAGED_TABLES) -> bool:
+    """Refuse incompatible pre-existing tables instead of silently accepting IF NOT EXISTS."""
+    for relation, columns in tables.items():
+        expected = _expected_columns(columns)
         if _columns(connection, relation) != expected:
             return False
         if not _primary_key(connection, relation):
@@ -232,7 +292,9 @@ def _grants_safe(connection: Connection[Any]) -> bool:
     ).fetchone() == (True, True, True, False, False, False)
 
 
-def _checks(connection: Connection[Any]) -> dict[str, bool]:
+def _checks(
+    connection: Connection[Any], tables: TableDefinitions = MANAGED_TABLES
+) -> dict[str, bool]:
     present = connection.execute(
         "SELECT count(*) FROM unnest(%s::text[]) name "
         "WHERE pg_catalog.to_regclass(name) IS NOT NULL",
@@ -243,17 +305,22 @@ def _checks(connection: Connection[Any]) -> dict[str, bool]:
         "relations_present": present,
         "roles_safe": roles,
         "migration_history_matches": present and _ledger(connection) == _expected_history(),
-        "table_contracts_match": present and _schemas_match(connection),
+        "table_contracts_match": present and _schemas_match(connection, tables),
         "privileges_match": present and roles and _grants_safe(connection),
     }
 
 
-def verify_service(connection: Connection[Any]) -> dict[str, object]:
-    """Inspect readiness in a read-only transaction; never create or repair objects."""
+def verify_service(
+    connection: Connection[Any], *, tables: TableDefinitions = MANAGED_TABLES
+) -> dict[str, object]:
+    """Inspect readiness in a read-only transaction; never create or repair objects.
+
+    ``tables`` are the column definitions each managed data table must match.
+    """
     _require_idle(connection)
     try:
         _configure(connection, readonly=True)
-        checks = _checks(connection)
+        checks = _checks(connection, tables)
         return {
             "operation": "verify",
             "writes": False,
@@ -264,12 +331,15 @@ def verify_service(connection: Connection[Any]) -> dict[str, object]:
         connection.rollback()
 
 
-def apply_migrations(connection: Connection[Any]) -> dict[str, object]:
+def apply_migrations(
+    connection: Connection[Any], *, tables: TableDefinitions = MANAGED_TABLES
+) -> dict[str, object]:
     """Apply known pending migrations atomically, preserving rows and existing metadata.
 
     The caller explicitly opts into this operation and owns the idle connection.
     A nonblocking advisory transaction lock prevents concurrent migration runners.
-    Schema, role or history drift rolls back the entire application.
+    Schema, role or history drift rolls back the entire application; ``tables`` are the
+    column definitions each managed data table must match afterwards.
     """
     _require_idle(connection)
     try:
@@ -291,7 +361,7 @@ def apply_migrations(connection: Connection[Any]) -> dict[str, object]:
                 (item.version, item.name, item.sha256),
             )
             applied.append(item.version)
-        checks = _checks(connection)
+        checks = _checks(connection, tables)
         if not all(checks.values()):
             raise PostgresServiceError("Dataset schema or roles require operator inspection.")
         connection.commit()

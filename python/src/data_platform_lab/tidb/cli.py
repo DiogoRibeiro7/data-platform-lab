@@ -48,7 +48,6 @@ from data_platform_lab.publishing.cli_support import (
 )
 from data_platform_lab.publishing.cli_support import add_pin_arguments as _pins
 from data_platform_lab.publishing.cli_support import emit as _emit
-from data_platform_lab.research.catalog import ResearchDataError
 from data_platform_lab.tidb import capabilities, identities, quota
 
 __all__ = ["EXIT_CONFIGURATION", "EXIT_DATABASE", "EXIT_REJECTED", "main"]
@@ -275,7 +274,7 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
         fail(EXIT_CONFIGURATION, error.describe())
     except MySQLError as error:
         fail(EXIT_DATABASE, {"error": str(error), "code": error.code})
-    except (Rejected, PublicationError, ResearchDataError) as error:
+    except (Rejected, PublicationError) as error:
         fail(EXIT_REJECTED, {"error": str(error)})
     except identities.ProvisioningError as error:
         fail(EXIT_REJECTED, {"error": str(error)})

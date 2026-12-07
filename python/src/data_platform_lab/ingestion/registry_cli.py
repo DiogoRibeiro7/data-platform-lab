@@ -7,18 +7,18 @@ import json
 import os
 from pathlib import Path
 
+from data_platform_lab.arguments import ArgumentError, SafeParser
 from data_platform_lab.ingestion.registry_fetch import (
     RegistryFetchOptions,
     ingest_registry_fetch,
     plan_registry_fetch,
 )
 from data_platform_lab.ingestion.registry_handoff import HandoffError, ingest_handoff
-from data_platform_lab.serving.publish_cli import _ArgumentError, _Parser
 from data_platform_lab.storage import BlobStore, LocalBlobStore, S3BlobStore
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = _Parser(
+    parser = SafeParser(
         description="Ingest a SHA-pinned canonical registry handoff into a local or S3 store.",
         allow_abbrev=False,
     )
@@ -148,8 +148,8 @@ def main(argv: list[str] | None = None) -> None:
                 args.reuse_verified,
             )
         ):
-            raise _ArgumentError("Fetch selection, limits and --dry-run require --fetch.")
-    except (_ArgumentError, HandoffError) as exc:
+            raise ArgumentError("Fetch selection, limits and --dry-run require --fetch.")
+    except (ArgumentError, HandoffError) as exc:
         print(json.dumps({"error": {"code": "invalid_arguments", "message": str(exc)}}))
         raise SystemExit(2) from None
     try:

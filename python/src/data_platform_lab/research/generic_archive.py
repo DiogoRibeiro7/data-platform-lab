@@ -21,10 +21,11 @@ from data_platform_lab.research.catalog import (
     canonical,
     hash_value,
     read_file,
+    register_manifest_parser,
     sha256,
 )
-from data_platform_lab.research.definitions import Definition
 from data_platform_lab.research.inventory import read_inventory
+from data_platform_lab.research.registry import Definition
 
 _REPOSITORY = "DiogoRibeiro7/data"
 _RESERVED = {"gdp-resilience", "ons-pay"}
@@ -425,3 +426,11 @@ def from_generic(
     finally:
         connection.close()
     return manifest, tuple(candidates)
+
+
+def register() -> None:
+    """Register the schema version 2 manifest parser with the catalogue (idempotent)."""
+    register_manifest_parser(2, parse_generic_manifest)
+
+
+register()

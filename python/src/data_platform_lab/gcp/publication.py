@@ -36,7 +36,7 @@ from typing import Any
 from data_platform_lab.config.gcp import BigQuerySettings
 from data_platform_lab.gcp.bigquery import BigQueryAdapter, JobInfo
 from data_platform_lab.gcp.firestore import FirestoreAdapter
-from data_platform_lab.publishing.source import PublicationError, SourceTable, canonical_sha256
+from data_platform_lab.tables import PublicationError, SourceTable, canonical_sha256
 
 LEDGER_COLLECTION = "dpl_bigquery_publications"
 SANDBOX_EXPIRY_DAYS = 60

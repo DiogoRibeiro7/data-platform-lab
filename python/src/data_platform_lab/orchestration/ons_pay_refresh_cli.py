@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from data_platform_lab.arguments import ArgumentError, SafeParser
 from data_platform_lab.curation.ons_pay import DATASET_ID
 from data_platform_lab.ingestion.registry_fetch import RegistryFetchOptions
 from data_platform_lab.orchestration.ons_pay_job_preparation import (
@@ -23,7 +24,6 @@ from data_platform_lab.orchestration.ons_pay_refresh import (
     refresh_ons_pay,
 )
 from data_platform_lab.orchestration.ons_pay_refresh_job import RefreshJobError, load_refresh_job
-from data_platform_lab.serving.publish_cli import _ArgumentError, _Parser
 from data_platform_lab.storage import BlobStore, LocalBlobStore
 from data_platform_lab.storage.config import (
     StorageConfigurationError,
@@ -33,7 +33,7 @@ from data_platform_lab.storage.config import (
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = _Parser(
+    parser = SafeParser(
         prog="data-platform-lab ons-pay-refresh",
         description="Verify, ingest and curate pinned ONS pay vintages, or stop after raw loading.",
         allow_abbrev=False,
@@ -141,7 +141,7 @@ def main(argv: list[str] | None = None) -> None:
                     args.key_prefix,
                 )
             ):
-                raise _ArgumentError("Saved job settings cannot be overridden; edit the job file.")
+                raise ArgumentError("Saved job settings cannot be overridden; edit the job file.")
             job = load_refresh_job(args.job)
             sources = list(job.sources)
             object_root, output_root = job.object_root, job.output_root
@@ -176,7 +176,7 @@ def main(argv: list[str] | None = None) -> None:
             ]
         else:
             if any(value is not None for value in fetch_settings):
-                raise _ArgumentError("Fetch limits require --fetch-source.")
+                raise ArgumentError("Fetch limits require --fetch-source.")
             sources = [RefreshSource(manifest, checkout) for manifest, checkout in args.source]
         if args.job is None:
             object_store = s3_from_arguments(args)
@@ -191,7 +191,7 @@ def main(argv: list[str] | None = None) -> None:
                 if isinstance(source, RefreshSource)
             ):
                 parser.error("object and output roots must remain outside canonical Git checkouts")
-    except (_ArgumentError, RefreshJobError, StorageConfigurationError) as exc:
+    except (ArgumentError, RefreshJobError, StorageConfigurationError) as exc:
         parser.exit(2, f"{exc}\n")
 
     if args.save_job is not None:

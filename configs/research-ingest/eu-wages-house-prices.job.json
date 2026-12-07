@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "registry_commit": "e3593ffedffc3e27e94cf9866bc9bb449d03b1f1",
+  "recipe": "configs/research-ingest/eu-wages-house-prices.recipe.json"
+}

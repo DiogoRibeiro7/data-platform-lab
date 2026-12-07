@@ -1,41 +1,50 @@
-"""TiDB vector helpers: validated literals, distance SQL and deterministic synthetic vectors.
+"""TiDB vector helpers: validated literals and distance SQL.
 
-No embedding model is called. Tests and probes use :func:`synthetic_vectors`, whose
-components are multiples of 1/1024 in [-1, 1] and so survive TiDB's float32 storage exactly.
+The provider-neutral pieces (validation, exact distances, deterministic synthetic vectors) live
+in :mod:`data_platform_lab.vector` and are re-exported here unchanged.
 """
 
 from __future__ import annotations
 
-import hashlib
-import math
 import re
 import struct
 from collections.abc import Sequence
-from typing import Literal
 
 from data_platform_lab.mysql.client import quote_identifier
+from data_platform_lab.vector import (
+    MAX_DIMENSIONS,
+    Distance,
+    Vector,
+    check_dimensions,
+    cosine_distance,
+    distance,
+    l2_distance,
+    nearest,
+    synthetic_vectors,
+)
+from data_platform_lab.vector import validate as _validate
 
-Distance = Literal["cosine", "l2"]
-MAX_DIMENSIONS = 16_383
+__all__ = [
+    "MAX_DIMENSIONS",
+    "Distance",
+    "Vector",
+    "column_type",
+    "cosine_distance",
+    "distance",
+    "distance_sql",
+    "float32",
+    "index_sql",
+    "knn_sql",
+    "l2_distance",
+    "nearest",
+    "parse_vector",
+    "synthetic_vectors",
+    "vector_literal",
+]
+
 _FUNCTIONS: dict[str, str] = {"cosine": "VEC_COSINE_DISTANCE", "l2": "VEC_L2_DISTANCE"}
 _NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 _VECTOR_TEXT = re.compile(rf"\[\s*(?:{_NUMBER}(?:\s*,\s*{_NUMBER})*)?\s*\]")
-
-Vector = tuple[float, ...]
-
-
-def _validate(values: Sequence[float]) -> Vector:
-    if not 1 <= len(values) <= MAX_DIMENSIONS:
-        raise ValueError(f"A vector needs 1 to {MAX_DIMENSIONS} dimensions.")
-    result: list[float] = []
-    for value in values:
-        if isinstance(value, bool) or not isinstance(value, int | float):
-            raise ValueError("Vector components must be numbers.")
-        number = float(value)
-        if not math.isfinite(number):
-            raise ValueError("Vector components must be finite.")
-        result.append(number)
-    return tuple(result)
 
 
 def vector_literal(values: Sequence[float]) -> str:
@@ -63,60 +72,7 @@ def float32(values: Sequence[float]) -> Vector:
 
 
 def column_type(dimensions: int) -> str:
-    if type(dimensions) is not int or not 1 <= dimensions <= MAX_DIMENSIONS:
-        raise ValueError(f"Dimensions must be 1 to {MAX_DIMENSIONS}.")
-    return f"VECTOR({dimensions})"
-
-
-def synthetic_vectors(count: int, dimensions: int, *, seed: str = "dpl") -> list[Vector]:
-    """Deterministic pseudo-random vectors whose components are exact in float32."""
-    if not 1 <= count <= 100_000:
-        raise ValueError("count must be 1 to 100000.")
-    column_type(dimensions)
-    vectors: list[Vector] = []
-    for row in range(count):
-        components: list[float] = []
-        for index in range(dimensions):
-            digest = hashlib.sha256(f"{seed}:{row}:{index}".encode()).digest()
-            components.append((int.from_bytes(digest[:2], "big") % 2049 - 1024) / 1024)
-        if not any(components):
-            components[0] = 1.0  # cosine distance needs a non-zero vector
-        vectors.append(tuple(components))
-    return vectors
-
-
-def cosine_distance(left: Sequence[float], right: Sequence[float]) -> float:
-    a, b = _validate(left), _validate(right)
-    if len(a) != len(b):
-        raise ValueError("Vectors differ in dimension.")
-    norm = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
-    if norm == 0:
-        raise ValueError("Cosine distance is undefined for a zero vector.")
-    return 1.0 - sum(x * y for x, y in zip(a, b, strict=True)) / norm
-
-
-def l2_distance(left: Sequence[float], right: Sequence[float]) -> float:
-    a, b = _validate(left), _validate(right)
-    if len(a) != len(b):
-        raise ValueError("Vectors differ in dimension.")
-    return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b, strict=True)))
-
-
-def distance(kind: Distance, left: Sequence[float], right: Sequence[float]) -> float:
-    return cosine_distance(left, right) if kind == "cosine" else l2_distance(left, right)
-
-
-def nearest(
-    query: Sequence[float], vectors: Sequence[Sequence[float]], k: int, kind: Distance
-) -> list[tuple[int, float]]:
-    """Exact k nearest neighbours as ``(index, distance)``, ties broken by index."""
-    if not 1 <= k <= len(vectors):
-        raise ValueError("k must be between 1 and the number of vectors.")
-    scored = sorted(
-        ((index, distance(kind, query, vector)) for index, vector in enumerate(vectors)),
-        key=lambda pair: (pair[1], pair[0]),
-    )
-    return scored[:k]
+    return f"VECTOR({check_dimensions(dimensions)})"
 
 
 def distance_sql(kind: Distance, column: str) -> str:

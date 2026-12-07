@@ -37,8 +37,7 @@ from data_platform_lab.publishing.cli_support import (
     EXIT_REJECTED,
     Rejected,
 )
-from data_platform_lab.publishing.source import PublicationError
-from data_platform_lab.research.catalog import ResearchDataError
+from data_platform_lab.tables import PublicationError
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,7 +121,8 @@ def run(command: Callable[[], None], sessions: list[Session]) -> None:
         fail(EXIT_CONFIGURATION, error.describe())
     except GcpError as error:
         fail(EXIT_DATABASE, error.describe())
-    except (GcpPolicyError, Rejected, PublicationError, ResearchDataError) as error:
+    except (GcpPolicyError, Rejected, PublicationError) as error:
+        # A pinned source the catalogue refuses arrives as a PublicationError (SourceResolver).
         fail(EXIT_REJECTED, {"error": str(error)})
     except ValueError as error:
         # Argument validation (operators, limits, parameter types); messages are fixed text.

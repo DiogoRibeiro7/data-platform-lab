@@ -150,6 +150,15 @@ def test_capability_index_ranks_verified_first() -> None:
     assert all(name != "cloudflare-r2" for name, _ in offered)
 
 
+def test_a_provider_with_verified_capabilities_is_not_marked_unverified() -> None:
+    # A capability is only ever marked verified after a probe passed against the real
+    # service, so the provider itself has been verified.
+    for entry in PROVIDERS.values():
+        if Evidence.VERIFIED in entry.capabilities.values():
+            assert entry.status is not ProviderStatus.UNVERIFIED, entry.provider_id
+    assert provider("mongodb-atlas").status is ProviderStatus.OPERATIONAL
+
+
 def test_inactive_google_services_are_registered_but_never_offered() -> None:
     for name, capability in (
         ("gcs", Capability.OBJECT_STORAGE),

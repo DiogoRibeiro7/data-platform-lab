@@ -1,27 +1,15 @@
-"""Run metadata persistence boundary."""
+"""Deprecated alias of :mod:`data_platform_core.metadata.store`; import that module instead.
 
-from __future__ import annotations
+The code moved to the ``data-platform-core`` package (ADR 0004). Importing this path binds the
+core module itself through ``sys.modules``, so both paths name one module object: its classes,
+functions, private helpers and module globals, including any attribute patched through either
+path. The explicit re-exports below are for static type checkers. This path is removed no earlier
+than Phase 9 (``docs/architecture/deprecations.md``).
+"""
 
-from typing import Protocol, runtime_checkable
+import sys
 
-from data_platform_lab.observability import RunMetadata
+import data_platform_core.metadata.store as _core
+from data_platform_core.metadata.store import RunStore as RunStore
 
-
-@runtime_checkable
-class RunStore(Protocol):
-    """Minimal durable history contract for pipeline runs."""
-
-    def save(self, metadata: RunMetadata) -> None:
-        """Insert or replace one run snapshot."""
-
-    def get(self, pipeline_name: str, run_id: str) -> RunMetadata | None:
-        """Return one run snapshot if present."""
-
-    def list_recent(self, limit: int = 20) -> list[RunMetadata]:
-        """Return recent runs ordered newest first."""
-
-    def acquire_claim(self, pipeline_name: str, run_id: str) -> bool:
-        """Atomically claim one run identity for exclusive processing."""
-
-    def release_claim(self, pipeline_name: str, run_id: str) -> None:
-        """Release a previously acquired processing claim."""
+sys.modules[__name__] = _core
