@@ -218,6 +218,100 @@ their subcommands, the configuration CLI's reports and errors, the provider look
 the capability reports, the probe vectors and the default source cache with output frozen from
 the pre-shim code.
 
+## data-platform-lakehouse v0.2.0
+
+The lab now depends on `data-platform-lakehouse` at tag `v0.2.0` (commit `5acef0c`) with the
+`pyarrow` and `iceberg` extras. They name only drivers the lab always installs: pyarrow, and
+pyiceberg 0.11.1 (with its `pyarrow`, `s3fs` and `sql-postgres` extras) with psycopg 3, under the
+lab's own constraints. DuckDB, the lakehouse's third driver, stays behind the lab's own extras, so
+the installed distributions are the same as before, with or without extras; the only addition is
+`data-platform-lakehouse` itself. Lakehouse 0.2.0 requires the same core and connectors tags as
+the lab (`v0.2.0`, connectors with its `s3` extra). Its modules were extracted from lab commit
+`d8ad4d5`; at `f3e6bb3` the lab copies differed from them only in their imports, in docstring
+cross-references and in the differences listed below.
+
+| Lab path (deprecated) | Replacement | Kind | Removed no earlier than |
+|---|---|---|---|
+| `data_platform_lab.research.raw` | `data_platform_lakehouse.raw.mirror` | alias | Phase 9 |
+| `data_platform_lab.research.raw_extensions` | `data_platform_lakehouse.raw.extensions` | alias | Phase 9 |
+| `data_platform_lab.research.raw_cli` | `data_platform_lakehouse.raw.cli` | alias | Phase 9 |
+| `data_platform_lab.research.inventory` | `data_platform_lakehouse.raw.inventory` | alias | Phase 9 |
+| `data_platform_lab.research.inventory_cli` | `data_platform_lakehouse.raw.inventory_cli` | alias | Phase 9 |
+| `data_platform_lab.research.registry` | `data_platform_lakehouse.archive.registry` | alias | Phase 9 |
+| `data_platform_lab.research.catalog` | `data_platform_lakehouse.archive.catalogue` | alias | Phase 9 |
+| `data_platform_lab.curation.generic` | `data_platform_lakehouse.curation.generic` | alias | Phase 9 |
+| `data_platform_lab.curation.generic_cli` | `data_platform_lakehouse.curation.cli` | alias | Phase 9 |
+| `data_platform_lab.research.generic_archive` | `data_platform_lakehouse.archive.generic` | alias | Phase 9 |
+| `data_platform_lab.research.cli` | `data_platform_lakehouse.archive.cli` | alias | Phase 9 |
+| `data_platform_lab.research.partitioned` | `data_platform_lakehouse.archive.partitioned` | alias | Phase 9 |
+| `data_platform_lab.research.partitioned_cli` | `data_platform_lakehouse.archive.partitioned_cli` | alias | Phase 9 |
+| `data_platform_lab.iceberg.catalog` | `data_platform_lakehouse.iceberg.catalog` | alias | Phase 9 |
+| `data_platform_lab.iceberg.store` | `data_platform_lakehouse.iceberg.store` | alias | Phase 9 |
+| `data_platform_lab.analytical.export` | `data_platform_lakehouse.parquet.export` | alias | Phase 9 |
+| `data_platform_lab.publishing.source` | `data_platform_lakehouse.archive.source` | alias | Phase 9 |
+| `data_platform_lab.research.definitions`: `DEFINITIONS`, `unit`, `register` | `data_platform_lakehouse.archive.models_v1` | partial | Phase 9 |
+
+Differences from the lab copies, and how the lab keeps its behaviour:
+
+- **One set of registries.** The research registries (`MODELS`, `MANIFEST_PARSERS` and
+  `COMMANDS` in `archive.registry`) and the raw contract resolvers (`CONTRACT_RESOLVERS` in
+  `raw.extensions`) are now the lakehouse's extension points, and the CLI operation tables, the
+  manifest-parser table and the registered contract resolver are module state of the lakehouse
+  modules. Every lab path names the same objects, so they exist once. The lab's package root
+  adds its loaders to them, as it added them to its own: the model definitions, the schema
+  version 2 manifest parser, the research-data operations (`models`, `archive-gdp`,
+  `archive-ons` and `resolve`) and the Medium-Blog contract resolver.
+- **Automatic registrations.** Importing `data_platform_lakehouse.archive` adds two loaders of
+  its own, which run before the lab's: they register the frozen v1 model definitions
+  (`archive.models_v1`) and the schema version 2 manifest parser (`archive.generic`). The lab's
+  loaders register the same objects, so whichever runs second is a no-op. The archive registry
+  refuses a different definition or unit resolver under a registered dataset ID, and a different
+  parser for a registered schema version.
+- **v1 definitions.** `research.definitions` re-exports `DEFINITIONS`, `unit` and `register` from
+  `archive.models_v1` (and `Definition` and `register_definitions` from the archive registry), and
+  keeps `ONS`, `columns` and `describe_models`, which the lab's adapters and the `models` report
+  use. It no longer builds the table: the builders, which derived it from the GDP curation and
+  serving code and the ONS schemas, are a drift test in
+  `python/tests/test_lakehouse_compatibility.py`, which checks that they still build exactly the
+  lakehouse's table and unit resolver. The names the module bound only to build the table (`A10`,
+  `A64`, `CWON`, `WDI`, `EUROSTAT_COLUMNS`, `EUROSTAT_KEY`, `WORLD_BANK_COLUMNS`,
+  `WORLD_BANK_KEY` and `TABLES`) are gone from it; nothing imported them from there, and their
+  own modules still define them.
+- **Script mode.** Run with `python -m`, each CLI path (`research.raw_cli`,
+  `research.inventory_cli`, `curation.generic_cli`, `research.cli` and
+  `research.partitioned_cli`) is `__main__` and runs the lakehouse module's `main`, which reads
+  the registrations the lab's package root adds. Imported, the path is the lakehouse module.
+- **Docstrings.** Cross-references to lab modules name the core, connectors or lakehouse modules,
+  and the docstrings of `archive.registry` and `raw.extensions` say that a composition root (here
+  the lab's package root) adds their loaders.
+- **Lab strings.** The `prog` strings (`data-platform-lab raw-data`, `raw-inventory`,
+  `generic-curate` and `partitioned-data`), the research-data description, the default cache
+  roots under `~/.cache/dpl/raw` and `~/.cache/data-platform-lab/research`, the
+  `DiogoRibeiro7/data` registry repository and every message are unchanged.
+
+Not deprecated:
+- the packages `data_platform_lab.research`, `.curation`, `.iceberg`, `.analytical` and
+  `.publishing`, whose `__init__` modules stay in the lab;
+- `data_platform_lab.research.definitions` itself (`ONS`, `columns` and `describe_models`), the
+  research adapters (`adapters`, `adapters_cli`), article contracts (`contracts`,
+  `contracts_cli`), raw contracts (`raw_contracts`, `raw_contracts_cli`), the GDP and ONS
+  curation and serving code, and `data_platform_lab.iceberg.cli`, which stay in the lab;
+- `data_platform_lab.cli.main`, which dispatches `raw-data`, `raw-inventory`, `generic-curate`,
+  `research-data` and `partitioned-data` to the lakehouse CLIs and still installs
+  `publishing.source.resolve_pinned_source` and `analytical.export.export_parquet` in the
+  connectors CLI support.
+
+The connectors v0.2.0 section lists `analytical.export` and `publishing.source` as staying in the
+lab, and the core v0.2.0 section the research registries and raw contract resolvers as lab
+objects: both were true at that tag, and the rows above supersede them. `__module__` of the moved
+classes and functions is now `data_platform_lakehouse...`. These modules have no loggers.
+`python/tests/test_lakehouse_compatibility.py` compares the help, usage errors and JSON output of
+the raw-data, raw-inventory, generic-curate, research-data and partitioned-data commands over a
+temporary cache and archive, catalogue identities and `describe()` outputs from synthetic
+fixtures, the registrations and the Iceberg catalogue's PyIceberg arguments with output frozen
+from the pre-shim code; the part whose bytes depend on the Parquet writers is compared under
+DuckDB 2.0.1 and pyarrow 26.0.1, the lock's versions.
+
 ## What changes for callers
 
 - Object identity does not change: a class, enum member or exception imported through either path

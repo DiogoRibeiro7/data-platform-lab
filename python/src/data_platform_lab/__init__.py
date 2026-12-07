@@ -14,9 +14,8 @@ from data_platform_connectors.cli import support as _cli_support
 from data_platform_connectors.document.mongodb import capabilities as _mongodb_capabilities
 from data_platform_connectors.providers import registry as _provider_registry
 from data_platform_connectors.relational.tidb import settings as _tidb_settings
-
-from data_platform_lab.research import raw_extensions as _raw_extensions
-from data_platform_lab.research import registry as _research_registry
+from data_platform_lakehouse.archive import registry as _archive_registry
+from data_platform_lakehouse.raw import extensions as _raw_extensions
 
 __version__ = "0.1.0"
 
@@ -35,15 +34,26 @@ _motherduck_capabilities.VECTOR_SEED = "dpl-motherduck"
 _cli_support.DEFAULT_CACHE = _Path.home() / ".cache/data-platform-lab/research"
 
 # The package root is the lab's composition root for the research archive. The archive
-# modules look up model definitions, manifest parsers and higher-layer commands in
-# registries instead of importing them. Python imports this module before any submodule,
-# so these loaders are in place before the first lookup, and each lookup runs its group's
-# loaders on first use. Modules that never look anything up keep their import cost. The
-# connectors provider registry is filled the same way.
+# modules, now data-platform-lakehouse's, look up model definitions, manifest parsers and
+# higher-layer commands in its registries instead of importing them. Python imports this
+# module before any submodule, so these loaders are in place before the first lookup, and
+# each lookup runs its group's loaders on first use. Modules that never look anything up
+# keep their import cost. The connectors provider registry is filled the same way.
+#
+# The lakehouse's archive package adds loaders of its own, which run first: they register
+# its frozen v1 model definitions (archive.models_v1) and the schema version 2 manifest
+# parser. The lab's loaders register the same objects, because research.definitions
+# re-exports the frozen table and research.generic_archive is the lakehouse module, so
+# whichever runs second is a no-op; the registry refuses different definitions or another
+# parser (docs/architecture/deprecations.md).
 
 
 def _register_model_definitions() -> None:
-    """Register the GDP and ONS model definitions with the research archive."""
+    """Register the GDP and ONS model definitions with the research archive.
+
+    They are the lakehouse's frozen v1 definitions and unit resolver, re-exported by
+    ``data_platform_lab.research.definitions``.
+    """
     from data_platform_lab.research import definitions
 
     definitions.register()
@@ -83,8 +93,8 @@ def _register_providers() -> None:
     _provider_registry.install_providers(providers.PROVIDERS)
 
 
-_research_registry.MODELS.add_loader(_register_model_definitions)
-_research_registry.MANIFEST_PARSERS.add_loader(_register_manifest_parsers)
-_research_registry.COMMANDS.add_loader(_register_research_commands)
+_archive_registry.MODELS.add_loader(_register_model_definitions)
+_archive_registry.MANIFEST_PARSERS.add_loader(_register_manifest_parsers)
+_archive_registry.COMMANDS.add_loader(_register_research_commands)
 _raw_extensions.CONTRACT_RESOLVERS.add_loader(_register_raw_commands)
 _provider_registry.REGISTRATIONS.add_loader(_register_providers)

@@ -1,42 +1,28 @@
-"""Extension points of the raw mirror; consumer contract formats live in a higher layer.
+"""Deprecated alias of :mod:`data_platform_lakehouse.raw.extensions`.
 
-The raw-data command resolves ``--contract`` batches through the registered resolver. The
-``data_platform_lab`` package adds the loader of :data:`CONTRACT_RESOLVERS` (see
-:mod:`data_platform_lab.config.extensions`).
+Import that module instead: the code moved to the ``data-platform-lakehouse`` package (ADR
+0004). Importing this path binds the lakehouse module itself through ``sys.modules``, so
+both paths name one module object: its classes, functions, private helpers and module
+globals, including any attribute patched through either path, and any registry or
+extension point it holds. The explicit re-exports below are for static type checkers.
+This path is removed no earlier than Phase 9 (``docs/architecture/deprecations.md``).
+
+The lab's package root (``data_platform_lab/__init__.py``) adds the loader that
+registers the lab's contract resolver on :data:`CONTRACT_RESOLVERS`, so it lives in the
+lakehouse module.
 """
 
-from __future__ import annotations
+import sys
 
-from collections.abc import Callable
-from pathlib import Path
+import data_platform_lakehouse.raw.extensions as _lakehouse
+from data_platform_core.config.extensions import ExtensionPoint as ExtensionPoint
+from data_platform_core.config.extensions import RegistryError as RegistryError
+from data_platform_lakehouse.raw.extensions import CONTRACT_RESOLVERS as CONTRACT_RESOLVERS
+from data_platform_lakehouse.raw.extensions import ContractResolver as ContractResolver
+from data_platform_lakehouse.raw.extensions import contract_resolver as contract_resolver
+from data_platform_lakehouse.raw.extensions import (
+    register_contract_resolver as register_contract_resolver,
+)
+from data_platform_lakehouse.raw.mirror import RawResolver as RawResolver
 
-from data_platform_lab.config.extensions import ExtensionPoint, RegistryError
-from data_platform_lab.research.raw import RawResolver
-
-ContractResolver = Callable[[RawResolver, tuple[Path, ...], Path], dict[str, object]]
-"""Validate a batch of consumer contract files, then materialise them in a workspace."""
-
-CONTRACT_RESOLVERS = ExtensionPoint("raw contract resolvers")
-"""Loaded before the raw-data command looks up its contract resolver."""
-
-_resolvers: list[ContractResolver] = []
-
-
-def register_contract_resolver(resolver: ContractResolver) -> None:
-    """Resolve ``--contract`` batches with ``resolver``.
-
-    Registering the same resolver again is a no-op; a different one raises
-    :class:`~data_platform_lab.config.extensions.RegistryError`.
-    """
-    if not _resolvers:
-        _resolvers.append(resolver)
-    elif _resolvers[0] != resolver:
-        raise RegistryError("A raw contract resolver is already registered.")
-
-
-def contract_resolver() -> ContractResolver:
-    """Return the registered contract resolver, loading registrations first."""
-    CONTRACT_RESOLVERS.load()
-    if not _resolvers:
-        raise RegistryError("No raw contract resolver is registered.")
-    return _resolvers[0]
+sys.modules[__name__] = _lakehouse

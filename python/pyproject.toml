@@ -22,6 +22,10 @@ data-platform-core = {git = "https://github.com/DiogoRibeiro7/data-platform-core
 # Its extras name only drivers the lab always installs (pyarrow also comes with pyiceberg); the
 # optional drivers (duckdb, pymongo, pymysql, google-*) stay the lab's own, behind its extras.
 data-platform-connectors = {git = "https://github.com/DiogoRibeiro7/data-platform-connectors.git", tag = "v0.2.0", extras = ["s3", "kafka", "postgresql", "parquet"]}
+# Requires the same core and connectors tags. Its extras name only drivers the lab always
+# installs (pyarrow, and pyiceberg with psycopg, with the lab's constraints); DuckDB stays the
+# lab's own optional dependency, behind its extras.
+data-platform-lakehouse = {git = "https://github.com/DiogoRibeiro7/data-platform-lakehouse.git", tag = "v0.2.0", extras = ["pyarrow", "iceberg"]}
 DataExcept = "1.2.0"
 psycopg = {version = ">=3.2,<4.0", extras = ["binary"]}
 pyiceberg = {version = "0.11.1", extras = ["pyarrow", "s3fs", "sql-postgres"]}

@@ -1,55 +1,17 @@
-"""PyIceberg SQL-catalog construction for the local platform."""
+"""Deprecated alias of :mod:`data_platform_lakehouse.iceberg.catalog`.
 
-from __future__ import annotations
+Import that module instead: the code moved to the ``data-platform-lakehouse`` package (ADR
+0004). Importing this path binds the lakehouse module itself through ``sys.modules``, so
+both paths name one module object: its classes, functions, private helpers and module
+globals, including any attribute patched through either path, and any registry or
+extension point it holds. The explicit re-exports below are for static type checkers.
+This path is removed no earlier than Phase 9 (``docs/architecture/deprecations.md``).
+"""
 
-from dataclasses import dataclass
-from importlib import import_module
-from typing import Any
+import sys
 
+import data_platform_lakehouse.iceberg.catalog as _lakehouse
+from data_platform_lakehouse.iceberg.catalog import IcebergCatalogConfig as IcebergCatalogConfig
+from data_platform_lakehouse.iceberg.catalog import build_catalog as build_catalog
 
-@dataclass(frozen=True)
-class IcebergCatalogConfig:
-    """Connection settings for the local Iceberg catalog and S3 warehouse."""
-
-    catalog_name: str
-    postgres_dsn: str
-    warehouse: str
-    s3_endpoint: str
-    s3_access_key_id: str
-    s3_secret_access_key: str
-    s3_region: str = "garage"
-
-
-def _sqlalchemy_dsn(dsn: str) -> str:
-    """Select SQLAlchemy's psycopg 3 dialect for ordinary PostgreSQL DSNs."""
-    if dsn.startswith("postgresql+psycopg://"):
-        return dsn
-    if dsn.startswith("postgresql://"):
-        return dsn.replace("postgresql://", "postgresql+psycopg://", 1)
-    return dsn
-
-
-def build_catalog(config: IcebergCatalogConfig) -> Any:
-    """Build a PyIceberg SQL catalog backed by PostgreSQL and S3-compatible storage."""
-    try:
-        catalog_module = import_module("pyiceberg.catalog")
-    except ModuleNotFoundError as exc:
-        raise RuntimeError("PyIceberg is required for analytical table storage") from exc
-
-    load_catalog = getattr(catalog_module, "load_catalog", None)
-    if not callable(load_catalog):
-        raise RuntimeError("PyIceberg installation does not expose load_catalog()")
-
-    return load_catalog(
-        config.catalog_name,
-        type="sql",
-        uri=_sqlalchemy_dsn(config.postgres_dsn),
-        warehouse=config.warehouse,
-        **{
-            "s3.endpoint": config.s3_endpoint,
-            "s3.access-key-id": config.s3_access_key_id,
-            "s3.secret-access-key": config.s3_secret_access_key,
-            "s3.region": config.s3_region,
-            "s3.force-virtual-addressing": "false",
-        },
-    )
+sys.modules[__name__] = _lakehouse

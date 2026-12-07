@@ -1,44 +1,28 @@
-"""Audit canonical raw mirror coverage without modifying storage."""
+"""Deprecated alias of :mod:`data_platform_lakehouse.raw.inventory_cli`.
 
-from __future__ import annotations
+Import that module instead: the code moved to the ``data-platform-lakehouse`` package (ADR
+0004). Importing this path binds the lakehouse module itself through ``sys.modules``, so
+both paths name one module object: its classes, functions, private helpers and module
+globals, including any attribute patched through either path, and any registry or
+extension point it holds. The explicit re-exports below are for static type checkers.
+This path is removed no earlier than Phase 9 (``docs/architecture/deprecations.md``).
 
-import argparse
-import json
-import os
-from collections.abc import Mapping
-from pathlib import Path
+Run as a script (``python -m data_platform_lab.research.inventory_cli``), this file is
+``__main__`` and runs the lakehouse module's ``main``; imported, this path is the
+lakehouse module.
+"""
 
-from data_platform_lab.config.environment import default_root
-from data_platform_lab.config.errors import ConfigurationError
-from data_platform_lab.research.inventory import read_inventory, reconcile
-from data_platform_lab.research.raw_cli import open_registry_mirror
+import sys
 
-
-def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = None) -> None:
-    """Emit a pinned coverage report; return nonzero for incomplete or failed audits."""
-    parser = argparse.ArgumentParser(prog="data-platform-lab raw-inventory")
-    parser.add_argument("--manifest", type=Path, required=True)
-    parser.add_argument("--catalog", type=Path, required=True)
-    parser.add_argument("--commit", required=True)
-    parser.add_argument("--r2-bucket")
-    parser.add_argument("--r2-endpoint")
-    parser.add_argument("--verify-bytes", action="store_true")
-    args = parser.parse_args(argv)
-    settings = os.environ if environ is None else environ
-    try:
-        inventory = read_inventory(args.manifest, args.catalog, expected_commit=args.commit)
-        mirror = open_registry_mirror(
-            args.r2_bucket, args.r2_endpoint, settings, root=default_root(environ)
-        )
-        report = reconcile(inventory, mirror, verify_bytes=args.verify_bytes)
-    except ConfigurationError as error:
-        parser.exit(3, error.summary())
-    except Exception:
-        parser.exit(1, "Inventory audit failed; check pinned inputs and private mirror access.\n")
-    print(json.dumps(report, sort_keys=True))
-    if report["complete"] is not True:
-        parser.exit(2, "Registry mirror coverage is incomplete; inspect the JSON report.\n")
-
+import data_platform_lakehouse.raw.inventory_cli as _lakehouse
+from data_platform_core.config.environment import default_root as default_root
+from data_platform_core.config.errors import ConfigurationError as ConfigurationError
+from data_platform_lakehouse.raw.cli import open_registry_mirror as open_registry_mirror
+from data_platform_lakehouse.raw.inventory import read_inventory as read_inventory
+from data_platform_lakehouse.raw.inventory import reconcile as reconcile
+from data_platform_lakehouse.raw.inventory_cli import main as main
 
 if __name__ == "__main__":
-    main()
+    _lakehouse.main()
+else:
+    sys.modules[__name__] = _lakehouse
