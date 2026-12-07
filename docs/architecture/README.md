@@ -3,7 +3,7 @@
 This folder records the audit that starts the move from one repository to a set of independently
 versioned packages, a private control plane and this lab. It changes no code.
 
-Audited commit: `14e4bce` on `main` (2026-12-06), and `DiogoRibeiro7/data` at `cad4ca4`.
+Audited commit: `6e7287b` on `main` (2026-12-06), and `DiogoRibeiro7/data` at `cad4ca4`.
 
 | Page | Contents |
 |---|---|
@@ -37,16 +37,20 @@ None of the six new repositories existed on 2026-12-06.
 | connectors | 57 | 12,168 |
 | lakehouse | 17 | 3,448 |
 | access | 2 (plus the read half of `research.catalog`) | 350 |
-| pipelines | 70 | 18,437 |
+| pipelines | 70 | 18,448 |
 | stays in the lab | 31 | 5,229 |
 
 ## Baseline
 
-Full suite on `14e4bce`, Linux, Python 3.12, all extras installed:
+Full suite on `6e7287b`, Linux, Python 3.12, all extras installed:
 
 - `ruff check` and `ruff format --check`: clean (324 files).
 - `mypy --strict` over `src/` and `scripts/`: no issues in 200 source files.
-- `pytest`: 2,508 passed, 48 skipped (the skipped tests need live services).
+- `pytest`: 2,508 passed, 48 skipped (the skipped tests need live services), 1 failed:
+  `test_ons_pay_publish_evidence.py::test_cli_new_attempt_explicitly_recovers_partial_publication`,
+  which then passed 5 of 5 times on its own. On the previous `main` (`14e4bce`) the suite passed
+  with 2,508 tests, and a different ONS test failed once under load on a later branch. Some ONS
+  tests fail intermittently under heavy CPU load; the cause is being investigated.
 
 Hosted baseline: the last runs from `main` of `gcp-integration`, `mongodb-atlas`,
 `tidb-verification` and `registry-ingestion` (the four that have reached a hosted service) passed

@@ -1,13 +1,13 @@
 # Module dependency graph
 
-An AST import analysis of `python/src/data_platform_lab`: 196 modules, 42,248
+An AST import analysis of `python/src/data_platform_lab`: 196 modules, 42,259
 lines. Imports inside functions count. SDK names are grouped (for example `google-cloud`, `s3`).
 
 ## Packages
 
 | Package | Modules | Lines | Imports packages | SDKs |
 |---|---|---|---|---|
-| serving | 25 | 6929 | config, curation, manifest, observability, orchestration, storage | duckdb, fastapi, postgresql |
+| serving | 25 | 6940 | config, curation, manifest, observability, orchestration, storage | duckdb, fastapi, postgresql |
 | observability | 19 | 4636 | curation, orchestration, serving, storage | - |
 | orchestration | 16 | 3960 | config, curation, ingestion, research, serving, storage, validation | postgresql |
 | gcp | 13 | 3585 | broker, config, documents, publishing, research, storage | arrow, dataexcept, google-cloud |

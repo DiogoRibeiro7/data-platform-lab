@@ -15,7 +15,7 @@ Destinations: `core`, `connectors`, `lakehouse`, `access`, `pipelines` (public p
 | connectors | 57 | 12168 |
 | lakehouse | 17 | 3448 |
 | access | 2 | 350 |
-| pipelines | 70 | 18437 |
+| pipelines | 70 | 18448 |
 | lab | 31 | 5229 |
 
 | Destination | Tests | Docs | Workflows |
@@ -24,7 +24,7 @@ Destinations: `core`, `connectors`, `lakehouse`, `access`, `pipelines` (public p
 | connectors | 24 | 9 | 4 |
 | lakehouse | 7 | 6 | 1 |
 | access | 2 | 1 | 0 |
-| pipelines | 64 | 64 | 1 |
+| pipelines | 64 | 65 | 1 |
 | data-platform | 0 | 2 | 8 |
 | lab | 19 | 27 | 4 |
 | all | 1 | 0 | 2 |
@@ -188,7 +188,7 @@ imported inside functions.
 | serving.api | 287 | pipelines | domain-specific | ons_pay.api | fastapi | FastAPI over pinned Gold |
 | serving.catalog | 456 | pipelines | domain-specific | ons_pay.catalog | duckdb | superseded by access discovery |
 | serving.cli | 120 | pipelines | domain-specific | ons_pay.serving_cli | fastapi (lazy) |  |
-| serving.economic_dashboard | 128 | pipelines | domain-specific | economic_dashboard |  | schedule and bucket to data-platform |
+| serving.economic_dashboard | 139 | pipelines | domain-specific | economic_dashboard |  | schedule and bucket to data-platform |
 | serving.gdp_postgres | 555 | pipelines | domain-specific | gdp_resilience.postgres | duckdb (lazy), postgresql |  |
 | serving.gdp_postgres_cli | 115 | pipelines | domain-specific | gdp_resilience.postgres_cli | postgresql |  |
 | serving.gdp_reader | 261 | pipelines | domain-specific | gdp_resilience.reader | postgresql | read path superseded by access |
@@ -413,6 +413,7 @@ replacement has passed there; until then they keep running here.
 | debt-adjustment-incidence-panel-proposal.md | pipelines | pipeline definition; schedules and production targets to data-platform |
 | detroit-berlin-techno-heritage-proposal.md | pipelines | pipeline definition; schedules and production targets to data-platform |
 | economic-dashboard-handoff.md | pipelines | pipeline definition; schedules and production targets to data-platform |
+| economic-dashboard-refresh.md | pipelines | pipeline definition; schedules and production targets to data-platform |
 | end-to-end-demo.md | lab |  |
 | eu-engel-basic-needs-proposal.md | pipelines | pipeline definition; schedules and production targets to data-platform |
 | eu-funds-absorption-panel-proposal.md | pipelines | pipeline definition; schedules and production targets to data-platform |

@@ -4,7 +4,7 @@ Status: proposed · Date: 2026-12-06
 
 ## Context
 
-`data-platform-lab` holds 196 modules (42,248 lines) that mix reusable infrastructure, provider
+`data-platform-lab` holds 196 modules (42,259 lines) that mix reusable infrastructure, provider
 adapters, two research domains (ONS pay, GDP resilience) and educational exercises. Six of its
 packages form one import cycle. The specification asks for separate repositories with an acyclic
 dependency graph and automated boundary checks.
