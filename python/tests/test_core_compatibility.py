@@ -1,4 +1,4 @@
-"""The lab's re-exports of data-platform-core v0.1.0 keep their behaviour (ADR 0004).
+"""The lab's re-exports of data-platform-core keep their behaviour (ADR 0004).
 
 The lab modules listed in ``docs/architecture/deprecations.md`` now re-export
 ``data_platform_core``. These tests show that:
@@ -7,11 +7,13 @@ The lab modules listed in ``docs/architecture/deprecations.md`` now re-export
   the two sliced modules hand out the core objects, so ``isinstance``, ``except`` and enum
   identity agree whichever path a caller imports;
 * every public name each of those modules exposed before the change is still exposed;
-* the writers of manifests, dotenv keys and storage keys, and the provider and run reports,
-  produce the bytes the pre-shim code produced.
+* the writers of manifests, dotenv keys and storage keys, the provider and run reports, and the
+  table digests, document ids and validators produce the bytes the pre-shim code produced.
 
-The frozen names and bytes below were derived from the pre-shim code at ``d8ad4d5`` (``main``
-before this change) by running the helpers in this file against it, not written by hand. Public
+The frozen names and bytes below were derived from the pre-shim code by running the helpers in
+this file against it, not written by hand: at ``d8ad4d5`` (``main`` before the v0.1.0 change),
+and at ``48d94c8`` (``main`` before the v0.2.0 change) for ``tables``, ``config.extensions``
+and ``documents.contracts``, which core took in v0.2.0. Public
 names are the names without a leading underscore that a module has when imported alone in a fresh
 interpreter, less the names its source binds by importing from the standard library (such as
 ``dataclass`` or ``Path``), which are implementation details.
@@ -23,7 +25,9 @@ import importlib
 import json
 import logging
 import os
-from datetime import UTC, datetime, tzinfo
+from collections.abc import Callable
+from datetime import UTC, date, datetime, tzinfo
+from decimal import Decimal
 from pathlib import Path
 from types import ModuleType
 from unittest.mock import patch
@@ -47,6 +51,9 @@ ALIASED = (
     "observability.textfile",
     "metadata.store",
     "broker.store",
+    "tables",
+    "config.extensions",
+    "documents.contracts",
 )
 # Lab packages that re-export a core package and keep their own lab submodules.
 PACKAGES = ("validation", "observability")
@@ -255,8 +262,99 @@ def run_report(tracker: ModuleType) -> bytes:
     return (text + json.dumps(tracker.metadata_to_dict(meta), indent=2)).encode("utf-8")
 
 
+TABLE_COLUMNS = (
+    ("country_iso3", "VARCHAR"),
+    ("year", "SMALLINT"),
+    ("rank", "INTEGER"),
+    ("population", "BIGINT"),
+    ("gdp", "DOUBLE"),
+    ("observed", "DATE"),
+    ("recorded_at", "TIMESTAMP"),
+    ("recession", "BOOLEAN"),
+)
+TABLE_ROWS = (
+    ("PRT", 2020, 1, 10_300_000, 1.5, date(2020, 12, 31), datetime(2021, 1, 15, 9, 30), True),
+    ("PRT", 2021, 2, 10_400_000, None, date(2021, 12, 31), None, False),
+    ("ESP", 2020, 3, 47_400_000, -0.25, None, datetime(2021, 2, 1), None),
+    ("Évora", 2019, 4, 0, 0.1, date(2019, 1, 1), datetime(2019, 6, 30, 23, 59, 59), False),
+)
+CANONICAL_VALUES = (
+    None,
+    "Região Norte",
+    True,
+    False,
+    7,
+    -3,
+    1.5,
+    0.1,
+    -0.0,
+    Decimal("1.50"),
+    Decimal("1E+2"),
+    date(2020, 1, 2),
+    datetime(2020, 1, 2, 3, 4, 5),
+    datetime(2020, 1, 2, 3, 4, 5, tzinfo=UTC),
+    b"\x00\xff",
+)
+
+
+def _error(call: Callable[[], object]) -> str:
+    try:
+        call()
+    except Exception as error:
+        return f"{type(error).__name__}: {error}"
+    return "no error"
+
+
+def table_report(tables: ModuleType, contracts: ModuleType) -> bytes:
+    """Digests, document ids, the validator, documents and errors, as one JSON report."""
+    source = tables.SourceTable(
+        dataset_id="example.country_year",
+        name="country_year",
+        columns=TABLE_COLUMNS,
+        keys=("country_iso3", "year"),
+        catalog_sha256="a" * 64,
+        parquet_sha256="b" * 64,
+        rows=TABLE_ROWS,
+    )
+    source.check_keys()
+    contract = contracts.DocumentContract.from_source(source)
+    documents = [contract.to_document(row) for row in source.rows]
+    report = {
+        "values": [tables.canonical_value(value) for value in CANONICAL_VALUES],
+        "table_sha256": tables.canonical_sha256(source.column_names, source.rows),
+        "reversed_sha256": tables.canonical_sha256(source.column_names, source.rows[::-1]),
+        "empty_sha256": tables.canonical_sha256(("a", "b"), []),
+        "contract_version": contract.version,
+        "names": list(contract.names),
+        "json_schema": contract.json_schema(),
+        "document_ids": [contract.document_id(row) for row in source.rows],
+        "documents": documents,
+        "rows": [contract.to_row(document) for document in documents],
+        "errors": [
+            _error(lambda: tables.canonical_value(float("nan"))),
+            _error(lambda: tables.canonical_value(object())),
+            _error(lambda: contract.to_row({**documents[0], "_id": '["ESP",2020]'})),
+            _error(lambda: contract.to_document(("PRT", "2020", 1, 1, 1.0, None, None, None))),
+            _error(
+                lambda: contracts.DocumentContract.from_source(
+                    tables.SourceTable(
+                        dataset_id="example.x",
+                        name="x",
+                        columns=(("_id", "VARCHAR"),),
+                        keys=("_id",),
+                        catalog_sha256="a" * 64,
+                        parquet_sha256="b" * 64,
+                        rows=(),
+                    )
+                )
+            ),
+        ],
+    }
+    return json.dumps(report, indent=2, ensure_ascii=False, default=repr).encode("utf-8")
+
+
 # ---------------------------------------------------------------------------
-# Frozen from the pre-shim code at d8ad4d5
+# Frozen from the pre-shim code at d8ad4d5 (48d94c8 for the v0.2.0 modules)
 # ---------------------------------------------------------------------------
 
 BASE_PUBLIC_NAMES: dict[str, tuple[str, ...]] = {
@@ -287,6 +385,7 @@ BASE_PUBLIC_NAMES: dict[str, tuple[str, ...]] = {
         "read_dotenv",
     ),
     "data_platform_lab.config.errors": ("ConfigurationError",),
+    "data_platform_lab.config.extensions": ("ExtensionPoint", "Loader", "RegistryError"),
     "data_platform_lab.config.hosts": ("is_loopback",),
     "data_platform_lab.config.pipeline": (
         "ConfigError",
@@ -318,6 +417,13 @@ BASE_PUBLIC_NAMES: dict[str, tuple[str, ...]] = {
         "providers_for",
     ),
     "data_platform_lab.config.secrets": ("REDACTED", "Secret", "redact"),
+    "data_platform_lab.documents.contracts": (
+        "CONTRACT_VERSION",
+        "DocumentContract",
+        "PublicationError",
+        "Row",
+        "SourceTable",
+    ),
     "data_platform_lab.errors": ("Rejected",),
     "data_platform_lab.manifest": (
         "DataValidationError",
@@ -360,6 +466,13 @@ BASE_PUBLIC_NAMES: dict[str, tuple[str, ...]] = {
         "StorageKeyError",
         "StoredObject",
         "normalize_key",
+    ),
+    "data_platform_lab.tables": (
+        "PublicationError",
+        "Row",
+        "SourceTable",
+        "canonical_sha256",
+        "canonical_value",
     ),
     "data_platform_lab.validation": (
         "CheckResult",
@@ -613,6 +726,208 @@ RUN_REPORT = (
     b"}"
 )
 
+TABLE_REPORT = (
+    "{\n"
+    '  "values": [\n'
+    "    null,\n"
+    '    "Região Norte",\n'
+    "    1,\n"
+    "    0,\n"
+    "    7,\n"
+    "    -3,\n"
+    '    "1.5",\n'
+    '    "0.1",\n'
+    '    "-0.0",\n'
+    '    "1.5",\n'
+    '    "1E+2",\n'
+    '    "2020-01-02",\n'
+    '    "2020-01-02T03:04:05",\n'
+    '    "2020-01-02T03:04:05+00:00",\n'
+    '    "00ff"\n'
+    "  ],\n"
+    '  "table_sha256": "731087a77d15dd3b6eaf1896417f1e42850d57274523dbc9baae2c72ab6941d8",\n'
+    '  "reversed_sha256": "731087a77d15dd3b6eaf1896417f1e42850d57274523dbc9baae2c72ab6941d8",\n'
+    '  "empty_sha256": "3e0529f999136e8e7bdef5bbb813a664e06d0b8a3efc5691d67205616b2c8dd0",\n'
+    '  "contract_version": 1,\n'
+    '  "names": [\n'
+    '    "country_iso3",\n'
+    '    "year",\n'
+    '    "rank",\n'
+    '    "population",\n'
+    '    "gdp",\n'
+    '    "observed",\n'
+    '    "recorded_at",\n'
+    '    "recession"\n'
+    "  ],\n"
+    '  "json_schema": {\n'
+    '    "bsonType": "object",\n'
+    '    "title": "example.country_year contract v1",\n'
+    '    "required": [\n'
+    '      "_id",\n'
+    '      "country_iso3",\n'
+    '      "year",\n'
+    '      "rank",\n'
+    '      "population",\n'
+    '      "gdp",\n'
+    '      "observed",\n'
+    '      "recorded_at",\n'
+    '      "recession"\n'
+    "    ],\n"
+    '    "additionalProperties": false,\n'
+    '    "properties": {\n'
+    '      "_id": {\n'
+    '        "bsonType": "string"\n'
+    "      },\n"
+    '      "country_iso3": {\n'
+    '        "bsonType": "string"\n'
+    "      },\n"
+    '      "year": {\n'
+    '        "bsonType": "int"\n'
+    "      },\n"
+    '      "rank": {\n'
+    '        "bsonType": [\n'
+    '          "int",\n'
+    '          "long",\n'
+    '          "null"\n'
+    "        ]\n"
+    "      },\n"
+    '      "population": {\n'
+    '        "bsonType": [\n'
+    '          "int",\n'
+    '          "long",\n'
+    '          "null"\n'
+    "        ]\n"
+    "      },\n"
+    '      "gdp": {\n'
+    '        "bsonType": [\n'
+    '          "double",\n'
+    '          "null"\n'
+    "        ]\n"
+    "      },\n"
+    '      "observed": {\n'
+    '        "bsonType": [\n'
+    '          "date",\n'
+    '          "null"\n'
+    "        ]\n"
+    "      },\n"
+    '      "recorded_at": {\n'
+    '        "bsonType": [\n'
+    '          "date",\n'
+    '          "null"\n'
+    "        ]\n"
+    "      },\n"
+    '      "recession": {\n'
+    '        "bsonType": [\n'
+    '          "bool",\n'
+    '          "null"\n'
+    "        ]\n"
+    "      }\n"
+    "    }\n"
+    "  },\n"
+    '  "document_ids": [\n'
+    '    "[\\"PRT\\",2020]",\n'
+    '    "[\\"PRT\\",2021]",\n'
+    '    "[\\"ESP\\",2020]",\n'
+    '    "[\\"Évora\\",2019]"\n'
+    "  ],\n"
+    '  "documents": [\n'
+    "    {\n"
+    '      "_id": "[\\"PRT\\",2020]",\n'
+    '      "country_iso3": "PRT",\n'
+    '      "year": 2020,\n'
+    '      "rank": 1,\n'
+    '      "population": 10300000,\n'
+    '      "gdp": 1.5,\n'
+    '      "observed": "datetime.datetime(2020, 12, 31, 0, 0, tzinfo=datetime.timezone.utc)",\n'
+    '      "recorded_at": "datetime.datetime(2021, 1, 15, 9, 30)",\n'
+    '      "recession": true\n'
+    "    },\n"
+    "    {\n"
+    '      "_id": "[\\"PRT\\",2021]",\n'
+    '      "country_iso3": "PRT",\n'
+    '      "year": 2021,\n'
+    '      "rank": 2,\n'
+    '      "population": 10400000,\n'
+    '      "gdp": null,\n'
+    '      "observed": "datetime.datetime(2021, 12, 31, 0, 0, tzinfo=datetime.timezone.utc)",\n'
+    '      "recorded_at": null,\n'
+    '      "recession": false\n'
+    "    },\n"
+    "    {\n"
+    '      "_id": "[\\"ESP\\",2020]",\n'
+    '      "country_iso3": "ESP",\n'
+    '      "year": 2020,\n'
+    '      "rank": 3,\n'
+    '      "population": 47400000,\n'
+    '      "gdp": -0.25,\n'
+    '      "observed": null,\n'
+    '      "recorded_at": "datetime.datetime(2021, 2, 1, 0, 0)",\n'
+    '      "recession": null\n'
+    "    },\n"
+    "    {\n"
+    '      "_id": "[\\"Évora\\",2019]",\n'
+    '      "country_iso3": "Évora",\n'
+    '      "year": 2019,\n'
+    '      "rank": 4,\n'
+    '      "population": 0,\n'
+    '      "gdp": 0.1,\n'
+    '      "observed": "datetime.datetime(2019, 1, 1, 0, 0, tzinfo=datetime.timezone.utc)",\n'
+    '      "recorded_at": "datetime.datetime(2019, 6, 30, 23, 59, 59)",\n'
+    '      "recession": false\n'
+    "    }\n"
+    "  ],\n"
+    '  "rows": [\n'
+    "    [\n"
+    '      "PRT",\n'
+    "      2020,\n"
+    "      1,\n"
+    "      10300000,\n"
+    "      1.5,\n"
+    '      "datetime.date(2020, 12, 31)",\n'
+    '      "datetime.datetime(2021, 1, 15, 9, 30)",\n'
+    "      true\n"
+    "    ],\n"
+    "    [\n"
+    '      "PRT",\n'
+    "      2021,\n"
+    "      2,\n"
+    "      10400000,\n"
+    "      null,\n"
+    '      "datetime.date(2021, 12, 31)",\n'
+    "      null,\n"
+    "      false\n"
+    "    ],\n"
+    "    [\n"
+    '      "ESP",\n'
+    "      2020,\n"
+    "      3,\n"
+    "      47400000,\n"
+    "      -0.25,\n"
+    "      null,\n"
+    '      "datetime.datetime(2021, 2, 1, 0, 0)",\n'
+    "      null\n"
+    "    ],\n"
+    "    [\n"
+    '      "Évora",\n'
+    "      2019,\n"
+    "      4,\n"
+    "      0,\n"
+    "      0.1,\n"
+    '      "datetime.date(2019, 1, 1)",\n'
+    '      "datetime.datetime(2019, 6, 30, 23, 59, 59)",\n'
+    "      false\n"
+    "    ]\n"
+    "  ],\n"
+    '  "errors": [\n'
+    '    "PublicationError: A non-finite number cannot be published.",\n'
+    '    "PublicationError: Unsupported value type object.",\n'
+    '    "PublicationError: A document\'s _id does not match its key fields.",\n'
+    '    "PublicationError: Field year does not hold a SMALLINT value.",\n'
+    '    "PublicationError: Column _id cannot be a document field."\n'
+    "  ]\n"
+    "}"
+).encode()
+
 
 # ---------------------------------------------------------------------------
 # Same objects through either path
@@ -687,6 +1002,20 @@ def test_storage_contract_agrees_across_paths(tmp_path: Path) -> None:
         local.normalize_key("../escape")
 
 
+def test_lab_extension_points_are_core_extension_points() -> None:
+    extension_point = _core("config.extensions").ExtensionPoint
+    registry = importlib.import_module("data_platform_lab.research.registry")
+    raw = importlib.import_module("data_platform_lab.research.raw_extensions")
+    for point in (
+        registry.MODELS,
+        registry.MANIFEST_PARSERS,
+        registry.COMMANDS,
+        raw.CONTRACT_RESOLVERS,
+    ):
+        assert isinstance(point, extension_point), point
+    assert _lab("config.extensions").RegistryError is _core("config.extensions").RegistryError
+
+
 def test_errors_raised_by_core_are_caught_through_the_lab_path(tmp_path: Path) -> None:
     lab_errors = _lab("config.errors")
     with pytest.raises(lab_errors.ConfigurationError):
@@ -758,3 +1087,7 @@ def test_provider_report_matches_the_pre_shim_model() -> None:
 
 def test_run_report_matches_the_pre_shim_tracker() -> None:
     assert run_report(_lab("observability.tracker")) == RUN_REPORT
+
+
+def test_table_and_document_bytes_match_the_pre_shim_code() -> None:
+    assert table_report(_lab("tables"), _lab("documents.contracts")) == TABLE_REPORT
