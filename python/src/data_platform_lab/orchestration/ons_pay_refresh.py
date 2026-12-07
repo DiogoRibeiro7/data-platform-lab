@@ -12,9 +12,10 @@ import hashlib
 import json
 import re
 import tempfile
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal, overload
 from uuid import uuid4
@@ -404,9 +405,9 @@ def _refresh_locked(
     load_only: bool,
 ) -> RefreshResult | LoadResult:
     """Run the batch while the caller holds its destination guards."""
-    started = datetime.now(UTC)
+    started_clock = time.perf_counter()
     run_id = uuid4().hex
-    reference_date = as_of if as_of is not None else started.date()
+    reference_date = as_of if as_of is not None else datetime.now(UTC).date()
     pipeline = "ons_pay_load" if load_only else "ons_pay_refresh"
     receipt_path = output_root / "manifests" / f"{pipeline}_{run_id}.json"
     completed: list[RefreshedSource] = []
@@ -497,7 +498,7 @@ def _refresh_locked(
             receipt_path,
             _audit_document(
                 run_id,
-                started,
+                started_clock,
                 "failed",
                 loaded if load_only else completed,
                 max_source_age_days,
@@ -517,7 +518,7 @@ def _refresh_locked(
         receipt_path,
         _audit_document(
             run_id,
-            started,
+            started_clock,
             "success",
             loaded if load_only else completed,
             max_source_age_days,
@@ -534,7 +535,7 @@ def _refresh_locked(
 
 def _audit_document(
     run_id: str,
-    started: datetime,
+    started_clock: float,
     status: str,
     completed: Sequence[RefreshedSource | LoadedSource],
     max_source_age_days: int | None,
@@ -544,7 +545,11 @@ def _audit_document(
     *,
     load_only: bool = False,
 ) -> dict[str, Any]:
+    # The wall clock can step backwards mid-run (NTP, WSL host time sync), and
+    # audit readers reject a run that ends before it starts. Anchor the end at
+    # the wall clock and derive the start from monotonic elapsed time.
     finished = datetime.now(UTC)
+    started = finished - timedelta(seconds=time.perf_counter() - started_clock)
     return {
         "pipeline_name": "ons_pay_load" if load_only else "ons_pay_refresh",
         "schema_version": 1,

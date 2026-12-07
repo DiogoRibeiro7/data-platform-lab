@@ -12,7 +12,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from data_platform_lab.curation.ons_pay import MODEL_VERSION, parse_ingestion_receipt
+from data_platform_lab.curation.ons_pay import (
+    FUTURE_TIMESTAMP_TOLERANCE,
+    MODEL_VERSION,
+    parse_ingestion_receipt,
+)
 from data_platform_lab.observability.ons_pay_batch_audit import BatchAudit, MonitorError
 from data_platform_lab.observability.ons_pay_batch_audit import aware_utc as _aware_utc
 from data_platform_lab.orchestration.ons_pay_refresh_job import _reject_constant, _unique_object
@@ -167,7 +171,7 @@ def _validate(path: Path, evidence: _Evidence, checked_at: datetime) -> BatchAud
     duration = audit.get("duration_seconds")
     if (
         started > finished
-        or finished > checked_at
+        or finished > checked_at + FUTURE_TIMESTAMP_TOLERANCE
         or type(duration) not in {int, float}
         or not isinstance(duration, (int, float))
         or not math.isfinite(duration)
