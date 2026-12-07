@@ -1030,7 +1030,7 @@ ssh = ["bcrypt (>=3.1.5)"]
 
 [[package]]
 name = "data-platform-core"
-version = "0.1.0"
+version = "0.2.0"
 description = "Shared contracts for the data platform: configuration, validation, run metadata and storage protocols."
 optional = false
 python-versions = ">=3.11,<3.15"
@@ -1047,8 +1047,8 @@ manifest = ["DataExcept (==1.2.0)"]
 [package.source]
 type = "git"
 url = "https://github.com/DiogoRibeiro7/data-platform-core.git"
-reference = "v0.1.0"
-resolved_reference = "aca511f1e049b46e50eb5b87b72e4adefc8b40cf"
+reference = "v0.2.0"
+resolved_reference = "c10ae7174bfaf6cacd7b73abdcecbe30e2725576"
 
 [[package]]
 name = "dataexcept"
@@ -4339,4 +4339,4 @@ tidb = ["pymysql"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.15"
-content-hash = "2cdbf366d44f6b55e906eccba37dfa82db114530e89753a7b1c8680fa28d6910"
+content-hash = "2ad741473dc44e6ddd6497a29302b33b488e776badbd031d21ef251128046df9"

@@ -53,6 +53,23 @@ Not deprecated by this release, because core does not have them:
   the packages `data_platform_lab.config`, `.metadata`, `.broker` and `.storage`, which also export
   lab connectors. Their names that come from core are core objects.
 
+## data-platform-core v0.2.0
+
+The lab now depends on `data-platform-core` at tag `v0.2.0` (commit `c10ae71`), still with the
+`manifest` extra. Core 0.2.0 adds three modules taken from lab commit `d8ad4d5`. They differ from
+the lab's copies at `48d94c8` only in one import (`documents.contracts` takes `tables` from
+core). The 0.1.0 modules above are unchanged, so their rows still hold.
+
+| Lab path (deprecated) | Replacement | Kind | Removed no earlier than |
+|---|---|---|---|
+| `data_platform_lab.tables` | `data_platform_core.tables` | alias | Phase 9 |
+| `data_platform_lab.config.extensions` | `data_platform_core.config.extensions` | alias | Phase 9 |
+| `data_platform_lab.documents.contracts` | `data_platform_core.documents.contracts` | alias | Phase 9 |
+
+Not deprecated: the package `data_platform_lab.documents`, which also holds the lab's document
+publication code, and the lab's extension-point instances (the research registries and the raw
+contract resolvers), which are lab objects of core's `ExtensionPoint` class.
+
 ## What changes for callers
 
 - Object identity does not change: a class, enum member or exception imported through either path
@@ -65,6 +82,7 @@ Not deprecated by this release, because core does not have them:
   the new name on those lines.
 - `__module__` of the moved classes and functions is `data_platform_core...`. Nothing in this
   repository pickles them or records their module path.
-- The manifest, dotenv, storage-key, provider-report and run-report bytes are unchanged:
+- The manifest, dotenv, storage-key, provider-report and run-report bytes, and the table
+  digests, document ids and validators, are unchanged:
   `python/tests/test_core_compatibility.py` compares them with output frozen from the pre-shim
   code.
