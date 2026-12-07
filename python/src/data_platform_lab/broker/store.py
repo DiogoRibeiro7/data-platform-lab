@@ -1,39 +1,16 @@
-"""Application-level event-broker contract."""
+"""Deprecated alias of :mod:`data_platform_core.broker.store`; import that module instead.
 
-from __future__ import annotations
+The code moved to the ``data-platform-core`` package (ADR 0004). Importing this path binds the
+core module itself through ``sys.modules``, so both paths name one module object: its classes,
+functions, private helpers and module globals, including any attribute patched through either
+path. The explicit re-exports below are for static type checkers. This path is removed no earlier
+than Phase 9 (``docs/architecture/deprecations.md``).
+"""
 
-from dataclasses import dataclass
-from typing import Protocol, runtime_checkable
+import sys
 
+import data_platform_core.broker.store as _core
+from data_platform_core.broker.store import BrokerMessage as BrokerMessage
+from data_platform_core.broker.store import EventBroker as EventBroker
 
-@dataclass(frozen=True)
-class BrokerMessage:
-    """One message read from an event broker."""
-
-    topic: str
-    partition: int
-    offset: int
-    key: bytes | None
-    value: bytes
-
-
-@runtime_checkable
-class EventBroker(Protocol):
-    """Minimal publish/consume boundary used by the local platform."""
-
-    def publish(self, topic: str, value: bytes, key: bytes | None = None) -> None:
-        """Publish one message and wait for delivery confirmation."""
-
-    def consume_one(
-        self,
-        topic: str,
-        group_id: str,
-        timeout_seconds: float = 10.0,
-    ) -> BrokerMessage | None:
-        """Return one message or ``None`` when the timeout expires."""
-
-    def acknowledge(self, message: BrokerMessage) -> None:
-        """Commit the consumed message position after durable processing succeeds."""
-
-    def close(self) -> None:
-        """Flush producer state and release consumer resources."""
+sys.modules[__name__] = _core
