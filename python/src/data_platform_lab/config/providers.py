@@ -35,14 +35,22 @@ the size constants and ratio thresholds, :class:`Capability`, :class:`Evidence`,
 :class:`ProviderStatus`, :class:`Action`, :class:`Quota`, :class:`Provider`,
 :class:`UnsupportedCapabilityError`, :class:`Basis`, :class:`Measurement`, :class:`Assessment` and
 :func:`gate`. They are re-exported here; import them from there. The re-export is removed no
-earlier than Phase 9 (``docs/architecture/deprecations.md``). This module keeps the registry: the
-documentation URLs, :data:`PROVIDERS`, :func:`provider`, :func:`providers_for` and :func:`assess`.
+earlier than Phase 9 (``docs/architecture/deprecations.md``).
+
+The lookups :func:`provider`, :func:`providers_for` and :func:`assess` moved to
+:mod:`data_platform_connectors.providers.registry`, where they read the providers a deployment
+registers. They are re-exported here on the same terms. This module keeps the lab's providers:
+the documentation URLs and :data:`PROVIDERS`, which the lab's package root registers there
+(``data_platform_lab/__init__.py``).
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 
+from data_platform_connectors.providers.registry import assess as assess
+from data_platform_connectors.providers.registry import provider as provider
+from data_platform_connectors.providers.registry import providers_for as providers_for
 from data_platform_core.config.providers import GB as GB
 from data_platform_core.config.providers import GIB as GIB
 from data_platform_core.config.providers import INFO_RATIO as INFO_RATIO
@@ -537,48 +545,3 @@ PROVIDERS: Mapping[str, Provider] = {
         auth=_GCP_AUTH,
     ),
 }
-
-
-def provider(provider_id: str) -> Provider:
-    """Return a registered provider or fail with the known identifiers."""
-    try:
-        return PROVIDERS[provider_id]
-    except KeyError:
-        known = ", ".join(sorted(PROVIDERS))
-        raise KeyError(f"Unknown provider {provider_id!r}; known: {known}.") from None
-
-
-def providers_for(capability: Capability) -> list[tuple[str, Evidence]]:
-    """List active providers offering a capability, best evidence first (inactive excluded)."""
-    order = {Evidence.VERIFIED: 0, Evidence.DOCUMENTED: 1}
-    offered = [
-        (item.provider_id, item.evidence(capability))
-        for item in PROVIDERS.values()
-        if item.evidence(capability) in order and item.status is not ProviderStatus.INACTIVE
-    ]
-    return sorted(offered, key=lambda pair: (order[pair[1]], pair[0]))
-
-
-def assess(measurements: Iterable[Measurement]) -> list[Assessment]:
-    """Assess every documented quota; quotas without a measurement stay ``unknown``."""
-    indexed: dict[tuple[str, str], Measurement] = {}
-    for item in measurements:
-        if item.provider_id not in PROVIDERS:
-            raise KeyError(f"Unknown provider {item.provider_id!r} in measurements.")
-        quotas = {quota.metric: quota for quota in PROVIDERS[item.provider_id].quotas}
-        quota = quotas.get(item.metric)
-        if quota is None:
-            raise KeyError(f"{item.provider_id} has no quota named {item.metric!r}.")
-        if item.unit != quota.unit:
-            raise ValueError(f"{item.provider_id} {item.metric} must be measured in {quota.unit}.")
-        if item.value is not None and item.value < 0:
-            raise ValueError(f"{item.provider_id} {item.metric} cannot be negative.")
-        key = (item.provider_id, item.metric)
-        if key in indexed:
-            raise ValueError(f"Duplicate measurement for {item.provider_id} {item.metric}.")
-        indexed[key] = item
-    return [
-        Assessment(item.provider_id, quota, indexed.get((item.provider_id, quota.metric)))
-        for item in PROVIDERS.values()
-        for quota in item.quotas
-    ]

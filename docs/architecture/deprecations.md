@@ -118,6 +118,106 @@ loggers. `python/tests/test_connectors_compatibility.py` compares object keys, S
 serialised S3 selection, the storage-role report and the TiDB settings report with output frozen
 from the pre-shim code.
 
+## data-platform-connectors v0.2.0
+
+The lab now depends on `data-platform-connectors` at tag `v0.2.0` (commit `7f64358`) with the
+`s3`, `kafka`, `postgresql` and `parquet` extras. The new `parquet` extra names pyarrow, which the
+lab always installs (pyiceberg requires it too). The drivers that are optional in the lab (DuckDB,
+PyMongo, PyMySQL and the Google client libraries) stay behind the lab's own extras, so the
+installed distributions are the same as before, with or without extras. Connectors 0.2.0 still
+requires core `v0.2.0`. Its modules were extracted from lab commit `d8ad4d5`; at `41d96ff` the
+lab copies differed from them only in their imports, in docstring cross-references and in the
+differences listed below. The 0.1.0 rows above are unchanged.
+
+| Lab path (deprecated) | Replacement | Kind | Removed no earlier than |
+|---|---|---|---|
+| `data_platform_lab.mysql.client` | `data_platform_connectors.relational.mysql.client` | alias | Phase 9 |
+| `data_platform_lab.mysql.types` | `data_platform_connectors.relational.mysql.types` | alias | Phase 9 |
+| `data_platform_lab.mysql.publication` | `data_platform_connectors.relational.mysql.publication` | alias | Phase 9 |
+| `data_platform_lab.parquet_rows` | `data_platform_connectors.parquet` | alias | Phase 9 |
+| `data_platform_lab.tidb.vector` | `data_platform_connectors.relational.tidb.vector` | alias | Phase 9 |
+| `data_platform_lab.tidb.identities` | `data_platform_connectors.relational.tidb.identities` | alias | Phase 9 |
+| `data_platform_lab.tidb.capabilities` | `data_platform_connectors.relational.tidb.capabilities` | alias | Phase 9 |
+| `data_platform_lab.tidb.quota` | `data_platform_connectors.relational.tidb.quota` | alias | Phase 9 |
+| `data_platform_lab.tidb.cli` | `data_platform_connectors.cli.tidb` | alias | Phase 9 |
+| `data_platform_lab.publishing.cli_support` | `data_platform_connectors.cli.support` | alias | Phase 9 |
+| `data_platform_lab.config.cli` | `data_platform_connectors.cli.config` | alias | Phase 9 |
+| `data_platform_lab.config.providers`: `provider`, `providers_for`, `assess` | `data_platform_connectors.providers.registry` | partial | Phase 9 |
+| `data_platform_lab.documents.publication` | `data_platform_connectors.document.publication` | alias | Phase 9 |
+| `data_platform_lab.mongodb.store` | `data_platform_connectors.document.mongodb.store` | alias | Phase 9 |
+| `data_platform_lab.mongodb.atlas` | `data_platform_connectors.document.mongodb.atlas` | alias | Phase 9 |
+| `data_platform_lab.mongodb.capabilities` | `data_platform_connectors.document.mongodb.capabilities` | alias | Phase 9 |
+| `data_platform_lab.mongodb.quota` | `data_platform_connectors.document.mongodb.quota` | alias | Phase 9 |
+| `data_platform_lab.mongodb.cli` | `data_platform_connectors.cli.mongodb` | alias | Phase 9 |
+| `data_platform_lab.analytical.engine` | `data_platform_connectors.analytical.engine` | alias | Phase 9 |
+| `data_platform_lab.motherduck.account` | `data_platform_connectors.analytical.motherduck.account` | alias | Phase 9 |
+| `data_platform_lab.motherduck.publication` | `data_platform_connectors.analytical.motherduck.publication` | alias | Phase 9 |
+| `data_platform_lab.motherduck.capabilities` | `data_platform_connectors.analytical.motherduck.capabilities` | alias | Phase 9 |
+| `data_platform_lab.motherduck.quota` | `data_platform_connectors.analytical.motherduck.quota` | alias | Phase 9 |
+| `data_platform_lab.motherduck.cli` | `data_platform_connectors.cli.motherduck` | alias | Phase 9 |
+| `data_platform_lab.gcp.errors` | `data_platform_connectors.google.errors` | alias | Phase 9 |
+| `data_platform_lab.gcp.auth` | `data_platform_connectors.google.auth` | alias | Phase 9 |
+| `data_platform_lab.gcp.project` | `data_platform_connectors.google.project` | alias | Phase 9 |
+| `data_platform_lab.gcp.bigquery` | `data_platform_connectors.google.bigquery` | alias | Phase 9 |
+| `data_platform_lab.gcp.storage` | `data_platform_connectors.google.storage` | alias | Phase 9 |
+| `data_platform_lab.gcp.pubsub` | `data_platform_connectors.google.pubsub` | alias | Phase 9 |
+| `data_platform_lab.gcp.firestore` | `data_platform_connectors.google.firestore` | alias | Phase 9 |
+| `data_platform_lab.gcp.publication` | `data_platform_connectors.google.publication` | alias | Phase 9 |
+| `data_platform_lab.gcp.capabilities` | `data_platform_connectors.google.capabilities` | alias | Phase 9 |
+| `data_platform_lab.gcp.quota` | `data_platform_connectors.google.quota` | alias | Phase 9 |
+| `data_platform_lab.gcp.cli` | `data_platform_connectors.cli.google` | alias | Phase 9 |
+| `data_platform_lab.gcp.runtime` | `data_platform_connectors.cli.google_runtime` | alias | Phase 9 |
+
+Differences from the lab copies, and how the lab keeps its behaviour:
+
+- **Provider registry.** The connectors registry (`providers.registry`) starts empty, and the
+  configuration CLI, the provider CLIs, the capability reports' `describe()`, every quota
+  assessment and the quota gate of every `publish --apply` read it. The lab's package root adds a
+  `REGISTRATIONS` loader that registers `data_platform_lab.config.providers.PROVIDERS` there, in
+  the same order, before the first lookup. `config.providers` keeps `PROVIDERS` and the
+  documentation URLs, and re-exports `provider`, `providers_for` and `assess`, whose code is the
+  lab's, unchanged; they read the registry instead of the module's dictionary.
+- **Source cache.** The connectors `cli.support.DEFAULT_CACHE` is
+  `~/.cache/data-platform-connectors/sources`. The lab's package root sets it to the lab's research
+  cache, `~/.cache/data-platform-lab/research`, on the connectors module when `data_platform_lab`
+  is imported. `add_pin_arguments` reads it every time it adds the pin arguments, so every
+  publishing command keeps the lab's default `--cache-root`.
+- **MotherDuck `query --cache-root`.** The connectors MotherDuck CLI reads `support.DEFAULT_CACHE`
+  each time `main` builds its parser; the lab module bound the value once, when it was imported,
+  and exposed it as `data_platform_lab.motherduck.cli.DEFAULT_CACHE`. The connectors module has
+  no such name, so importing the lab path sets it there, from the CLI support, with the lab's
+  value.
+- **Probe-vector seeds.** The connectors `document.mongodb.capabilities.VECTOR_SEED` and
+  `analytical.motherduck.capabilities.VECTOR_SEED` are `dpl-probe`. The lab's package root sets
+  them to the lab's own, `dpl-mongodb` and `dpl-motherduck`; both are read on every probe run.
+- **Resolver and exporter.** The pinned-source resolver and the Parquet exporter are module state
+  of `cli.support` and `cli.motherduck`. `data_platform_lab.cli.main` still installs the lab's
+  `publishing.source.resolve_pinned_source` and `analytical.export.export_parquet` there.
+- **Docstrings.** Cross-references to lab modules name the connectors or core modules, and
+  `DEFAULT_CACHE` and the two `VECTOR_SEED`s have docstrings.
+- **Lab strings.** The `prog` strings (`data-platform-lab config`, `tidb`, `mongodb`,
+  `motherduck`, `gcp`, `bigquery` and `firestore`), the errors when no resolver or exporter is
+  installed, the client and label values that name the lab (the PyMySQL `program_name`, the
+  BigQuery `dpl` job label, the `publisher` and `enforced_by` fields and the Atlas access-list
+  comment) and the messages that name lab extras or commands are unchanged.
+
+Not deprecated:
+- the packages `data_platform_lab.mysql`, `.tidb`, `.mongodb`, `.motherduck`, `.gcp`,
+  `.analytical`, `.publishing` and `.documents`, whose `__init__` modules stay in the lab;
+- `data_platform_lab.analytical.export` (the verified Parquet export) and
+  `data_platform_lab.publishing.source` (the pinned-source resolver), which stay in the lab;
+- `data_platform_lab.config.providers` itself: `PROVIDERS`, its providers and the documentation
+  URLs describe the lab's deployment;
+- `data_platform_lab.cli.main`, which dispatches `config`, `tidb`, `mongodb`, `motherduck`, `gcp`,
+  `bigquery` and `firestore` to the connectors CLIs.
+
+`__module__` of the moved classes and functions is now `data_platform_connectors...`. These
+modules have no loggers. `python -m data_platform_lab.config.cli` still runs the configuration
+CLI. `python/tests/test_connectors_020_compatibility.py` compares the help of the seven CLIs and
+their subcommands, the configuration CLI's reports and errors, the provider lookups and quota gate,
+the capability reports, the probe vectors and the default source cache with output frozen from
+the pre-shim code.
+
 ## What changes for callers
 
 - Object identity does not change: a class, enum member or exception imported through either path

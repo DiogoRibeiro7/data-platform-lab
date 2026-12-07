@@ -1,132 +1,41 @@
-"""What every Google Cloud command shares: ADC, billing policy, adapters and failure output.
+"""Deprecated alias of :mod:`data_platform_connectors.cli.google_runtime`.
 
-A command resolves only the settings its service needs, loads ADC under the credential
-policy, reads the project's actual billing state (writes fail closed unless it is
-``disabled``), and only then opens an adapter. Every Google touchpoint is injectable
-(:class:`Hooks`) so tests run without credentials or the Google libraries.
-
-Exit codes match the other provider CLIs: 0 success, 2 configuration, 3 Google Cloud API,
-4 refused by policy or a failed acceptance gate.
+Import that module instead: the code moved to the ``data-platform-connectors`` package (ADR
+0004). Importing this path binds the connectors module itself through ``sys.modules``, so both
+paths name one module object: its classes, functions, private helpers and module globals,
+including any attribute patched through either path. The explicit re-exports below are for
+static type checkers. This path is removed no earlier than Phase 9
+(``docs/architecture/deprecations.md``).
 """
 
-from __future__ import annotations
+import sys
 
-import json
-from collections.abc import Callable, Mapping
-from contextlib import suppress
-from dataclasses import dataclass, field
-from typing import Any, NoReturn
+import data_platform_connectors.cli.google_runtime as _connectors
+from data_platform_connectors.cli.google_runtime import Hooks as Hooks
+from data_platform_connectors.cli.google_runtime import Session as Session
+from data_platform_connectors.cli.google_runtime import fail as fail
+from data_platform_connectors.cli.google_runtime import run as run
+from data_platform_connectors.cli.support import EXIT_CONFIGURATION as EXIT_CONFIGURATION
+from data_platform_connectors.cli.support import EXIT_DATABASE as EXIT_DATABASE
+from data_platform_connectors.cli.support import EXIT_REJECTED as EXIT_REJECTED
+from data_platform_connectors.cli.support import Rejected as Rejected
+from data_platform_connectors.google import bigquery as bigquery
+from data_platform_connectors.google import firestore as firestore
+from data_platform_connectors.google.auth import AdcCredentials as AdcCredentials
+from data_platform_connectors.google.auth import Loader as Loader
+from data_platform_connectors.google.auth import Transport as Transport
+from data_platform_connectors.google.auth import default_request as default_request
+from data_platform_connectors.google.auth import load_credentials as load_credentials
+from data_platform_connectors.google.auth import verify as verify
+from data_platform_connectors.google.errors import GcpError as GcpError
+from data_platform_connectors.google.errors import GcpPolicyError as GcpPolicyError
+from data_platform_connectors.google.project import BillingState as BillingState
+from data_platform_connectors.google.project import enforce_billing as enforce_billing
+from data_platform_connectors.google.project import read_billing as read_billing
+from data_platform_connectors.google.settings import BigQuerySettings as BigQuerySettings
+from data_platform_connectors.google.settings import FirestoreSettings as FirestoreSettings
+from data_platform_connectors.google.settings import GcpProject as GcpProject
+from data_platform_core.config.errors import ConfigurationError as ConfigurationError
+from data_platform_core.tables import PublicationError as PublicationError
 
-from data_platform_lab.config.errors import ConfigurationError
-from data_platform_lab.config.gcp import BigQuerySettings, FirestoreSettings, GcpProject
-from data_platform_lab.gcp import bigquery, firestore
-from data_platform_lab.gcp.auth import (
-    AdcCredentials,
-    Loader,
-    Transport,
-    default_request,
-    load_credentials,
-    verify,
-)
-from data_platform_lab.gcp.auth import session_transport as default_transport
-from data_platform_lab.gcp.errors import GcpError, GcpPolicyError
-from data_platform_lab.gcp.project import BillingState, enforce_billing, read_billing
-from data_platform_lab.publishing.cli_support import (
-    EXIT_CONFIGURATION,
-    EXIT_DATABASE,
-    EXIT_REJECTED,
-    Rejected,
-)
-from data_platform_lab.tables import PublicationError
-
-
-@dataclass(frozen=True, slots=True)
-class Hooks:
-    """Injectable Google touchpoints (defaults use the real libraries)."""
-
-    loader: Loader | None = None
-    request_factory: Callable[[], Any] = default_request
-    transport_factory: Callable[[AdcCredentials], Transport] = default_transport
-    bigquery_client: bigquery.ClientFactory = bigquery.default_client
-    firestore_client: firestore.ClientFactory = firestore.default_client
-    bigquery_module: Any = None
-    firestore_module: Any = None
-
-
-@dataclass
-class Session:
-    """One command's credentials, transport, billing state and adapters."""
-
-    project: GcpProject
-    hooks: Hooks
-    adc: AdcCredentials = field(init=False)
-    transport: Transport = field(init=False)
-    _billing: BillingState | None = field(init=False, default=None)
-    _adapters: list[bigquery.BigQueryAdapter | firestore.FirestoreAdapter] = field(
-        init=False, default_factory=list
-    )
-
-    def __post_init__(self) -> None:
-        self.adc = load_credentials(self.project, loader=self.hooks.loader)
-        self.transport = self.hooks.transport_factory(self.adc)
-
-    def verify(self) -> dict[str, object]:
-        """Refresh the credential once; the report never holds the token."""
-        return verify(self.adc, request_factory=self.hooks.request_factory)
-
-    def billing(self, *, write: bool) -> tuple[BillingState, list[str]]:
-        """Read billing once per command and apply the policy (raises if refused)."""
-        if self._billing is None:
-            self._billing = read_billing(self.transport, self.project.project_id)
-        return self._billing, enforce_billing(self._billing, self.project, write=write)
-
-    def bigquery(self, settings: BigQuerySettings) -> bigquery.BigQueryAdapter:
-        adapter = bigquery.BigQueryAdapter(
-            settings,
-            adc=self.adc,
-            client_factory=self.hooks.bigquery_client,
-            module=self.hooks.bigquery_module,
-        )
-        self._adapters.append(adapter)
-        return adapter
-
-    def firestore(self, settings: FirestoreSettings) -> firestore.FirestoreAdapter:
-        adapter = firestore.FirestoreAdapter(
-            settings,
-            adc=self.adc,
-            client_factory=self.hooks.firestore_client,
-            module=self.hooks.firestore_module,
-            transport=self.transport,
-        )
-        self._adapters.append(adapter)
-        return adapter
-
-    def close(self) -> None:
-        for adapter in self._adapters:
-            with suppress(GcpError):  # Closing never masks the command's own outcome.
-                adapter.close()
-        self._adapters.clear()
-
-
-def fail(code: int, payload: Mapping[str, object]) -> NoReturn:
-    print(json.dumps({"status": "failed", **payload}, sort_keys=True, default=str))
-    raise SystemExit(code)
-
-
-def run(command: Callable[[], None], sessions: list[Session]) -> None:
-    """Run a command body and map failures to sanitised JSON and exit codes."""
-    try:
-        command()
-    except ConfigurationError as error:
-        fail(EXIT_CONFIGURATION, error.describe())
-    except GcpError as error:
-        fail(EXIT_DATABASE, error.describe())
-    except (GcpPolicyError, Rejected, PublicationError) as error:
-        # A pinned source the catalogue refuses arrives as a PublicationError (SourceResolver).
-        fail(EXIT_REJECTED, {"error": str(error)})
-    except ValueError as error:
-        # Argument validation (operators, limits, parameter types); messages are fixed text.
-        fail(EXIT_CONFIGURATION, {"error": str(error)})
-    finally:
-        for session in sessions:
-            session.close()
+sys.modules[__name__] = _connectors
