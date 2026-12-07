@@ -1,7 +1,15 @@
-"""Errors shared across packages that carry no configuration values."""
+"""Deprecated alias of :mod:`data_platform_core.errors`; import that module instead.
 
-from __future__ import annotations
+The code moved to the ``data-platform-core`` package (ADR 0004). Importing this path binds the
+core module itself through ``sys.modules``, so both paths name one module object: its classes,
+functions, private helpers and module globals, including any attribute patched through either
+path. The explicit re-exports below are for static type checkers. This path is removed no earlier
+than Phase 9 (``docs/architecture/deprecations.md``).
+"""
 
+import sys
 
-class Rejected(RuntimeError):
-    """The request is refused for safety or failed an acceptance gate."""
+import data_platform_core.errors as _core
+from data_platform_core.errors import Rejected as Rejected
+
+sys.modules[__name__] = _core

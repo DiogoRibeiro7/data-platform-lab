@@ -1,22 +1,16 @@
-"""Argument parsing that never echoes what the operator typed.
+"""Deprecated alias of :mod:`data_platform_core.arguments`; import that module instead.
 
-``argparse`` quotes the offending argument in its error message, and that argument may be a secret
-pasted in the wrong place. :class:`SafeParser` raises :class:`ArgumentError` with a fixed message
-that names only the program.
+The code moved to the ``data-platform-core`` package (ADR 0004). Importing this path binds the
+core module itself through ``sys.modules``, so both paths name one module object: its classes,
+functions, private helpers and module globals, including any attribute patched through either
+path. The explicit re-exports below are for static type checkers. This path is removed no earlier
+than Phase 9 (``docs/architecture/deprecations.md``).
 """
 
-from __future__ import annotations
+import sys
 
-import argparse
-from typing import NoReturn
+import data_platform_core.arguments as _core
+from data_platform_core.arguments import ArgumentError as ArgumentError
+from data_platform_core.arguments import SafeParser as SafeParser
 
-
-class ArgumentError(ValueError):
-    """Invalid CLI syntax, whose raw arguments must not be echoed."""
-
-
-class SafeParser(argparse.ArgumentParser):
-    """Keep argument failures machine-readable without echoing secret input."""
-
-    def error(self, message: str) -> NoReturn:
-        raise ArgumentError(f"Invalid or missing arguments; use {self.prog} --help.")
+sys.modules[__name__] = _core
