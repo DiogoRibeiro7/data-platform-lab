@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid5
 
+from data_platform_lab.arguments import SafeParser
 from data_platform_lab.curation.ons_pay import DATASET_ID
 from data_platform_lab.ingestion.registry_fetch import RegistryFetchOptions
 from data_platform_lab.orchestration.ons_pay_refresh import (
@@ -21,7 +22,7 @@ from data_platform_lab.orchestration.ons_pay_refresh import (
     plan_ons_pay_refresh,
     refresh_ons_pay,
 )
-from data_platform_lab.serving.publish_cli import _Parser, _postgres_address, run_publication
+from data_platform_lab.serving.publish_cli import _postgres_address, run_publication
 from data_platform_lab.serving.publish_evidence import (
     PublicationArchive,
     validate_attempt_id,
@@ -37,7 +38,7 @@ TABLES: tuple[TableName, TableName] = ("geography_year", "local_authority_yoy")
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = _Parser(
+    parser = SafeParser(
         prog="data-platform-lab ons-pay-postgres",
         description="Preview or explicitly ingest, curate and publish both pinned ONS Gold tables.",
         allow_abbrev=False,

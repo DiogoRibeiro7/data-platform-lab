@@ -19,9 +19,9 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from data_platform_lab import vector
 from data_platform_lab.config.providers import Capability, provider
 from data_platform_lab.mongodb.store import MongoDocumentStore, MongoStoreError, guard
-from data_platform_lab.tidb import vector
 
 Status = Literal["verified", "failed", "skipped"]
 

@@ -5,12 +5,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from data_platform_lab.arguments import ArgumentError, SafeParser
 from data_platform_lab.observability.ons_pay_load_verification import (
     LoadVerificationError,
     LoadVerificationStorageError,
     verify_ons_pay_load,
 )
-from data_platform_lab.serving.publish_cli import _ArgumentError, _Parser
 from data_platform_lab.storage.config import (
     StorageConfigurationError,
     add_s3_arguments,
@@ -20,7 +20,7 @@ from data_platform_lab.storage.config import (
 
 def main(argv: list[str] | None = None) -> None:
     """Return 0 for healthy raw data, 1 for failed checks, and 2 for invalid input."""
-    parser = _Parser(
+    parser = SafeParser(
         prog="data-platform-lab ons-pay-load-verify",
         allow_abbrev=False,
         description="Read-only integrity and optional source-age checks for local or S3 raw loads.",
@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> None:
             max_object_bytes=args.max_object_bytes,
             max_total_bytes=args.max_total_bytes,
         )
-    except (_ArgumentError, LoadVerificationError, StorageConfigurationError):
+    except (ArgumentError, LoadVerificationError, StorageConfigurationError):
         parser.exit(2, "Invalid verification arguments or load evidence.\n")
     except LoadVerificationStorageError:
         parser.exit(1, "Unable to access verification storage.\n")

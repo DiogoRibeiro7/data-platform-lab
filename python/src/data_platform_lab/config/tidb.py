@@ -15,7 +15,6 @@ Cloud it cannot be switched off.
 
 from __future__ import annotations
 
-import ipaddress
 import re
 import ssl
 from collections.abc import Mapping
@@ -25,6 +24,7 @@ from pathlib import Path
 
 from data_platform_lab.config.environment import load_settings
 from data_platform_lab.config.errors import ConfigurationError
+from data_platform_lab.config.hosts import is_loopback as is_loopback
 from data_platform_lab.config.secrets import Secret
 
 PROVIDER_FILE = "tidb"
@@ -64,16 +64,6 @@ _USER = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,31}")
 _CLOUD_USER = re.compile(r"([A-Za-z0-9]{1,20})\.([A-Za-z0-9_]{1,31})")
 _BOOLEANS = {"true": True, "1": True, "yes": True, "false": False, "0": False, "no": False}
 _SYSTEM_DATABASES = frozenset({"mysql", "sys", "information_schema", "performance_schema", "test"})
-
-
-def is_loopback(host: str) -> bool:
-    """Whether ``host`` names this machine (TLS may be skipped only there)."""
-    if host == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
 
 
 def cloud_region(host: str) -> str | None:

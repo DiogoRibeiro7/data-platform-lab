@@ -12,9 +12,10 @@ from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NoReturn, cast
+from typing import TYPE_CHECKING, Any, cast
 from uuid import uuid4
 
+from data_platform_lab.arguments import ArgumentError, SafeParser
 from data_platform_lab.config.dotenv import read_dotenv
 from data_platform_lab.config.errors import ConfigurationError
 
@@ -22,10 +23,6 @@ if TYPE_CHECKING:
     from data_platform_lab.serving.publish_plan import PublishPlan
     from data_platform_lab.serving.publish_reconcile import MongoReader, PostgresReader
     from data_platform_lab.serving.publish_sinks import MongoCollection, PostgresConnection
-
-
-class _ArgumentError(ValueError):
-    """Invalid CLI syntax, whose raw arguments must not be echoed."""
 
 
 class _ConfigurationError(ValueError):
@@ -36,16 +33,9 @@ class _DatabaseError(RuntimeError):
     """A connection could not be opened, configured or closed."""
 
 
-class _Parser(argparse.ArgumentParser):
-    """Keep argument failures machine-readable without echoing secret input."""
-
-    def error(self, message: str) -> NoReturn:
-        raise _ArgumentError(f"Invalid or missing arguments; use {self.prog} --help.")
-
-
 def _parser() -> argparse.ArgumentParser:
     """Require every source pin and make sink writes an explicit operation."""
-    parser = _Parser(
+    parser = SafeParser(
         prog="data-platform-lab ons-pay-publish",
         description="Preview, explicitly publish, or verify one pinned ONS pay Gold vintage.",
         allow_abbrev=False,
@@ -484,25 +474,25 @@ def run_publication(
             try:
                 validate_target_id(args.target_id)
             except PublicationEvidenceError as exc:
-                raise _ArgumentError(str(exc)) from None
+                raise ArgumentError(str(exc)) from None
         if args.env_file is not None and args.sink != "postgresql":
-            raise _ArgumentError("--env-file is only supported for PostgreSQL.")
+            raise ArgumentError("--env-file is only supported for PostgreSQL.")
         timeouts = (args.statement_timeout_ms, args.lock_timeout_ms)
         if any(value is not None for value in timeouts):
             if args.sink != "postgresql" or any(
                 value is not None and not 1 <= value <= 2_147_483_647 for value in timeouts
             ):
-                raise _ArgumentError(
+                raise ArgumentError(
                     "Timeouts require PostgreSQL and integer milliseconds from 1 to 2147483647."
                 )
             if postgres_connection is not None and (args.apply or args.verify):
-                raise _ArgumentError("Timeout flags require a CLI-owned PostgreSQL connection.")
+                raise ArgumentError("Timeout flags require a CLI-owned PostgreSQL connection.")
         if (args.record_evidence and not args.apply) or (
             args.attempt_id and not args.record_evidence
         ):
-            raise _ArgumentError("Evidence options require --apply --record-evidence.")
+            raise ArgumentError("Evidence options require --apply --record-evidence.")
         if args.baseline_attempt_id is not None and not args.verify:
-            raise _ArgumentError("--baseline-attempt-id requires --verify.")
+            raise ArgumentError("--baseline-attempt-id requires --verify.")
         for flag, value in (
             ("--attempt-id", args.attempt_id),
             ("--baseline-attempt-id", args.baseline_attempt_id),
@@ -517,8 +507,8 @@ def run_publication(
             try:
                 validate_attempt_id(value)
             except PublicationEvidenceError:
-                raise _ArgumentError(f"{flag} must be a canonical UUID.") from None
-    except _ArgumentError as exc:
+                raise ArgumentError(f"{flag} must be a canonical UUID.") from None
+    except ArgumentError as exc:
         code = _failure(result, "invalid_arguments", str(exc), 2)
     else:
         result.update(

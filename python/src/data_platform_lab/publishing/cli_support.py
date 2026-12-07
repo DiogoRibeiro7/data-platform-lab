@@ -8,6 +8,7 @@ import os
 from collections.abc import Mapping
 from pathlib import Path
 
+from data_platform_lab.errors import Rejected as Rejected
 from data_platform_lab.publishing.source import SourceTable, source_from_catalog
 
 EXIT_CONFIGURATION = 2
@@ -16,10 +17,6 @@ EXIT_REJECTED = 4
 LARGE_BYTES = 64 * 1024 * 1024
 LARGE_ROWS = 1_000_000
 DEFAULT_CACHE = Path.home() / ".cache/data-platform-lab/research"
-
-
-class Rejected(RuntimeError):
-    """The request is refused for safety or failed an acceptance gate."""
 
 
 def emit(payload: Mapping[str, object], output: Path | None = None) -> None:
