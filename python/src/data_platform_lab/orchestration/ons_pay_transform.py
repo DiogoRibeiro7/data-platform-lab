@@ -15,6 +15,7 @@ from typing import Any
 from uuid import uuid4
 
 from data_platform_lab.curation.ons_pay import (
+    FUTURE_TIMESTAMP_TOLERANCE,
     MODEL_VERSION,
     CurationResult,
     IngestedPay,
@@ -158,7 +159,7 @@ def plan_ons_pay_transform(
         duration = audit.get("duration_seconds")
         if (
             started > completed
-            or completed > datetime.now(UTC)
+            or completed > datetime.now(UTC) + FUTURE_TIMESTAMP_TOLERANCE
             or type(duration) not in {int, float}
             or not isinstance(duration, (int, float))
             or not math.isfinite(duration)

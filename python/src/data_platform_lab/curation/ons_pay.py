@@ -14,7 +14,7 @@ import json
 import re
 import tempfile
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from importlib import import_module, resources
 from io import BytesIO, TextIOWrapper
 from pathlib import Path
@@ -27,6 +27,10 @@ from data_platform_lab.storage import BlobStore
 
 DATASET_ID = "ons-gross-median-weekly-pay"
 MODEL_VERSION = 1
+# How far ahead of their own clock reading ONS pay readers accept an audit or evidence
+# timestamp. NTP or WSL host time sync can step the wall clock back between a write and
+# a later read, which would otherwise make a record that was just written look future-dated.
+FUTURE_TIMESTAMP_TOLERANCE = timedelta(minutes=5)
 _REGISTRY = "DiogoRibeiro7/data"
 _SOURCE_PATH = f"datasets/{DATASET_ID}/raw/gross-median-weekly-pay.csv"
 _HASH_RE = re.compile(r"^[0-9a-f]{64}$")

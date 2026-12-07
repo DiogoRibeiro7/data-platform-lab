@@ -2,7 +2,9 @@
 
 NTP corrections and WSL host time sync can step the wall clock back between
 two readings. Readers reject a run that ends before it starts, so writers
-anchor the end at the wall clock and derive the start from elapsed time.
+anchor the end at the wall clock and derive the start from elapsed time. A
+step between a write and a later read future-dates a record that was just
+written, so readers accept timestamps up to a fixed bound ahead of their clock.
 """
 
 from __future__ import annotations
@@ -17,20 +19,25 @@ from types import ModuleType
 from unittest.mock import Mock, patch
 
 import pytest
-from test_ons_pay_job_status import _execute
+from test_ons_pay_job_status import _execute, _retime
 from test_ons_pay_monitor import _check
 from test_ons_pay_refresh_job import _job, _write
 from test_ons_pay_transform import _json, _loaded, _transform
 from test_registry_fetch import Response
 
 from data_platform_lab import ons_pay_demo as demo
+from data_platform_lab.cli.main import main as platform_main
 from data_platform_lab.curation import ons_pay as curation
 from data_platform_lab.observability import ons_pay_job_status as status
+from data_platform_lab.observability.ons_pay_batch_audit import MonitorError
 from data_platform_lab.observability.ons_pay_monitor import monitor_ons_pay
+from data_platform_lab.observability.ons_pay_transform_audits import read_transform_audits
 from data_platform_lab.orchestration import ons_pay_refresh as refresh
 from data_platform_lab.orchestration import ons_pay_transform as transform
 from data_platform_lab.serving.catalog import VintageKey
 from data_platform_lab.serving.publish_evidence import PublicationArchive
+
+_JUST_BEYOND = timedelta(microseconds=1)
 
 
 def _stepping_back() -> type[datetime]:
@@ -65,6 +72,23 @@ def _one_step_back(before_first_read_by: ModuleType, *modules: ModuleType) -> It
         for module in modules:
             stack.enter_context(patch.object(module, "datetime", clock(module)))
         yield
+
+
+def _frozen(instant: datetime) -> type[datetime]:
+    """A wall clock that always reads ``instant``."""
+
+    class Frozen(datetime):
+        @classmethod
+        def now(cls, tz: object = None) -> datetime:  # type: ignore[override]
+            return instant
+
+    return Frozen
+
+
+def _earliest_accepted_read(audit_path: Path) -> datetime:
+    """The earliest reader clock at which the audit is no further ahead than the bound."""
+    created = datetime.fromisoformat(_json(audit_path)["created_at"])
+    return created - curation.FUTURE_TIMESTAMP_TOLERANCE
 
 
 def _assert_ordered(audit: dict[str, object]) -> None:
@@ -118,3 +142,72 @@ def test_demo_failure_evidence_is_recorded_when_the_wall_clock_steps_back(
     assert report["stages"][-1]["stage"] == "publish"
     history = PublicationArchive(tmp_path / "work/curated").history()
     assert [item.to_dict()["outcome"] for item in history] == ["failed"]
+
+
+def test_job_status_accepts_audits_up_to_the_future_bound(tmp_path: Path) -> None:
+    path, _, manifest = _job(tmp_path)
+    result = _execute(path, [Response(manifest["objects"][0])])
+    earliest = _earliest_accepted_read(result.receipt_path)
+    report = status.inspect_ons_pay_job(job_path=path, now=earliest)
+    assert report.status == "success"
+    assert report.latest_run is not None and report.latest_run.run_id == result.run_id
+    with pytest.raises(status.JobStatusError, match=r"^Invalid job audit timing\.$"):
+        status.inspect_ons_pay_job(job_path=path, now=earliest - _JUST_BEYOND)
+
+
+def test_job_status_cli_still_exits_2_beyond_the_future_bound(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path, _, manifest = _job(tmp_path)
+    result = _execute(path, [Response(manifest["objects"][0])])
+    beyond = datetime.now(UTC) + curation.FUTURE_TIMESTAMP_TOLERANCE + timedelta(minutes=1)
+    _retime(result.receipt_path, beyond)
+    with pytest.raises(SystemExit) as caught:
+        platform_main(["ons-pay-job-status", "--job", str(path)])
+    assert caught.value.code == 2
+    captured = capsys.readouterr()
+    assert not captured.out and captured.err == "Invalid job audit timing.\n"
+
+
+def test_refresh_monitor_accepts_audits_up_to_the_future_bound(tmp_path: Path) -> None:
+    path, _, manifest = _job(tmp_path)
+    result = _execute(path, [Response(manifest["objects"][0])])
+    item = result.sources[0]
+    key = VintageKey(1, item.registry_commit, item.source_sha256)
+    root = result.receipt_path.parent.parent
+    earliest = _earliest_accepted_read(result.receipt_path)
+    accepted = monitor_ons_pay(data_root=root, key=key, now=earliest)
+    assert _check(accepted, "refresh_audit_integrity").state == "pass"
+    assert accepted.latest_vintage_success_run_id == result.run_id
+    rejected = _check(
+        monitor_ons_pay(data_root=root, key=key, now=earliest - _JUST_BEYOND),
+        "refresh_audit_integrity",
+    )
+    assert rejected.state == "fail"
+    assert rejected.detail == "Refresh audit is malformed, unsafe, or future-dated"
+
+
+def test_transform_plan_accepts_load_audits_up_to_the_future_bound(tmp_path: Path) -> None:
+    loaded = _loaded(tmp_path)
+    earliest = _earliest_accepted_read(loaded.receipt_path)
+    with patch.object(transform, "datetime", _frozen(earliest)):
+        plan = transform.plan_ons_pay_transform(load_audit=loaded.receipt_path)
+    assert plan.load_run_id == loaded.run_id
+    with (
+        patch.object(transform, "datetime", _frozen(earliest - _JUST_BEYOND)),
+        pytest.raises(transform.TransformError, match=r"^Inconsistent load timing\.$"),
+    ):
+        transform.plan_ons_pay_transform(load_audit=loaded.receipt_path)
+
+
+def test_transform_audit_reader_accepts_audits_up_to_the_future_bound(tmp_path: Path) -> None:
+    result = _transform(tmp_path, _loaded(tmp_path))
+    root = tmp_path / "transformed"
+    earliest = _earliest_accepted_read(result.receipt_path)
+    (audit,) = read_transform_audits(root, earliest)
+    assert audit.run_id == result.run_id
+    # checked_at feeds only the future-timestamp check, so 1 microsecond decides the outcome.
+    with pytest.raises(
+        MonitorError, match=r"^cannot verify transformation audits and linked evidence$"
+    ):
+        read_transform_audits(root, earliest - _JUST_BEYOND)

@@ -14,7 +14,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any, Literal
 
-from data_platform_lab.curation.ons_pay import MODEL_VERSION
+from data_platform_lab.curation.ons_pay import FUTURE_TIMESTAMP_TOLERANCE, MODEL_VERSION
 from data_platform_lab.orchestration.ons_pay_refresh import RemoteRefreshSource
 from data_platform_lab.orchestration.ons_pay_refresh_job import (
     RefreshJob,
@@ -166,7 +166,7 @@ def _validate_run(
     duration = audit.get("duration_seconds")
     if (
         started > completed
-        or completed > now
+        or completed > now + FUTURE_TIMESTAMP_TOLERANCE
         or type(duration) not in {int, float}
         or not isinstance(duration, (int, float))
         or not math.isfinite(duration)

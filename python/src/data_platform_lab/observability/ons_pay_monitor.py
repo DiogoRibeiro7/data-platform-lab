@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, cast
 
-from data_platform_lab.curation.ons_pay import MODEL_VERSION
+from data_platform_lab.curation.ons_pay import FUTURE_TIMESTAMP_TOLERANCE, MODEL_VERSION
 from data_platform_lab.observability.ons_pay_batch_audit import BatchAudit as BatchAudit
 from data_platform_lab.observability.ons_pay_batch_audit import BatchStatus as BatchStatus
 from data_platform_lab.observability.ons_pay_batch_audit import MonitorError as MonitorError
@@ -120,7 +120,7 @@ def _read_audits(data_root: Path, checked_at: datetime) -> tuple[RefreshAudit, .
             raise MonitorError("duplicate refresh audit run ID")
         run_ids.add(run_id)
         created_at = _aware_utc(audit.get("created_at"))
-        if created_at > checked_at:
+        if created_at > checked_at + FUTURE_TIMESTAMP_TOLERANCE:
             raise MonitorError("refresh audit creation timestamp is in the future")
         status = audit.get("status")
         if status not in {"success", "failed"}:

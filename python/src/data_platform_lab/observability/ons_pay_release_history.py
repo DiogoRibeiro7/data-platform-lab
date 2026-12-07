@@ -21,11 +21,11 @@ import tempfile
 from collections import defaultdict
 from contextlib import suppress
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, cast
 
-from data_platform_lab.curation.ons_pay import MODEL_VERSION
+from data_platform_lab.curation.ons_pay import FUTURE_TIMESTAMP_TOLERANCE, MODEL_VERSION
 from data_platform_lab.observability.ons_pay_release_health import (
     Advice,
     ReleaseHealthReport,
@@ -259,7 +259,7 @@ def _sample(envelope: object, sha: str, state: ReleaseState) -> HealthSample:
     checked_at = _utc(monitor["checked_at_utc"])
     if checked_at < _utc(state.events[generation - 1].created_at_utc):
         raise ReleaseHistoryError("health assessment predates the pinned activation")
-    if checked_at > datetime.now(UTC) + timedelta(minutes=5):
+    if checked_at > datetime.now(UTC) + FUTURE_TIMESTAMP_TOLERANCE:
         raise ReleaseHistoryError("health assessment timestamp is in the future")
     if _pin(monitor["vintage"]) != vintage:
         raise ReleaseHistoryError("health monitor pin contradicts its release event")
