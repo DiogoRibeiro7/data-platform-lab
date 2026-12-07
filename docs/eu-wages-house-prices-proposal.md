@@ -1,11 +1,11 @@
 # EU net earnings, minimum wages and house prices: platform proposal
 
-Status: **recipe ready, job waiting for the registry merge**. The recipe
+Status: **ingestion configured**. The recipe
 `configs/research-ingest/eu-wages-house-prices.recipe.json` curates the three Eurostat responses of the
 canonical dataset `eurostat-wages-house-prices-2026-12-07` into three Silver tables under the
-`eu-wages-house-prices` namespace. A local offline preview against a regenerated registry catalogue built all
-three tables with the expected row counts (5,973, 4,536 and 567). The job file is added once the dataset is on
-the registry `main`, pinned to the commit whose regenerated catalogue lists it.
+`eu-wages-house-prices` namespace, read at registry commit `e3593ff`, the `main` commit whose regenerated
+catalogue lists the dataset. A local offline preview built all three tables with the expected row counts
+(5,973, 4,536 and 567).
 
 ## Why keep it
 
