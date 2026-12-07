@@ -16,8 +16,7 @@ from typing import TYPE_CHECKING, Any, cast
 from uuid import uuid4
 
 from data_platform_lab.arguments import ArgumentError, SafeParser
-from data_platform_lab.config.dotenv import read_dotenv
-from data_platform_lab.config.errors import ConfigurationError
+from data_platform_lab.config.neon import NeonEnvironmentError, neon_connection_urls
 
 if TYPE_CHECKING:
     from data_platform_lab.serving.publish_plan import PublishPlan
@@ -125,19 +124,13 @@ def _required(environ: Mapping[str, str], name: str) -> str:
 def _neon_connection_urls(path: Path) -> dict[str, str]:
     """Read only PostgreSQL URLs from a Neon-generated dotenv file.
 
-    The file is parsed by the platform's strict dotenv reader: no shell syntax,
-    interpolation or duplicate keys, and errors name the file and line only, never
-    content, because database URLs contain credentials. Auth and other Neon settings
-    in the same file are parsed but discarded.
+    :func:`~data_platform_lab.config.neon.neon_connection_urls` reads the file; its
+    value-free errors become this command's configuration errors, with the same message.
     """
     try:
-        settings = read_dotenv(path)
-    except ConfigurationError as error:
-        if str(error).startswith("Cannot read"):
-            raise _ConfigurationError("Cannot read the selected Neon environment file.") from None
-        raise _ConfigurationError(f"Invalid Neon environment file: {error}") from None
-    allowed = ("DATABASE_URL_UNPOOLED", "DATABASE_URL")
-    return {name: settings[name] for name in allowed if settings.get(name)}
+        return neon_connection_urls(path)
+    except NeonEnvironmentError as error:
+        raise _ConfigurationError(str(error)) from None
 
 
 def _postgres_address(environ: Mapping[str, str], env_file: Path | None) -> str:

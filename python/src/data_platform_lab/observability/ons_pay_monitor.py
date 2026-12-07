@@ -16,6 +16,10 @@ from pathlib import Path
 from typing import Any, Literal, cast
 
 from data_platform_lab.curation.ons_pay import MODEL_VERSION
+from data_platform_lab.observability.ons_pay_batch_audit import BatchAudit as BatchAudit
+from data_platform_lab.observability.ons_pay_batch_audit import BatchStatus as BatchStatus
+from data_platform_lab.observability.ons_pay_batch_audit import MonitorError as MonitorError
+from data_platform_lab.observability.ons_pay_batch_audit import aware_utc as _aware_utc
 from data_platform_lab.orchestration.ons_pay_refresh import RefreshError, parse_retrieved_date
 from data_platform_lab.serving.catalog import (
     CatalogError,
@@ -29,11 +33,6 @@ _SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 _RUN_RE = re.compile(r"^[0-9a-f]{32}$")
 
 CheckState = Literal["pass", "fail", "skipped"]
-BatchStatus = Literal["success", "failed"]
-
-
-class MonitorError(ValueError):
-    """Invalid monitoring configuration or an unreadable refresh-audit log."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,16 +42,6 @@ class MonitorCheck:
     observed: str | float | int | None
     threshold: float | int | None
     detail: str
-
-
-@dataclass(frozen=True, slots=True)
-class BatchAudit:
-    """Validated completed-run facts shared by refresh and transformation checks."""
-
-    run_id: str
-    created_at: datetime
-    status: BatchStatus
-    completed_vintages: frozenset[VintageKey]
 
 
 # Preserve the original import for callers using the refresh-only record name.
@@ -95,18 +84,6 @@ def _mapping(value: object, name: str) -> dict[str, object]:
     if not isinstance(value, dict) or not all(isinstance(key, str) for key in value):
         raise MonitorError(f"invalid {name} in refresh audit")
     return cast(dict[str, object], value)
-
-
-def _aware_utc(value: object) -> datetime:
-    if not isinstance(value, str):
-        raise MonitorError("refresh audit timestamp must be ISO text")
-    try:
-        timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise MonitorError("invalid refresh audit timestamp") from exc
-    if timestamp.tzinfo is None or timestamp.utcoffset() is None:
-        raise MonitorError("refresh audit timestamp must carry a timezone")
-    return timestamp.astimezone(UTC)
 
 
 def _read_audits(data_root: Path, checked_at: datetime) -> tuple[RefreshAudit, ...]:

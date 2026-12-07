@@ -8,15 +8,13 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from data_platform_lab.arguments import ArgumentError, SafeParser
+from data_platform_lab.config.neon import NeonEnvironmentError
+from data_platform_lab.config.neon import neon_connection_urls as _neon_connection_urls
 from data_platform_lab.serving.postgres_service import (
     PostgresServiceError,
     apply_migrations,
     preview_service,
     verify_service,
-)
-from data_platform_lab.serving.publish_cli import (
-    _ConfigurationError,
-    _neon_connection_urls,
 )
 
 
@@ -49,7 +47,7 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                         # Administrative DDL and migration SET commands must
                         # not use Neon's transaction-pooled DATABASE_URL.
                         dsn = _neon_connection_urls(args.env_file).get("DATABASE_URL_UNPOOLED")
-                    except _ConfigurationError:
+                    except NeonEnvironmentError:
                         parser.exit(2, "Cannot read the Neon PostgreSQL environment file.\n")
                 if not isinstance(dsn, str) or not dsn.strip():
                     parser.exit(

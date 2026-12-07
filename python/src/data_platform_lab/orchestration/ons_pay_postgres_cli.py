@@ -236,6 +236,7 @@ def _apply(
     import psycopg
 
     from data_platform_lab.serving.postgres_service import verify_service
+    from data_platform_lab.serving.publish_sinks import postgres_service_tables
 
     with psycopg.connect(dsn, autocommit=False, connect_timeout=10) as connection:
         for setting, value in (
@@ -247,7 +248,7 @@ def _apply(
                 "SELECT pg_catalog.set_config(%s, %s, false)", (setting, value)
             ).close()
         connection.commit()
-        if verify_service(connection)["status"] != "ready":
+        if verify_service(connection, tables=postgres_service_tables())["status"] != "ready":
             raise ValueError("Persistent PostgreSQL service is not ready.")
         store = storage.open() if storage is not None else LocalBlobStore(args.object_root)
         refreshed = refresh_ons_pay(sources=[source], store=store, output_root=args.data_root)
