@@ -30,6 +30,7 @@ from data_platform_lab.serving.gdp_postgres import (
 )
 from data_platform_lab.serving.gdp_reader import require_reader
 from data_platform_lab.serving.postgres_service import (
+    ColumnDefinition,
     apply_migrations,
     preview_service,
     verify_service,
@@ -63,10 +64,18 @@ def _connect(target: DatabaseTarget, dsn: str) -> Iterator[Connection[Any]]:
         yield connection
 
 
+def _ons_tables() -> dict[str, tuple[ColumnDefinition, ...]]:
+    """The ONS publisher's definitions of the tables the dataset service checks."""
+    # Imported on use: the publisher needs the optional analytics extra.
+    from data_platform_lab.serving.publish_sinks import postgres_service_tables
+
+    return postgres_service_tables()
+
+
 def _initialize(target: DatabaseTarget, settings: Mapping[str, str]) -> dict[str, object]:
     """Reuse the two independent, additive schema contracts; no branch reset or data import."""
     with _connect(target, target.dsn(settings, "ADMIN")) as connection:
-        ons = apply_migrations(connection)
+        ons = apply_migrations(connection, tables=_ons_tables())
         gdp = initialize_schema(connection)
     return {"status": "initialized", "ons": ons, "gdp": gdp}
 
@@ -74,7 +83,7 @@ def _initialize(target: DatabaseTarget, settings: Mapping[str, str]) -> dict[str
 def _status(target: DatabaseTarget, settings: Mapping[str, str]) -> dict[str, object]:
     """Inspect schema and relation counts; do not confuse counts with accepted data."""
     with _connect(target, target.dsn(settings, "READER")) as connection:
-        ons = verify_service(connection)
+        ons = verify_service(connection, tables=_ons_tables())
         _begin(connection, readonly=True)
         try:
             if ons["status"] == "ready":
@@ -148,7 +157,7 @@ def _verify_ons_reader(target: DatabaseTarget, dsn: str) -> None:
     from data_platform_lab.serving.postgres_catalog import _reader
 
     with _connect(target, dsn) as connection:
-        if verify_service(connection)["status"] != "ready":
+        if verify_service(connection, tables=_ons_tables())["status"] != "ready":
             raise DeploymentError("Production ONS schema is not ready.")
         _begin(connection, readonly=True)
         try:
@@ -225,7 +234,7 @@ def _publish_ons(
     args.target_id = ONS_TARGET
     attempts = {table: str(uuid5(UUID(args.attempt_id), table)) for table in ons_workflow.TABLES}
     with _connect(target, writer_dsn) as connection:
-        if verify_service(connection)["status"] != "ready":
+        if verify_service(connection, tables=_ons_tables())["status"] != "ready":
             raise DeploymentError("Production ONS schema is not ready.")
         _begin(connection, readonly=True)
         try:
