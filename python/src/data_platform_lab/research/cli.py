@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import argparse
 import os
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any, TypeVar
 
 from data_platform_lab.config.environment import default_root
 from data_platform_lab.config.errors import ConfigurationError
@@ -14,9 +15,9 @@ from data_platform_lab.config.object_storage import (
     StorageRole,
     resolve_object_store,
 )
-from data_platform_lab.orchestration.gdp_deploy import Inputs
-from data_platform_lab.research.adapters import from_gdp, from_ons
+from data_platform_lab.research import registry
 from data_platform_lab.research.catalog import (
+    Candidate,
     DataCatalog,
     DatasetPin,
     ResearchDataError,
@@ -25,12 +26,94 @@ from data_platform_lab.research.catalog import (
     publish_catalogue,
     sha256,
 )
-from data_platform_lab.research.contracts import read_contract, resolve_contract
-from data_platform_lab.research.definitions import describe_models
 from data_platform_lab.research.generic_archive import from_generic
 from data_platform_lab.storage import BlobStore, LocalBlobStore
 
-__all__ = ["CURATED_PREFIX", "main"]
+__all__ = [
+    "CURATED_PREFIX",
+    "ArchiveSource",
+    "CatalogQuery",
+    "Report",
+    "main",
+    "register_archive_source",
+    "register_catalog_query",
+    "register_report",
+]
+
+Report = Callable[[], dict[str, object]]
+"""An operation that prints a report without opening any archive, such as ``models``."""
+
+ArchiveSource = Callable[
+    [argparse.ArgumentParser, argparse.Namespace],
+    tuple[dict[str, Any], tuple[Candidate, ...]],
+]
+"""Check the selected inputs, then return a catalogue manifest and its verified candidates."""
+
+CatalogQuery = Callable[
+    [argparse.ArgumentParser, argparse.Namespace], Callable[[DataCatalog], dict[str, object]]
+]
+"""Validate the selected inputs before storage opens; the result then reads the catalogue."""
+
+# Operations that need higher layers (domain models, deployments, article contracts) are
+# registered by those layers. ``main`` loads the registrations before building its parser.
+_BUILT_IN = ("list", "search", "archive-generic", "load")
+_REPORTS: dict[str, Report] = {}
+_ARCHIVE_SOURCES: dict[str, ArchiveSource] = {}
+_CATALOG_QUERIES: dict[str, CatalogQuery] = {}
+_Operation = TypeVar("_Operation")
+
+
+def _register(table: dict[str, _Operation], name: str, operation: _Operation) -> None:
+    """Add one named operation; the same operation again is a no-op, any clash an error."""
+    tables: tuple[dict[str, Any], ...] = (_REPORTS, _ARCHIVE_SOURCES, _CATALOG_QUERIES)
+    if name in _BUILT_IN or any(name in other for other in tables if other is not table):
+        raise registry.RegistryError(f"Research operation {name} is already defined.")
+    if table.setdefault(name, operation) != operation:
+        raise registry.RegistryError(f"Research operation {name} is already registered.")
+
+
+def register_report(name: str, report: Report) -> None:
+    """Offer ``name`` as an operation that prints ``report()``; it is listed first."""
+    _register(_REPORTS, name, report)
+
+
+def register_archive_source(name: str, source: ArchiveSource) -> None:
+    """Offer ``name`` as an archival operation, listed before ``archive-generic``.
+
+    The manifest ``source`` returns is previewed, or with ``--apply`` published, exactly like
+    the built-in generic archive.
+    """
+    _register(_ARCHIVE_SOURCES, name, source)
+
+
+def register_catalog_query(name: str, query: CatalogQuery) -> None:
+    """Offer ``name`` as a catalogue read operation, listed after ``load``."""
+    _register(_CATALOG_QUERIES, name, query)
+
+
+def _archive_generic(
+    parser: argparse.ArgumentParser, args: argparse.Namespace
+) -> tuple[dict[str, Any], tuple[Candidate, ...]]:
+    """Bind a generic curation manifest to its trusted inputs and recheck its Parquet."""
+    if not all(
+        (
+            args.work_root,
+            args.curation_manifest_sha256,
+            args.recipe,
+            args.inventory_manifest,
+            args.registry_catalog,
+            args.registry_commit,
+        )
+    ):
+        parser.error("Select the generic curation manifest and exact trusted inputs.")
+    return from_generic(
+        root=args.work_root,
+        manifest_sha256=args.curation_manifest_sha256,
+        recipe=args.recipe,
+        inventory_manifest=args.inventory_manifest,
+        registry_catalog=args.registry_catalog,
+        registry_commit=args.registry_commit,
+    )
 
 
 def _store(
@@ -69,19 +152,12 @@ def _store(
 
 def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = None) -> None:
     """Preview archival locally by default; only --apply writes an archive."""
+    registry.COMMANDS.load()
+    sources: dict[str, ArchiveSource] = {**_ARCHIVE_SOURCES, "archive-generic": _archive_generic}
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument(
         "operation",
-        choices=(
-            "models",
-            "list",
-            "search",
-            "archive-gdp",
-            "archive-ons",
-            "archive-generic",
-            "load",
-            "resolve",
-        ),
+        choices=(*_REPORTS, "list", "search", *sources, "load", *_CATALOG_QUERIES),
     )
     parser.add_argument("--backend", choices=("offline", "local", "r2"), default="offline")
     parser.add_argument("--archive-root", type=Path)
@@ -112,59 +188,15 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
     args = parser.parse_args(argv)
     settings = os.environ if environ is None else environ
     root = default_root(environ)
-    archive_operations = ("archive-gdp", "archive-ons", "archive-generic")
     if args.include_partitioned and args.operation not in ("list", "search"):
         parser.error("--include-partitioned is only for list or search.")
-    if args.apply and args.operation not in archive_operations:
+    if args.apply and args.operation not in sources:
         parser.error("--apply is only for verified archival operations.")
     try:
-        if args.operation == "models":
-            result: dict[str, object] = {"models": describe_models()}
-        elif args.operation in archive_operations:
-            if args.operation == "archive-gdp":
-                if not all(
-                    (
-                        args.sources,
-                        args.handoff_dir,
-                        args.work_root,
-                        args.prepared_receipt,
-                        args.vintage_sha256,
-                    )
-                ):
-                    parser.error("Select the exact GDP preparation receipt, workspace and vintage.")
-                manifest, candidates = from_gdp(
-                    Inputs(args.sources, args.handoff_dir, args.work_root.resolve()),
-                    args.prepared_receipt,
-                    args.vintage_sha256,
-                )
-            elif args.operation == "archive-ons":
-                if not all((args.work_root, args.registry_commit, args.source_sha256)):
-                    parser.error("Select the exact ONS curation root and registry/source pins.")
-                manifest, candidates = from_ons(
-                    args.work_root.resolve(),
-                    args.registry_commit,
-                    args.source_sha256,
-                )
-            else:
-                if not all(
-                    (
-                        args.work_root,
-                        args.curation_manifest_sha256,
-                        args.recipe,
-                        args.inventory_manifest,
-                        args.registry_catalog,
-                        args.registry_commit,
-                    )
-                ):
-                    parser.error("Select the generic curation manifest and exact trusted inputs.")
-                manifest, candidates = from_generic(
-                    root=args.work_root,
-                    manifest_sha256=args.curation_manifest_sha256,
-                    recipe=args.recipe,
-                    inventory_manifest=args.inventory_manifest,
-                    registry_catalog=args.registry_catalog,
-                    registry_commit=args.registry_commit,
-                )
+        if args.operation in _REPORTS:
+            result: dict[str, object] = _REPORTS[args.operation]()
+        elif args.operation in sources:
+            manifest, candidates = sources[args.operation](parser, args)
             raw = canonical(manifest)
             identity = sha256(raw)
             if args.apply:
@@ -181,10 +213,8 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                 }
         else:
             # Validate explicit pins before opening storage or populating any cache.
-            if args.operation == "resolve":
-                if args.contract is None:
-                    parser.error("Select an article --contract.")
-                contract = read_contract(args.contract)
+            if args.operation in _CATALOG_QUERIES:
+                query = _CATALOG_QUERIES[args.operation](parser, args)
             elif args.operation == "load":
                 if not all((args.dataset_id, args.catalog_sha256, args.parquet_sha256)):
                     parser.error("Select the exact dataset, catalogue and artifact SHA-256.")
@@ -218,7 +248,7 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
             elif args.operation == "load":
                 result = catalog.load(pin).describe()
             else:
-                result = resolve_contract(catalog, contract)
+                result = query(catalog)
     except ConfigurationError as error:
         parser.exit(2, error.summary())
     except Exception:
@@ -230,4 +260,8 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
 
 
 if __name__ == "__main__":
-    main()
+    # Run as a script, this file is ``__main__``: a second module object. Registrations
+    # target the importable module, so run that module's ``main``.
+    from data_platform_lab.research.cli import main as _main
+
+    _main()
