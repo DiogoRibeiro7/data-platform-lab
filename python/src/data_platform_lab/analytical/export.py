@@ -16,11 +16,15 @@ from pathlib import Path
 from typing import Any
 
 from data_platform_lab.analytical.engine import AnalyticalEngine
-from data_platform_lab.publishing.source import canonical_sha256
+from data_platform_lab.tables import PublicationError, canonical_sha256
 
 
-class ExportError(RuntimeError):
-    """The Parquet file could not be written or did not verify."""
+class ExportError(PublicationError):
+    """The Parquet file could not be written or did not verify.
+
+    A :class:`PublicationError`, so a caller that reports refused publications (the
+    MotherDuck CLI's ``query --parquet-out``) reports it without importing this module.
+    """
 
 
 @dataclass(frozen=True, slots=True)

@@ -24,10 +24,10 @@ from __future__ import annotations
 
 import argparse
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import Any, NoReturn, Protocol
 
 from data_platform_lab.analytical.engine import (
     DEFAULT_POLICY,
@@ -36,7 +36,6 @@ from data_platform_lab.analytical.engine import (
     Policy,
     quote,
 )
-from data_platform_lab.analytical.export import ExportError, export_parquet
 from data_platform_lab.config.environment import default_root
 from data_platform_lab.config.errors import ConfigurationError
 from data_platform_lab.config.motherduck import (
@@ -69,8 +68,7 @@ from data_platform_lab.publishing.cli_support import (
     is_large,
     pinned_source,
 )
-from data_platform_lab.publishing.source import PublicationError
-from data_platform_lab.research.catalog import ResearchDataError
+from data_platform_lab.tables import PublicationError
 
 __all__ = ["EXIT_CONFIGURATION", "EXIT_DATABASE", "EXIT_REJECTED", "main"]
 
@@ -81,6 +79,51 @@ TOKEN_WARNING = timedelta(days=14)
 MAX_ROWS = 10_000
 ACCEPTED = "{accepted}"
 QUERY_SOURCE = "source"
+
+
+class ExportReport(Protocol):
+    """The record of one verified Parquet export, as ``query --parquet-out`` reports it."""
+
+    def describe(self) -> dict[str, object]:
+        """JSON-ready facts about the written file (path, rows, columns and digests)."""
+
+
+class ParquetExporter(Protocol):
+    """Writes one ``SELECT`` result to a new file as verified Parquet.
+
+    The export belongs to the lakehouse (``analytical.export``), above this package, so the
+    ``data-platform-lab`` entry point installs it with :func:`install_parquet_exporter`. An
+    export that cannot be written or verified raises a :class:`PublicationError`.
+    """
+
+    def __call__(
+        self, engine: AnalyticalEngine, sql: str, parameters: Sequence[object], path: Path
+    ) -> ExportReport:
+        """Write the result of ``sql`` to ``path``, verify it by reading it back, report it."""
+
+
+_exporter: ParquetExporter | None = None
+
+
+def install_parquet_exporter(exporter: ParquetExporter | None) -> ParquetExporter | None:
+    """Export every later ``query --parquet-out`` with ``exporter``; return the one it replaces.
+
+    ``None`` removes the exporter.
+    """
+    global _exporter
+    previous, _exporter = _exporter, exporter
+    return previous
+
+
+def export_parquet(
+    engine: AnalyticalEngine, sql: str, parameters: Sequence[object], path: Path
+) -> ExportReport:
+    """Export through the installed :class:`ParquetExporter`."""
+    if _exporter is None:
+        raise RuntimeError(
+            "No Parquet exporter is installed; the data-platform-lab entry point installs one."
+        )
+    return _exporter(engine, sql, parameters, path)
 
 
 def default_engines(
@@ -433,7 +476,7 @@ def main(
             EXIT_DATABASE,
             {"error": str(error), "policy": error.policy.value, "kind": error.kind},
         )
-    except (Rejected, PublicationError, ResearchDataError, ExportError) as error:
+    except (Rejected, PublicationError) as error:
         fail(EXIT_REJECTED, {"error": str(error)})
     finally:
         for engine in opened:

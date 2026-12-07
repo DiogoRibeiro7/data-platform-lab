@@ -1,4 +1,9 @@
-"""Shared pieces of the provider CLIs (tidb, mongodb, motherduck): pins, output, exit codes."""
+"""Shared pieces of the provider CLIs (tidb, mongodb, motherduck): pins, output, exit codes.
+
+Resolving pins needs the research catalogue, which sits above the provider packages, so
+:func:`pinned_source` delegates to a :class:`SourceResolver` that the ``data-platform-lab``
+entry point installs with :func:`install_source_resolver`.
+"""
 
 from __future__ import annotations
 
@@ -7,9 +12,10 @@ import json
 import os
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Protocol
 
 from data_platform_lab.errors import Rejected as Rejected
-from data_platform_lab.publishing.source import SourceTable, source_from_catalog
+from data_platform_lab.tables import SourceTable
 
 EXIT_CONFIGURATION = 2
 EXIT_DATABASE = 3
@@ -17,6 +23,32 @@ EXIT_REJECTED = 4
 LARGE_BYTES = 64 * 1024 * 1024
 LARGE_ROWS = 1_000_000
 DEFAULT_CACHE = Path.home() / ".cache/data-platform-lab/research"
+
+
+class SourceResolver(Protocol):
+    """Resolves exact catalogue and Parquet pins to a verified table and its size in bytes.
+
+    A resolver refuses invalid pins and unverifiable artifacts with a
+    :class:`~data_platform_lab.tables.PublicationError` and missing settings with a
+    :class:`~data_platform_lab.config.errors.ConfigurationError`: the failures every provider
+    CLI already reports.
+    """
+
+    def __call__(
+        self,
+        dataset_id: str,
+        catalog_sha256: str,
+        parquet_sha256: str,
+        *,
+        backend: str,
+        cache_root: Path,
+        environ: Mapping[str, str] | None,
+        root: Path | None,
+    ) -> tuple[SourceTable, int]:
+        """Return the table these pins select and the size of its Parquet file in bytes."""
+
+
+_resolver: SourceResolver | None = None
 
 
 def emit(payload: Mapping[str, object], output: Path | None = None) -> None:
@@ -41,10 +73,26 @@ def add_pin_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--cache-root", type=Path, default=DEFAULT_CACHE)
 
 
+def install_source_resolver(resolver: SourceResolver | None) -> SourceResolver | None:
+    """Resolve every later :func:`pinned_source` with ``resolver``; return the one it replaces.
+
+    ``None`` removes the resolver. The ``data-platform-lab`` entry point installs the research
+    catalogue's, so the provider packages never import the catalogue themselves.
+    """
+    global _resolver
+    previous, _resolver = _resolver, resolver
+    return previous
+
+
 def pinned_source(
     args: argparse.Namespace, environ: Mapping[str, str] | None, root: Path | None
 ) -> tuple[SourceTable, int]:
-    return source_from_catalog(
+    """Resolve the pins of :func:`add_pin_arguments` through the installed resolver."""
+    if _resolver is None:
+        raise RuntimeError(
+            "No source resolver is installed; the data-platform-lab entry point installs one."
+        )
+    return _resolver(
         args.dataset,
         args.catalog,
         args.parquet,

@@ -24,7 +24,7 @@ from importlib import import_module
 from typing import Any
 
 from data_platform_lab.analytical.engine import AnalyticalEngine, quote
-from data_platform_lab.publishing.source import (
+from data_platform_lab.tables import (
     PublicationError,
     SourceTable,
     canonical_sha256,

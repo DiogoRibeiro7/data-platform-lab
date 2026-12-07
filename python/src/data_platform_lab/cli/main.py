@@ -1,10 +1,15 @@
-"""Unified command-line entry point for Data Platform Lab."""
+"""Unified command-line entry point for Data Platform Lab.
+
+Importing this module also installs the lakehouse services the provider CLIs use but sit
+below: the research catalogue's pinned-source resolver and the verified Parquet export.
+"""
 
 from __future__ import annotations
 
 import argparse
 from collections.abc import Callable
 
+from data_platform_lab.analytical.export import export_parquet
 from data_platform_lab.benchmark.cli import main as benchmark_main
 from data_platform_lab.broker.cli import main as broker_main
 from data_platform_lab.config.cli import main as config_main
@@ -18,6 +23,7 @@ from data_platform_lab.ingestion.gdp_resilience_batch import main as gdp_resilie
 from data_platform_lab.ingestion.registry_cli import main as registry_ingest_main
 from data_platform_lab.metadata.cli import main as metadata_main
 from data_platform_lab.mongodb.cli import main as mongodb_main
+from data_platform_lab.motherduck.cli import install_parquet_exporter
 from data_platform_lab.motherduck.cli import main as motherduck_main
 from data_platform_lab.observability.ons_pay_job_status_cli import main as ons_pay_job_status_main
 from data_platform_lab.observability.ons_pay_load_verification_cli import (
@@ -33,6 +39,8 @@ from data_platform_lab.orchestration.ons_pay_postgres_cli import main as ons_pay
 from data_platform_lab.orchestration.ons_pay_refresh_cli import main as ons_pay_refresh_main
 from data_platform_lab.orchestration.ons_pay_transform_cli import main as ons_pay_transform_main
 from data_platform_lab.orchestration.research_refresh_cli import main as research_refresh_main
+from data_platform_lab.publishing.cli_support import install_source_resolver
+from data_platform_lab.publishing.source import resolve_pinned_source
 from data_platform_lab.recovery.cli import main as recovery_main
 from data_platform_lab.research.cli import main as research_data_main
 from data_platform_lab.research.inventory_cli import main as raw_inventory_main
@@ -53,6 +61,11 @@ from data_platform_lab.tidb.cli import main as tidb_main
 from data_platform_lab.warehouse.cli import main as warehouse_main
 
 CommandHandler = Callable[[list[str] | None], None]
+
+# The provider CLIs (gcp, bigquery, firestore, mongodb, motherduck, tidb) are dispatched as
+# they are, so the services they need from the layer above are installed here, once.
+install_source_resolver(resolve_pinned_source)
+install_parquet_exporter(export_parquet)
 
 _COMMANDS: dict[str, CommandHandler] = {
     "benchmark": benchmark_main,
