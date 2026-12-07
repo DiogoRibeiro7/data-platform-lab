@@ -1,37 +1,23 @@
-"""PostgreSQL connection URLs from an explicit, Neon-generated dotenv file.
+"""Deprecated alias of :mod:`data_platform_connectors.relational.postgresql.neon`.
 
-Both the ONS publication CLI and the dataset-service CLI accept ``--env-file`` for Neon.
-Database URLs contain credentials, so errors name the problem only, never a value.
+Import that module instead: the code moved to the ``data-platform-connectors`` package (ADR
+0004). Importing this path binds the connectors module itself through ``sys.modules``, so both
+paths name one module object: its classes, functions, private helpers and module globals,
+including any attribute patched through either path. The explicit re-exports below are for
+static type checkers. This path is removed no earlier than Phase 9
+(``docs/architecture/deprecations.md``).
 """
 
-from __future__ import annotations
+import sys
 
-from pathlib import Path
+import data_platform_connectors.relational.postgresql.neon as _connectors
+from data_platform_connectors.relational.postgresql.neon import (
+    NeonEnvironmentError as NeonEnvironmentError,
+)
+from data_platform_connectors.relational.postgresql.neon import (
+    neon_connection_urls as neon_connection_urls,
+)
+from data_platform_core.config.dotenv import read_dotenv as read_dotenv
+from data_platform_core.config.errors import ConfigurationError as ConfigurationError
 
-from data_platform_lab.config.dotenv import read_dotenv
-from data_platform_lab.config.errors import ConfigurationError
-
-
-class NeonEnvironmentError(ValueError):
-    """The selected Neon environment file cannot be read or is not valid dotenv."""
-
-
-def neon_connection_urls(path: Path) -> dict[str, str]:
-    """Read only PostgreSQL URLs from a Neon-generated dotenv file.
-
-    The file is parsed by the platform's strict dotenv reader: no shell syntax,
-    interpolation or duplicate keys, and errors name the file and line only, never
-    content, because database URLs contain credentials. Auth and other Neon settings
-    in the same file are parsed but discarded.
-
-    Raises:
-        NeonEnvironmentError: The file cannot be read or is malformed.
-    """
-    try:
-        settings = read_dotenv(path)
-    except ConfigurationError as error:
-        if str(error).startswith("Cannot read"):
-            raise NeonEnvironmentError("Cannot read the selected Neon environment file.") from None
-        raise NeonEnvironmentError(f"Invalid Neon environment file: {error}") from None
-    allowed = ("DATABASE_URL_UNPOOLED", "DATABASE_URL")
-    return {name: settings[name] for name in allowed if settings.get(name)}
+sys.modules[__name__] = _connectors

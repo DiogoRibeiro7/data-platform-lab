@@ -5,10 +5,17 @@ patterns: ingestion, transformation, validation, storage, orchestration,
 observability, streaming, warehouse queries, and CLI tooling.
 """
 
+from data_platform_connectors.relational.tidb import settings as _tidb_settings
+
 from data_platform_lab.research import raw_extensions as _raw_extensions
 from data_platform_lab.research import registry as _research_registry
 
 __version__ = "0.1.0"
+
+# data-platform-connectors has no default TiDB database. The lab keeps its own, as before the
+# TiDB settings moved there; the connectors module reads it on every call
+# (docs/architecture/deprecations.md).
+_tidb_settings.DEFAULT_DATABASE = "data_platform_lab"
 
 # The package root is the lab's composition root for the research archive. The archive
 # modules look up model definitions, manifest parsers and higher-layer commands in
