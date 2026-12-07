@@ -9,8 +9,9 @@ from unittest.mock import patch
 import pytest
 from test_generic_archive import _batch
 
+from data_platform_lab.config.object_storage import StorageRole, resolve_object_store
 from data_platform_lab.orchestration.research_refresh import read_job, refresh, verify_refresh
-from data_platform_lab.orchestration.research_refresh_cli import _credentials, main
+from data_platform_lab.orchestration.research_refresh_cli import main
 from data_platform_lab.research.catalog import (
     ARTIFACT_PREFIX,
     ResearchDataError,
@@ -136,22 +137,33 @@ def test_plan_and_verify_without_mirror_credentials(
 
 
 def test_credential_namespaces_are_independent() -> None:
+    mirror_key, curated_key = "a" * 32, "b" * 32
+    endpoint = "https://" + "c" * 32 + ".r2.cloudflarestorage.com"
     env = {
-        "AWS_ACCESS_KEY_ID": "ambient",
-        "AWS_SECRET_ACCESS_KEY": "ambient",
-        "DPL_MIRROR_ACCESS_KEY_ID": "raw-reader",
-        "DPL_MIRROR_SECRET_ACCESS_KEY": "raw-key",
-        "DPL_CURATED_ACCESS_KEY_ID": "archive-writer",
-        "DPL_CURATED_SECRET_ACCESS_KEY": "archive-key",
+        "AWS_ACCESS_KEY_ID": "d" * 32,
+        "AWS_SECRET_ACCESS_KEY": "d" * 64,
+        "DPL_MIRROR_BUCKET": "registry-mirror",
+        "DPL_MIRROR_ENDPOINT": endpoint,
+        "DPL_MIRROR_ACCESS_KEY_ID": mirror_key,
+        "DPL_MIRROR_SECRET_ACCESS_KEY": "a" * 64,
+        "DPL_CURATED_BUCKET": "curated-archive",
+        "DPL_CURATED_ENDPOINT": endpoint,
+        "DPL_CURATED_ACCESS_KEY_ID": curated_key,
+        "DPL_CURATED_SECRET_ACCESS_KEY": "b" * 64,
     }
-    assert _credentials(env, "DPL_MIRROR") == {
-        "AWS_ACCESS_KEY_ID": "raw-reader",
-        "AWS_SECRET_ACCESS_KEY": "raw-key",
-    }
-    assert _credentials(env, "DPL_CURATED") == {
-        "AWS_ACCESS_KEY_ID": "archive-writer",
-        "AWS_SECRET_ACCESS_KEY": "archive-key",
-    }
+    mirror = resolve_object_store(
+        StorageRole.RAW_MIRROR_READ, environ=env, allow_legacy_credentials=False
+    )
+    archive = resolve_object_store(
+        StorageRole.CURATED_PUBLISH, environ=env, allow_legacy_credentials=False
+    )
+    assert mirror.access_key_id.reveal() == mirror_key
+    assert archive.access_key_id.reveal() == curated_key
+    assert (mirror.location.bucket, archive.location.bucket) == (
+        "registry-mirror",
+        "curated-archive",
+    )
+    assert archive.location.key_prefix == "research/curated"
 
 
 def test_checked_in_pilot_is_a_valid_reviewed_job() -> None:

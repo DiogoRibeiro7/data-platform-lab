@@ -106,6 +106,46 @@ vintage discovery and read-only queries to the same API, with Python and R examp
 For an isolated Neon development branch, follow the
 [ONS-to-Neon operator runbook](docs/neon-ons-pay-runbook.md) before enabling writes.
 
+## Configuration and credentials
+
+Provider settings live in git-ignored env files (`.env.r2`, `.env.neon`, `.env.local`)
+created from the tracked `*.example` templates. The process environment always wins.
+Each operation loads only the names it needs. Cloudflare R2 access is split into
+`raw-mirror-read`, `curated-read` and `curated-publish` roles, each with its own
+bucket-scoped token. To inspect what is configured without printing any value, run
+`data-platform-lab config check --role curated-read` or `data-platform-lab config files`.
+See [configuration and credentials](docs/configuration.md) for precedence, R2
+permission boundaries, GitHub Actions secrets and free-tier quota checks.
+
+[TiDB Cloud Starter](docs/tidb.md) (`.env.tidb`) adds a MySQL-compatible service with
+separate administrator, writer and reader identities. It publishes pinned Parquet tables
+from the curated archive with reader-verified acceptance. It also covers TiFlash, JSON,
+vector and full-text probes, and free-tier quota checks, all under a $0 spending limit.
+
+[MongoDB Atlas](docs/mongodb-atlas.md) (`.env.mongodb`, cluster `dpl-mongodb` on the Free
+tier) publishes pinned tables as validated documents. Each publication gets a
+content-addressed collection, a `$jsonSchema` contract, reconciliation and a ledger. Hosted
+writes run only after the Atlas Administration API confirms that the cluster is the
+configured Free (M0) cluster. CI runners get a single, self-expiring access-list entry,
+never `0.0.0.0/0`.
+
+[MotherDuck](docs/motherduck.md) (`.env.motherduck`, database `data_platform_lab` on the
+Lite plan) adds hosted DuckDB behind one typed analytical engine. Local DuckDB stays the
+default; remote and hybrid execution must be asked for, and a failed local query is never
+sent to MotherDuck. Pinned Parquet tables are published with full reconciliation and a
+ledger. Hosted writes run only after `md_user_info()` confirms the configured organisation
+and the Lite plan. The token never appears in a URI, SQL statement, log or artifact.
+
+[Google Cloud](docs/google-cloud.md) (`.env.gcp`, project `data-platform-lab-516918`
+with no billing account) adds BigQuery in Sandbox mode and Firestore in Native mode.
+Credentials come from Application Default Credentials locally and from Workload Identity
+Federation in GitHub Actions; no service-account keys or Google secrets exist. Every
+BigQuery statement is dry-run, refused locally if the Sandbox cannot run it, and capped
+by `maximum_bytes_billed`. Firestore implements the shared `DocumentSink` with a
+platform-enforced contract. Every hosted command reads the project's real billing state
+and stops if billing is found enabled. Cloud Storage, BigLake and Pub/Sub are registered
+but inactive, because they need billing.
+
 ## What is implemented
 
 Nine exercises are implemented in both Python and JavaScript:
@@ -789,6 +829,9 @@ selects a database provider.
 
 ```text
 data-platform-lab benchmark ...
+data-platform-lab bigquery ...
+data-platform-lab firestore ...
+data-platform-lab gcp ...
 data-platform-lab ons-pay-compare ...
 data-platform-lab ons-pay-curate ...
 data-platform-lab ons-pay-job-status ...

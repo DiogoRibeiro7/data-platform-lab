@@ -26,27 +26,44 @@ required for normal ingestion.
    same commit always gives the same inventory), seeds the raw cache from the checkout, curates offline
    and previews the archive identity. The run summary lists every table with its row count and Parquet
    SHA-256. No secret is available to pull requests.
-4. Merge. On `main` the same steps run, then `archive-generic --backend r2 --apply` publishes the
-   Parquet files and, last, the complete catalogue, and a search confirms the tables are discoverable.
-   Matching objects are reused, so a rerun publishes nothing new. Manual runs can select one job and
-   can skip publication.
+4. Merge. On `main` the configuration is validated first (`config check --role curated-publish
+   --no-legacy`), then the same steps run and `archive-generic --backend r2 --apply` publishes the
+   Parquet files and, last, the complete catalogue. The published catalogue must equal the preview.
+   A separate process with an empty cache then loads every table by its exact catalogue and Parquet
+   SHA-256 and searches the namespace; only after that read-back is the job recorded as accepted
+   (`acceptance.json`). Matching objects are reused, so a rerun publishes nothing new.
+5. Manual runs can select one job. They publish only when started from `main` with `publish`
+   ticked; asking to publish from another branch fails before any work.
 
-The curation evidence (inputs, curation manifest, archive plan and result) is kept as a workflow
-artifact for 90 days. The registry, the recipe and the job file remain the durable record.
+The curation evidence (inputs, curation manifest, archive plan, result, read-back and acceptance) is
+kept as a workflow artifact for 90 days. It contains no credentials. The registry, the recipe and the
+job file remain the durable record. Publishing runs share the `r2-curated-archive-writer` concurrency
+group with the central research refresh.
 
 ## Credentials
 
-The publication step uses the same repository secrets as the registry's R2 workflows
-(`r2-mirror.yml` and `r2-restricted-backup.yml` in [DiogoRibeiro7/data](https://github.com/DiogoRibeiro7/data)):
-`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`, with `R2_ENDPOINT` optional
-(default `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`). They are mapped to the platform's
-`DPL_S3_BUCKET`, `DPL_S3_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` only in that
-step, which runs only on `main` and manual runs. A missing secret fails the run with its name, never
-its value. The archive is written under the `research/curated` prefix of that bucket.
+The curated archive is `data-platform-lab-raw` under the `research/curated` prefix, the same archive
+that holds the GDP resilience catalogue, so consumers search one place. Publication uses the
+platform's `curated-publish` role ([configuration](configuration.md)):
+
+| Name | Kind |
+| --- | --- |
+| `R2_ACCOUNT_ID` | secret (derives the endpoint) |
+| `DPL_CURATED_BUCKET` | repository variable, `data-platform-lab-raw` |
+| `DPL_CURATED_ACCESS_KEY_ID`, `DPL_CURATED_SECRET_ACCESS_KEY` | secrets: Object Read & Write token for that bucket |
+| `DPL_CURATED_READ_ACCESS_KEY_ID`, `DPL_CURATED_READ_SECRET_ACCESS_KEY` | optional secrets: Object Read token for the read-back |
+| `DPL_CURATED_ENDPOINT` | optional secret, only for a non-default jurisdiction |
+
+The registry's own `R2_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` secrets belong to
+[DiogoRibeiro7/data](https://github.com/DiogoRibeiro7/data) and its mirror bucket `diogoribeiro7-data`.
+They are not used here: an earlier version of this workflow expected them in this repository, so
+publication failed for want of secrets. A missing or malformed setting fails the run with its name,
+never its value.
 
 ## Jobs
 
 | Job | Registry commit | Tables |
 | --- | --- | --- |
 | [portugal-gdp-population-revision](../configs/research-ingest/portugal-gdp-population-revision.job.json) | `88f2ad2` | 13 tables in `pt-gdp-population-revision`: eight Eurostat tables, the World Bank WDI panel, OECD employment by place of birth, declared remuneration per job, anchors and rebenchmarking episodes |
+| [eu-engel-basic-needs](../configs/research-ingest/eu-engel-basic-needs.job.json) | `80cb913` | 17 tables in `eu-engel-basic-needs`: household budget survey structure and spending by income fifth 1988-2020, HICP indices and weights for food, rent and energy, EU-SILC housing costs, tenure, poverty after housing costs and deprivation items by poverty status ([proposal](eu-engel-basic-needs-proposal.md)) |
 | [tennessee-project-star](../configs/research-ingest/tennessee-project-star.job.json) | `9cfd276` | 1 table, `tennessee-project-star.students`: the Project STAR student-level public-access file (AER), 11,598 children and 48 columns, one row per child |

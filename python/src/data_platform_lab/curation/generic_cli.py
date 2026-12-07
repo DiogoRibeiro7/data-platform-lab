@@ -9,6 +9,8 @@ from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
 
+from data_platform_lab.config.environment import default_root
+from data_platform_lab.config.errors import ConfigurationError
 from data_platform_lab.curation.generic import curate, read_plan
 from data_platform_lab.research.inventory import read_inventory
 from data_platform_lab.research.raw import RawMirror, RawResolver
@@ -37,7 +39,9 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
 
     @cache
     def open_mirror() -> RawMirror:
-        return open_registry_mirror(args.r2_bucket, args.r2_endpoint, settings)
+        return open_registry_mirror(
+            args.r2_bucket, args.r2_endpoint, settings, root=default_root(environ)
+        )
 
     try:
         inventory = read_inventory(args.manifest, args.catalog, expected_commit=args.commit)
@@ -56,6 +60,8 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
                 args.cache_root, mirror_factory=open_mirror if args.backend == "r2" else None
             )
             result = curate(plan, resolver, output_root)
+    except ConfigurationError as error:
+        parser.exit(2, error.summary())
     except Exception:
         parser.exit(1, "Curation failed; check recipe, input integrity, schema and output root.\n")
     print(json.dumps(result, sort_keys=True))

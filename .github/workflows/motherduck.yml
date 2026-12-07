@@ -1,0 +1,224 @@
+name: MotherDuck
+
+# MotherDuck (Lite) operations for database data_platform_lab (docs/motherduck.md). Manual
+# runs, plus an opt-in weekly quota reading; never runs for pull requests.
+#
+#   plan        - manual runs only, no MotherDuck token: refuses operations outside main and,
+#                 for pinned operations, resolves the pins from R2 and previews the table.
+#   motherduck  - main only: fails before installing anything when MOTHERDUCK_TOKEN is
+#                 missing (a token-less connection would wait for an interactive login),
+#                 validates the settings, then runs one operation:
+#                   connectivity  versions, database and schema present (never creates them)
+#                   capabilities  documented versus verified probes (dpl_probe_* tables only)
+#                   inspect       tables and accepted publications
+#                   quota         Lite consumption that SQL exposes (also the weekly run)
+#                   publish       one pinned Parquet table, quota gate, full reconciliation,
+#                                 then an independent read-only reconciliation process
+#                   reconcile     re-reconcile an accepted table (read-only)
+#                   compare       one aggregate under the local, remote and hybrid policies
+#
+# Configuration:
+#   secret    MOTHERDUCK_TOKEN
+#   variables MOTHERDUCK_ORGANIZATION, MOTHERDUCK_DATABASE, MOTHERDUCK_SCHEMA,
+#             DPL_MOTHERDUCK_MONITORING_ENABLED (true enables the weekly quota run)
+#   R2        secret R2_ACCOUNT_ID, variable DPL_CURATED_BUCKET, secrets
+#             DPL_CURATED_READ_* (preferred) or DPL_CURATED_*; read by the runner only,
+#             never handed to MotherDuck.
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Operation
+        type: choice
+        default: plan
+        options:
+          - plan
+          - connectivity
+          - capabilities
+          - inspect
+          - quota
+          - publish
+          - reconcile
+          - compare
+      dataset:
+        description: Dataset ID (pinned operations)
+        default: gdp-resilience.cwon_observations
+      catalog:
+        description: Catalogue SHA-256 (exact pin)
+        default: a015be95b133b5e9015c6add818d174011d5e9da0535a1816c18839895b2382a
+      parquet:
+        description: Parquet SHA-256 (exact pin)
+        default: 211697607e0fc85617fe8e3b0ffdfea2658fe412cbd6d41a8c22acad1554706c
+      essential:
+        description: Essential publication (allowed above 95% of a quota)
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+env:
+  OPERATION: ${{ github.event_name == 'schedule' && 'quota' || inputs.operation }}
+  PIN_DATASET: ${{ inputs.dataset }}
+  PIN_CATALOG: ${{ inputs.catalog }}
+  PIN_PARQUET: ${{ inputs.parquet }}
+  MOTHERDUCK_ORGANIZATION: ${{ vars.MOTHERDUCK_ORGANIZATION }}
+  MOTHERDUCK_DATABASE: ${{ vars.MOTHERDUCK_DATABASE }}
+  MOTHERDUCK_SCHEMA: ${{ vars.MOTHERDUCK_SCHEMA }}
+
+jobs:
+  plan:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - name: Refuse MotherDuck operations outside main
+        if: inputs.operation != 'plan' && github.ref != 'refs/heads/main'
+        working-directory: .  # Before checkout: python/ does not exist yet.
+        run: |
+          echo "::error::MotherDuck operations run only from main; choose 'plan' on other refs."
+          exit 1
+      - uses: actions/checkout@v4
+        if: contains(fromJSON('["plan", "publish", "reconcile", "compare"]'), inputs.operation)
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        if: contains(fromJSON('["plan", "publish", "reconcile", "compare"]'), inputs.operation)
+        with:
+          python-version: "3.13"
+      - name: Preview the pinned table (no MotherDuck token)
+        if: contains(fromJSON('["plan", "publish", "reconcile", "compare"]'), inputs.operation)
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+          DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+          DPL_CURATED_READ_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_READ_ACCESS_KEY_ID }}
+          DPL_CURATED_READ_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_READ_SECRET_ACCESS_KEY }}
+          DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+          DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          pipx install poetry==2.5.1
+          poetry config virtualenvs.in-project true
+          poetry sync --no-interaction --extras motherduck
+          git diff --exit-code -- poetry.lock
+          poetry run data-platform-lab config check --role curated-read --no-legacy > /dev/null
+          poetry run data-platform-lab motherduck publish \
+            --dataset "$PIN_DATASET" --catalog "$PIN_CATALOG" --parquet "$PIN_PARQUET" \
+            --backend r2 --cache-root "$RUNNER_TEMP/research-cache" > "$RUNNER_TEMP/plan.json"
+          jq -e '.status == "preview"' "$RUNNER_TEMP/plan.json" > /dev/null
+          jq '.plan | {dataset_id, rows, table, content_sha256}' "$RUNNER_TEMP/plan.json" >> "$GITHUB_STEP_SUMMARY"
+
+  motherduck:
+    needs: plan
+    if: >-
+      !failure() && !cancelled() && github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.operation != 'plan') ||
+       (github.event_name == 'schedule' && vars.DPL_MOTHERDUCK_MONITORING_ENABLED == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: motherduck
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - name: Refuse to start without a token
+        working-directory: .  # Before checkout: python/ does not exist yet.
+        env:
+          MOTHERDUCK_TOKEN: ${{ secrets.MOTHERDUCK_TOKEN }}
+        run: |
+          if [ -z "${MOTHERDUCK_TOKEN:-}" ]; then
+            echo "::error::MOTHERDUCK_TOKEN is not set. Refusing to connect: a token-less connection would wait for an interactive browser login."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install locked runtime
+        run: |
+          pipx install poetry==2.5.1
+          poetry config virtualenvs.in-project true
+          poetry sync --no-interaction --extras motherduck
+          git diff --exit-code -- poetry.lock
+      - name: Validate configuration before any connection
+        env:
+          MOTHERDUCK_TOKEN: ${{ secrets.MOTHERDUCK_TOKEN }}
+        run: poetry run data-platform-lab motherduck check > /dev/null
+      - name: Run ${{ env.OPERATION }}
+        env:
+          MOTHERDUCK_TOKEN: ${{ secrets.MOTHERDUCK_TOKEN }}
+          ESSENTIAL: ${{ inputs.essential && '--essential' || '' }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          DPL_CURATED_BUCKET: ${{ vars.DPL_CURATED_BUCKET }}
+          DPL_CURATED_ENDPOINT: ${{ secrets.DPL_CURATED_ENDPOINT }}
+          DPL_CURATED_READ_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_READ_ACCESS_KEY_ID }}
+          DPL_CURATED_READ_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_READ_SECRET_ACCESS_KEY }}
+          DPL_CURATED_ACCESS_KEY_ID: ${{ secrets.DPL_CURATED_ACCESS_KEY_ID }}
+          DPL_CURATED_SECRET_ACCESS_KEY: ${{ secrets.DPL_CURATED_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          reports="$RUNNER_TEMP/motherduck-reports"
+          mkdir -p "$reports"
+          pins=(--dataset "$PIN_DATASET" --catalog "$PIN_CATALOG" --parquet "$PIN_PARQUET"
+                --cache-root "$RUNNER_TEMP/research-cache")
+          run() { poetry run data-platform-lab motherduck "$@" > /dev/null; }
+          case "$OPERATION" in
+            connectivity)
+              poetry run data-platform-lab motherduck connect > "$reports/connectivity.json"
+              jq '{status, duckdb, motherduck_extension, database_existed, round_trip_ms}' \
+                "$reports/connectivity.json" >> "$GITHUB_STEP_SUMMARY" ;;
+            capabilities)
+              run capabilities --output "$reports/capabilities.json"
+              jq '{server, capabilities, probes: [.probes[] | {probe, status, detail}]}' \
+                "$reports/capabilities.json" >> "$GITHUB_STEP_SUMMARY"
+              jq -e 'all(.probes[]; .status == "verified")' "$reports/capabilities.json" > /dev/null ;;
+            inspect)
+              run inspect --output "$reports/inspect.json"
+              jq '{tables, publications}' "$reports/inspect.json" >> "$GITHUB_STEP_SUMMARY" ;;
+            quota)
+              run quota --output "$reports/quota.json"
+              jq '{assessments: [.assessments[] | {metric, action, used, limit, basis}], observations}' \
+                "$reports/quota.json" >> "$GITHUB_STEP_SUMMARY" ;;
+            publish)
+              poetry run data-platform-lab config check --role curated-read --no-legacy > /dev/null
+              # shellcheck disable=SC2086
+              run publish --apply $ESSENTIAL "${pins[@]}" --backend r2 --receipt "$reports/receipt.json"
+              jq -e '.status == "published" or .status == "reused" or .status == "recovered"' \
+                "$reports/receipt.json" > /dev/null
+              # A separate, read-only process accepts the run (Parquet re-verified from cache).
+              run reconcile "${pins[@]}" --backend cache --output "$reports/acceptance.json"
+              jq -e '.status == "reconciled"' "$reports/acceptance.json" > /dev/null
+              jq '{status, table, rows, content_sha256, gates}' "$reports/acceptance.json" >> "$GITHUB_STEP_SUMMARY"
+              echo "Accepted after independent reconciliation." >> "$GITHUB_STEP_SUMMARY" ;;
+            reconcile)
+              poetry run data-platform-lab config check --role curated-read --no-legacy > /dev/null
+              run reconcile "${pins[@]}" --backend r2 --output "$reports/reconcile.json"
+              jq '{status, table, rows, gates}' "$reports/reconcile.json" >> "$GITHUB_STEP_SUMMARY" ;;
+            compare)
+              poetry run data-platform-lab config check --role curated-read --no-legacy > /dev/null
+              run compare "${pins[@]}" --backend r2 --output "$reports/compare.json"
+              jq '{status, table, aggregate, groups, results_match, policies}' \
+                "$reports/compare.json" >> "$GITHUB_STEP_SUMMARY" ;;
+            *)
+              echo "::error::Unknown operation."
+              exit 1 ;;
+          esac
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: motherduck-${{ env.OPERATION }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/motherduck-reports
+          if-no-files-found: ignore
+          retention-days: 90

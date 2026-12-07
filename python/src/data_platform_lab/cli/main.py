@@ -7,14 +7,18 @@ from collections.abc import Callable
 
 from data_platform_lab.benchmark.cli import main as benchmark_main
 from data_platform_lab.broker.cli import main as broker_main
+from data_platform_lab.config.cli import main as config_main
 from data_platform_lab.curation.gdp_gold_cli import main as gdp_resilience_gold_main
 from data_platform_lab.curation.gdp_silver_cli import main as gdp_resilience_silver_main
 from data_platform_lab.curation.generic_cli import main as generic_curate_main
 from data_platform_lab.curation.ons_pay_cli import main as ons_pay_curate_main
+from data_platform_lab.gcp.cli import bigquery_main, firestore_main, gcp_main
 from data_platform_lab.iceberg.cli import main as iceberg_main
 from data_platform_lab.ingestion.gdp_resilience_batch import main as gdp_resilience_ingest_main
 from data_platform_lab.ingestion.registry_cli import main as registry_ingest_main
 from data_platform_lab.metadata.cli import main as metadata_main
+from data_platform_lab.mongodb.cli import main as mongodb_main
+from data_platform_lab.motherduck.cli import main as motherduck_main
 from data_platform_lab.observability.ons_pay_job_status_cli import main as ons_pay_job_status_main
 from data_platform_lab.observability.ons_pay_load_verification_cli import (
     main as ons_pay_load_verify_main,
@@ -45,13 +49,18 @@ from data_platform_lab.serving.publish_plan_cli import main as ons_pay_publish_p
 from data_platform_lab.serving.release_cli import main as ons_pay_release_main
 from data_platform_lab.storage.cli import main as storage_main
 from data_platform_lab.streaming.cli import main as streaming_main
+from data_platform_lab.tidb.cli import main as tidb_main
 from data_platform_lab.warehouse.cli import main as warehouse_main
 
 CommandHandler = Callable[[list[str] | None], None]
 
 _COMMANDS: dict[str, CommandHandler] = {
     "benchmark": benchmark_main,
+    "bigquery": bigquery_main,
     "broker": broker_main,
+    "config": config_main,
+    "firestore": firestore_main,
+    "gcp": gcp_main,
     "gdp-resilience-deploy": gdp_resilience_deploy_main,
     "gdp-resilience-gold": gdp_resilience_gold_main,
     "gdp-resilience-ingest": gdp_resilience_ingest_main,
@@ -61,6 +70,8 @@ _COMMANDS: dict[str, CommandHandler] = {
     "generic-curate": generic_curate_main,
     "iceberg": iceberg_main,
     "metadata": metadata_main,
+    "mongodb": mongodb_main,
+    "motherduck": motherduck_main,
     "neon-production": neon_production_main,
     "postgres-service": postgres_service_main,
     "ons-pay-compare": ons_pay_compare_main,
@@ -86,6 +97,7 @@ _COMMANDS: dict[str, CommandHandler] = {
     "research-refresh": research_refresh_main,
     "storage": storage_main,
     "stream": streaming_main,
+    "tidb": tidb_main,
     "warehouse": warehouse_main,
 }
 

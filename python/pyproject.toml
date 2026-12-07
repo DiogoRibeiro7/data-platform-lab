@@ -19,15 +19,31 @@ confluent-kafka = "2.15.0"
 DataExcept = "1.2.0"
 psycopg = {version = ">=3.2,<4.0", extras = ["binary"]}
 pyiceberg = {version = "0.11.1", extras = ["pyarrow", "s3fs", "sql-postgres"]}
-duckdb = {version = ">=2.0,<3.0", optional = true}
+duckdb = {version = ">=2.0.1,<3.0", optional = true}  # MotherDuck rejects 2.0.0
 fastapi = {version = ">=0.120,<1.0", optional = true}
 uvicorn = {version = ">=0.38,<1.0", optional = true}
 pymongo = {version = ">=4.10,<5.0", optional = true}
+pymysql = {version = ">=1.1,<2.0", optional = true}
+google-auth = {version = ">=2.40,<3.0", optional = true}
+google-cloud-bigquery = {version = ">=3.30,<4.0", optional = true}
+google-cloud-firestore = {version = ">=2.20,<3.0", optional = true}
+google-cloud-storage = {version = ">=2.19,<4.0", optional = true}
+google-cloud-pubsub = {version = ">=2.28,<3.0", optional = true}
 
 [tool.poetry.extras]
 analytics = ["duckdb"]
 serving = ["duckdb", "fastapi", "uvicorn"]
 mongodb = ["pymongo"]
+motherduck = ["duckdb"]
+tidb = ["pymysql"]
+# Google Cloud: one extra per service, and gcp for the two active ones. Credentials always
+# come from Application Default Credentials; nothing here is needed for local platform
+# operations. gcs and pubsub serve adapters for inactive providers (billing required).
+bigquery = ["google-auth", "google-cloud-bigquery"]
+firestore = ["google-auth", "google-cloud-firestore"]
+gcp = ["google-auth", "google-cloud-bigquery", "google-cloud-firestore"]
+gcs = ["google-auth", "google-cloud-storage"]
+pubsub = ["google-auth", "google-cloud-pubsub"]
 
 [tool.poetry.group.dev.dependencies]
 pytest = ">=8.0"

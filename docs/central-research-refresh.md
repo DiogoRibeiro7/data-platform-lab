@@ -35,17 +35,25 @@ poetry run data-platform-lab research-refresh apply --job "$job" \
 ```
 
 For R2 use `--archive-backend r2 --raw-backend r2` and omit the local
-archive root. Credentials are supplied privately as two separate key pairs:
+archive root. Credentials come from `.env.r2` or the process environment as
+separate roles ([configuration](configuration.md)):
 
-| Storage boundary | Environment settings |
+| Role | Settings |
 | --- | --- |
-| Canonical raw mirror (read only) | `DPL_MIRROR_BUCKET`, `DPL_MIRROR_ENDPOINT`, `DPL_MIRROR_ACCESS_KEY_ID`, `DPL_MIRROR_SECRET_ACCESS_KEY` |
-| Curated archive | `DPL_S3_BUCKET`, `DPL_S3_ENDPOINT_URL`, `DPL_CURATED_ACCESS_KEY_ID`, `DPL_CURATED_SECRET_ACCESS_KEY` |
+| `raw-mirror-read` (apply only) | `DPL_MIRROR_BUCKET`, `DPL_MIRROR_ENDPOINT`, `DPL_MIRROR_ACCESS_KEY_ID`, `DPL_MIRROR_SECRET_ACCESS_KEY` |
+| `curated-publish` (apply) | `DPL_CURATED_BUCKET`, `DPL_CURATED_ENDPOINT`, `DPL_CURATED_ACCESS_KEY_ID`, `DPL_CURATED_SECRET_ACCESS_KEY` |
+| `curated-read` (verify) | as above, preferring `DPL_CURATED_READ_ACCESS_KEY_ID` / `DPL_CURATED_READ_SECRET_ACCESS_KEY` |
 
-The curated token needs read/write object access for apply; verify can use
-a read-only token. The archive uses the existing `research/curated` prefix.
-Ambient AWS keys and provider fallback are not used. Raw access is lazy:
-a successful replay or verify does not need the raw credentials.
+`R2_ACCOUNT_ID` derives either endpoint when it is not set. The legacy
+`DPL_S3_BUCKET` and `DPL_S3_ENDPOINT_URL` still locate the archive when the
+canonical names are unset. The archive uses the existing `research/curated`
+prefix. Ambient AWS keys and provider fallback are never used. Raw access is
+lazy: a successful replay or verify does not need the raw credentials.
+
+The hosted [workflow](../.github/workflows/research-refresh.yml) validates the
+roles before work (`config check --no-legacy`), runs only from `main`, shares
+the `r2-curated-archive-writer` concurrency group with registry ingestion,
+and follows every apply with an independent `verify`.
 
 ```bash
 poetry run data-platform-lab research-refresh verify --job "$job" --archive-backend r2

@@ -59,8 +59,15 @@ logs/
 .env
 .env.*
 !.env.example
+# Tracked templates only: placeholders, never values (checked by tests/test_env_templates.py).
+!.env.*.example
 *.pem
 *.key
+# Short-lived credential files written by google-github-actions/auth, and any Google
+# Application Default Credentials or service account key that lands in the tree.
+gha-creds-*.json
+application_default_credentials.json
+*-service-account*.json
 
 # =============================================================================
 # Data outputs (keep sample data, ignore generated outputs)
