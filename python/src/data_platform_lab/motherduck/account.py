@@ -1,71 +1,24 @@
-"""The MotherDuck account behind the token: organisation, plan and region.
+"""Deprecated alias of :mod:`data_platform_connectors.analytical.motherduck.account`.
 
-``md_user_info()`` is refused in SaaS mode, so it is read through a hybrid session. Only
-the organisation match, the plan and the region are reported; user and organisation IDs
-are never read.
-
-MotherDuck documents ``org_type`` values such as ``free_trial``, ``lite`` and ``business``;
-a Lite organisation has also been observed to report ``free``. Hosted writes (capability
-probes and publications) are refused on any other plan, so an upgraded or trial
-organisation is noticed before it is used: the lab's spending limit is $0.
+Import that module instead: the code moved to the ``data-platform-connectors`` package (ADR
+0004). Importing this path binds the connectors module itself through ``sys.modules``, so both
+paths name one module object: its classes, functions, private helpers and module globals,
+including any attribute patched through either path. The explicit re-exports below are for
+static type checkers. This path is removed no earlier than Phase 9
+(``docs/architecture/deprecations.md``).
 """
 
-from __future__ import annotations
+import sys
 
-from dataclasses import dataclass
+import data_platform_connectors.analytical.motherduck.account as _connectors
+from data_platform_connectors.analytical.engine import AnalyticalEngine as AnalyticalEngine
+from data_platform_connectors.analytical.engine import Policy as Policy
+from data_platform_connectors.analytical.motherduck.account import LITE_PLANS as LITE_PLANS
+from data_platform_connectors.analytical.motherduck.account import Account as Account
+from data_platform_connectors.analytical.motherduck.account import read_account as read_account
+from data_platform_connectors.analytical.motherduck.account import (
+    require_account as require_account,
+)
+from data_platform_core.errors import Rejected as Rejected
 
-from data_platform_lab.analytical.engine import AnalyticalEngine, Policy
-from data_platform_lab.errors import Rejected
-
-LITE_PLANS = frozenset({"lite", "free"})
-
-
-@dataclass(frozen=True, slots=True)
-class Account:
-    organization_name: str
-    user_name: str
-    plan: str
-    region: str
-
-    def organization_match(self, configured: str | None) -> str:
-        """How ``MOTHERDUCK_ORGANIZATION`` matches the token's account.
-
-        MotherDuck names a personal organisation after its user ("<user>'s Organization"),
-        so the configured value may be either the organisation's name or the user name.
-        """
-        if configured is None:
-            return "not-configured"
-        if configured == self.organization_name:
-            return "organization-name"
-        if configured == self.user_name:
-            return "user-name"
-        return "mismatch"
-
-    def describe(self, configured: str | None) -> dict[str, object]:
-        return {
-            "organization_match": self.organization_match(configured),
-            "plan": self.plan,
-            "plan_is_lite": self.plan in LITE_PLANS,
-            "region": self.region,
-        }
-
-
-def read_account(engine: AnalyticalEngine) -> Account:
-    """Read the account through a hybrid session (SaaS mode refuses ``md_user_info()``)."""
-    if engine.policy is not Policy.HYBRID:
-        raise ValueError("md_user_info() needs a hybrid session.")
-    (row,) = engine.query("SELECT org_name, username, org_type, region FROM md_user_info()").rows
-    name, user, plan, region = (str(value) for value in row)
-    return Account(name, user, plan, region)
-
-
-def require_account(account: Account, configured: str | None, *, writes: bool) -> None:
-    """Refuse a token for another account, and hosted writes on any plan but Lite."""
-    if account.organization_match(configured) == "mismatch":
-        raise Rejected(
-            "The token belongs to an account that MOTHERDUCK_ORGANIZATION does not name."
-        )
-    if writes and account.plan not in LITE_PLANS:
-        raise Rejected(
-            f"The organisation reports plan '{account.plan}', not Lite; hosted writes are refused."
-        )
+sys.modules[__name__] = _connectors

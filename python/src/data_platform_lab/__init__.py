@@ -5,6 +5,14 @@ patterns: ingestion, transformation, validation, storage, orchestration,
 observability, streaming, warehouse queries, and CLI tooling.
 """
 
+from pathlib import Path as _Path
+
+from data_platform_connectors.analytical.motherduck import (
+    capabilities as _motherduck_capabilities,
+)
+from data_platform_connectors.cli import support as _cli_support
+from data_platform_connectors.document.mongodb import capabilities as _mongodb_capabilities
+from data_platform_connectors.providers import registry as _provider_registry
 from data_platform_connectors.relational.tidb import settings as _tidb_settings
 
 from data_platform_lab.research import raw_extensions as _raw_extensions
@@ -17,11 +25,21 @@ __version__ = "0.1.0"
 # (docs/architecture/deprecations.md).
 _tidb_settings.DEFAULT_DATABASE = "data_platform_lab"
 
+# Connectors 0.2.0 gives these neutral defaults too, and the lab keeps its own, as before the
+# modules moved there: the seeds of the MongoDB and MotherDuck probe vectors, and the research
+# cache that the provider CLIs pass to the pinned-source resolver as their default
+# --cache-root. Each is read when it is used, so every lab path sees the lab's value
+# (docs/architecture/deprecations.md).
+_mongodb_capabilities.VECTOR_SEED = "dpl-mongodb"
+_motherduck_capabilities.VECTOR_SEED = "dpl-motherduck"
+_cli_support.DEFAULT_CACHE = _Path.home() / ".cache/data-platform-lab/research"
+
 # The package root is the lab's composition root for the research archive. The archive
 # modules look up model definitions, manifest parsers and higher-layer commands in
 # registries instead of importing them. Python imports this module before any submodule,
 # so these loaders are in place before the first lookup, and each lookup runs its group's
-# loaders on first use. Modules that never look anything up keep their import cost.
+# loaders on first use. Modules that never look anything up keep their import cost. The
+# connectors provider registry is filled the same way.
 
 
 def _register_model_definitions() -> None:
@@ -53,7 +71,20 @@ def _register_raw_commands() -> None:
     raw_contracts_cli.register()
 
 
+def _register_providers() -> None:
+    """Register the lab's providers in the data-platform-connectors provider registry.
+
+    The registry starts empty. The configuration CLI, the provider CLIs, their capability
+    reports and every quota assessment read it, so they see the lab's providers in the order
+    of ``data_platform_lab.config.providers.PROVIDERS``.
+    """
+    from data_platform_lab.config import providers
+
+    _provider_registry.install_providers(providers.PROVIDERS)
+
+
 _research_registry.MODELS.add_loader(_register_model_definitions)
 _research_registry.MANIFEST_PARSERS.add_loader(_register_manifest_parsers)
 _research_registry.COMMANDS.add_loader(_register_research_commands)
 _raw_extensions.CONTRACT_RESOLVERS.add_loader(_register_raw_commands)
+_provider_registry.REGISTRATIONS.add_loader(_register_providers)

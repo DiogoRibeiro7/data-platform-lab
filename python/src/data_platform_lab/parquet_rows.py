@@ -1,36 +1,18 @@
-"""Contract-checked Parquet row reader shared by the serving publications.
+"""Deprecated alias of :mod:`data_platform_connectors.parquet`.
 
-:func:`read_parquet_rows` reads one Parquet file in the column order of a table contract and
-checks the column names, the row count and that every number is finite. pyarrow is imported on
-first use, so importing this module needs only the standard library and
-:mod:`data_platform_lab.tables`.
+Import that module instead: the code moved to the ``data-platform-connectors`` package (ADR
+0004). Importing this path binds the connectors module itself through ``sys.modules``, so both
+paths name one module object: its classes, functions, private helpers and module globals,
+including any attribute patched through either path. The explicit re-exports below are for
+static type checkers. This path is removed no earlier than Phase 9
+(``docs/architecture/deprecations.md``).
 """
 
-from __future__ import annotations
+import sys
 
-import math
-from collections.abc import Sequence
-from importlib import import_module
-from pathlib import Path
-from typing import Any
+import data_platform_connectors.parquet as _connectors
+from data_platform_connectors.parquet import read_parquet_rows as read_parquet_rows
+from data_platform_core.tables import PublicationError as PublicationError
+from data_platform_core.tables import Row as Row
 
-from data_platform_lab.tables import PublicationError, Row
-
-
-def read_parquet_rows(
-    path: Path, columns: Sequence[tuple[str, str]], expected_rows: int
-) -> tuple[Row, ...]:
-    """Read every row in contract column order, checking names, count and finite numbers."""
-    parquet: Any = import_module("pyarrow.parquet")
-    table = parquet.read_table(path)
-    names = [name for name, _ in columns]
-    if list(table.schema.names) != names:
-        raise PublicationError("Parquet columns differ from the table contract.")
-    if table.num_rows != expected_rows:
-        raise PublicationError("Parquet row count differs from the catalogue.")
-    rows = tuple(zip(*(table.column(name).to_pylist() for name in names), strict=True))
-    for row in rows:
-        for value in row:
-            if isinstance(value, float) and not math.isfinite(value):
-                raise PublicationError("A non-finite number cannot be published.")
-    return rows
+sys.modules[__name__] = _connectors
