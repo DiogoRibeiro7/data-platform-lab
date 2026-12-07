@@ -499,7 +499,7 @@ PROVIDERS: Mapping[str, Provider] = {
         docs="docs/mongodb-atlas.md",
         category="document",
         engine="mongodb",
-        status=ProviderStatus.UNVERIFIED,
+        status=ProviderStatus.OPERATIONAL,
         auth="One database user; Atlas Administration API service account for tier checks",
         credential_references=(
             "MONGODB_USERNAME",
