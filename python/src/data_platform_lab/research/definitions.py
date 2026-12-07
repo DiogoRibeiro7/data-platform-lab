@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 from data_platform_lab.curation.gdp_silver import (
     EUROSTAT_COLUMNS,
     EUROSTAT_KEY,
@@ -11,29 +9,11 @@ from data_platform_lab.curation.gdp_silver import (
     WORLD_BANK_KEY,
 )
 from data_platform_lab.curation.gdp_silver_decode import A10, A64, CWON, WDI
+from data_platform_lab.research.registry import Definition as Definition
+from data_platform_lab.research.registry import register_definitions
 from data_platform_lab.serving.gdp_postgres import TABLES
 
 ONS = "ons-gross-median-weekly-pay"
-
-
-@dataclass(frozen=True, slots=True)
-class Definition:
-    """A stable, namespaced table contract, independent of any deployed vintage."""
-
-    dataset_id: str
-    layer: str
-    description: str
-    columns: tuple[tuple[str, str], ...]
-    grain: tuple[str, ...]
-    year_column: str | None
-    geography_column: str | None
-    sources: tuple[str, ...]
-    postgres_relation: str | None = None
-
-    @property
-    def name(self) -> str:
-        """Return the existing physical table name."""
-        return self.dataset_id.split(".")[1]
 
 
 def _gdp_gold(name: str, description: str, geography: str, sources: tuple[str, ...]) -> Definition:
@@ -228,3 +208,11 @@ def describe_models() -> list[dict[str, object]]:
         }
         for item in sorted(DEFINITIONS.values(), key=lambda value: value.dataset_id)
     ]
+
+
+def register() -> None:
+    """Register these definitions and their units with the archive registry (idempotent)."""
+    register_definitions(DEFINITIONS.values(), unit=unit)
+
+
+register()

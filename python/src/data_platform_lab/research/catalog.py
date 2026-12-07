@@ -13,11 +13,13 @@ import json
 import os
 import re
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from data_platform_lab.research.definitions import DEFINITIONS, Definition, columns
+from data_platform_lab.research import registry
+from data_platform_lab.research.registry import Definition, RegistryError, columns
 from data_platform_lab.storage import BlobStore, LocalBlobStore, S3BlobStore
 
 HASH = re.compile(r"[0-9a-f]{64}")
@@ -131,7 +133,7 @@ class DatasetPin:
             COLUMN_NAME.fullmatch(name) is None for name in self.columns
         ):
             raise ResearchDataError("Invalid column selection.")
-        definition = DEFINITIONS.get(self.dataset_id)
+        definition = registry.definitions().get(self.dataset_id)
         if definition is not None:
             available = {name for name, _ in definition.columns}
             if not set(self.columns) <= available:
@@ -218,7 +220,7 @@ def _sources(raw: object, family: str) -> tuple[dict[str, Any], ...]:
     """Validate structured source pins and provenance before exposing a catalogue."""
     expected_ids = {
         source
-        for item in DEFINITIONS.values()
+        for item in registry.definitions().values()
         if item.dataset_id.startswith(family + ".")
         for source in item.sources
     }
@@ -274,17 +276,45 @@ def _sources(raw: object, family: str) -> tuple[dict[str, Any], ...]:
     return tuple(raw)
 
 
+ManifestParser = Callable[[dict[str, Any], str], tuple[TableEntry, ...]]
+"""Validate one decoded canonical manifest of a registered schema version."""
+
+_MANIFEST_PARSERS: dict[int, ManifestParser] = {}
+
+
+def register_manifest_parser(schema_version: int, parser: ManifestParser) -> None:
+    """Parse canonical manifests of another schema version with ``parser``.
+
+    Version 1 is built in. Registering the same parser again is a no-op; a different parser
+    for a registered version raises :class:`RegistryError`.
+    """
+    if type(schema_version) is not int or schema_version == 1:
+        raise ValueError("Register a manifest parser for an integer schema version other than 1.")
+    if _MANIFEST_PARSERS.setdefault(schema_version, parser) != parser:
+        raise RegistryError(f"Conflicting parser for manifest schema version {schema_version}.")
+
+
+def _manifest_parser(schema_version: object) -> ManifestParser | None:
+    """Return the registered parser whose schema version equals ``schema_version``."""
+    registry.MANIFEST_PARSERS.load()
+    for version, parser in tuple(_MANIFEST_PARSERS.items()):
+        if schema_version == version:
+            return parser
+    return None
+
+
 def parse_manifest(raw: bytes, identity: str) -> tuple[TableEntry, ...]:
     """Validate a complete manifest against its hash and installed model definitions."""
     if len(raw) > MAX_MANIFEST or sha256(raw) != hash_value(identity):
         raise ResearchDataError("Catalogue checksum or byte budget differs.")
     value = json.loads(raw)
-    if isinstance(value, dict) and value.get("schema_version") == 2:
-        from data_platform_lab.research.generic_archive import parse_generic_manifest
-
-        if canonical(value) != raw:
-            raise ResearchDataError("Invalid canonical catalogue manifest.")
-        return parse_generic_manifest(value, identity)
+    # Version 1 never consults (or loads) the registered parsers.
+    if isinstance(value, dict) and value.get("schema_version") != 1:
+        parser = _manifest_parser(value.get("schema_version"))
+        if parser is not None:
+            if canonical(value) != raw:
+                raise ResearchDataError("Invalid canonical catalogue manifest.")
+            return parser(value, identity)
     if (
         not isinstance(value, dict)
         or set(value)
@@ -295,7 +325,9 @@ def parse_manifest(raw: bytes, identity: str) -> tuple[TableEntry, ...]:
     ):
         raise ResearchDataError("Invalid canonical catalogue manifest.")
     family = _text(value["family"])
-    definitions = {key: spec for key, spec in DEFINITIONS.items() if key.startswith(family + ".")}
+    definitions = {
+        key: spec for key, spec in registry.definitions().items() if key.startswith(family + ".")
+    }
     if not definitions:
         raise ResearchDataError("Unsupported analytical model family.")
     vintage = hash_value(value["vintage_sha256"])
@@ -527,7 +559,9 @@ class DataCatalog:
     def load(self, pin: DatasetPin) -> ResolvedDataset:
         """Resolve exact dependencies; offline cache wins, corruption never falls back."""
         pin.validate()
-        entries = self._get_manifest(pin.catalog_sha256, generic=pin.dataset_id not in DEFINITIONS)
+        entries = self._get_manifest(
+            pin.catalog_sha256, generic=pin.dataset_id not in registry.definitions()
+        )
         matching = [item for item in entries if item.definition.dataset_id == pin.dataset_id]
         if len(matching) != 1 or matching[0].parquet_sha256 != pin.parquet_sha256:
             raise ResearchDataError("Article pin differs from the exact catalogue.")

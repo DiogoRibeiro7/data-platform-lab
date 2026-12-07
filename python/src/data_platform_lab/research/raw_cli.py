@@ -12,7 +12,7 @@ from pathlib import Path
 from data_platform_lab.config.environment import default_root
 from data_platform_lab.config.object_storage import StorageRole, resolve_object_store
 from data_platform_lab.research.raw import RawMirror, RawPin, RawResolver
-from data_platform_lab.research.raw_contracts import read_raw_contract, resolve_raw_contracts
+from data_platform_lab.research.raw_extensions import contract_resolver
 from data_platform_lab.storage.s3 import S3BlobStore
 
 
@@ -71,13 +71,14 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
             )
 
         factory = open_mirror
+    # A missing registration is a wiring error: fail loudly, outside the sanitised handler.
+    resolve_contracts = contract_resolver() if args.contract is not None else None
     try:
         resolver = RawResolver(args.cache_root, mirror_factory=factory)
-        if args.contract is not None:
+        if resolve_contracts is not None:
             workspace = args.workspace
             assert isinstance(workspace, Path)  # Validated by argparse above.
-            contracts = tuple(read_raw_contract(path) for path in args.contract)
-            result = resolve_raw_contracts(resolver, contracts, workspace)
+            result = resolve_contracts(resolver, tuple(args.contract), workspace)
         else:
             size_bytes = args.size_bytes
             assert isinstance(size_bytes, int)  # Validated by argparse above.
@@ -89,4 +90,8 @@ def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = N
 
 
 if __name__ == "__main__":
-    main()
+    # Run as a script, this file is ``__main__``: a second module object. Registrations
+    # target the importable module, so run that module's ``main``.
+    from data_platform_lab.research.raw_cli import main as _main
+
+    _main()
