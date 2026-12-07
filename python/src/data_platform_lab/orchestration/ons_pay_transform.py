@@ -7,8 +7,9 @@ import json
 import math
 import os
 import re
+import time
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -240,7 +241,7 @@ def _record(item: TransformedSource) -> dict[str, object]:
 def _transform_locked(
     *, load_audit: Path, store: BlobStore, output_root: Path, expected_load_sha256: str | None
 ) -> TransformResult:
-    started, run_id = datetime.now(UTC), uuid4().hex
+    started_clock, run_id = time.perf_counter(), uuid4().hex
     receipt_path = output_root / "manifests" / f"ons_pay_transform_{run_id}.json"
     plan: TransformPlan | None = None
     completed: list[TransformedSource] = []
@@ -269,7 +270,11 @@ def _transform_locked(
             "error_type": type(exc).__name__,
             "message": f"Batch {phase} failed.",
         }
+    # The wall clock can step backwards mid-run (NTP, WSL host time sync), and
+    # audit readers reject a run that ends before it starts. Anchor the end at
+    # the wall clock and derive the start from monotonic elapsed time.
     finished = datetime.now(UTC)
+    started = finished - timedelta(seconds=time.perf_counter() - started_clock)
     records = [_record(item) for item in completed]
     document = {
         "pipeline_name": "ons_pay_transform",

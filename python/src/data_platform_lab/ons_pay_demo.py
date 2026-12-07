@@ -17,7 +17,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -249,7 +249,15 @@ def _publication_attempt(
     archive = PublicationArchive(data_root)
     attempt_id = str(uuid4())
     archive.prepare(plan, sink=sink, attempt_id=attempt_id)
-    started = datetime.now(UTC)
+    started_clock = time.perf_counter()
+
+    def attempt_span() -> tuple[datetime, datetime]:
+        # The wall clock can step backwards mid-attempt (NTP, WSL host time sync),
+        # and the archive rejects an attempt that ends before it starts. Anchor the
+        # end at the wall clock and derive the start from monotonic elapsed time.
+        ended_at = datetime.now(UTC)
+        return ended_at - timedelta(seconds=time.perf_counter() - started_clock), ended_at
+
     receipt: PublishReceipt | None = None
     reconciliation: ReconciliationReport | None = None
     try:
@@ -273,12 +281,13 @@ def _publication_attempt(
                 else reconcile_mongodb(current, handle)
             )
     except Exception as exc:
+        started_at, ended_at = attempt_span()
         archive.record(
             plan,
             sink=sink,
             attempt_id=attempt_id,
-            started_at=started,
-            ended_at=datetime.now(UTC),
+            started_at=started_at,
+            ended_at=ended_at,
             receipt=receipt,
             report=reconciliation,
             failure_code="source_validation_failed"
@@ -288,12 +297,13 @@ def _publication_attempt(
         raise
     # The archive independently invokes accept_publication. A successful write
     # alone can never turn a mismatched read-back into accepted evidence.
+    started_at, ended_at = attempt_span()
     evidence = archive.record(
         plan,
         sink=sink,
         attempt_id=attempt_id,
-        started_at=started,
-        ended_at=datetime.now(UTC),
+        started_at=started_at,
+        ended_at=ended_at,
         receipt=receipt,
         report=reconciliation,
     )

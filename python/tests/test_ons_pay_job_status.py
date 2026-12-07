@@ -141,12 +141,18 @@ def test_partial_failure_takes_precedence_and_successful_replay_recovers(
     document["sources"].append(_entry(second))
     document["load_only"] = load_only
     _write(path, document)
+    # Pin the run timeline in the past. The wall clock can step backwards (NTP,
+    # WSL host time sync) between runs, which would reorder them, or before a
+    # read, which would future-date an audit that was just written.
+    base = datetime.now(UTC) - timedelta(minutes=10)
     success = _execute(path, [Response(first["objects"][0]), Response(manifest["objects"][0])])
+    _retime(success.receipt_path, base)
     with pytest.raises(refresh.RefreshError) as caught:
         _execute(path, [Response(first["objects"][0]), URLError(SECRET)])
     failed = json.loads(caught.value.receipt_path.read_bytes())
     failed["failure"]["message"] = failed["failure"]["error_type"] = SECRET
     _write(caught.value.receipt_path, failed)
+    _retime(caught.value.receipt_path, base + timedelta(minutes=1))
     report = _cli(path, capsys, 1, "--max-success-age-hours", "0")
     assert report["status"] == "failed" and report["matching_runs"] == 2
     assert report["latest_success"]["run_id"] == success.run_id
@@ -158,6 +164,7 @@ def test_partial_failure_takes_precedence_and_successful_replay_recovers(
     )
     assert report["latest_run"]["total_sources"] == 2 and SECRET not in json.dumps(report)
     recovery = _execute(path, [Response(first["objects"][0]), Response(manifest["objects"][0])])
+    _retime(recovery.receipt_path, base + timedelta(minutes=2))
     assert _cli(path, capsys)["latest_success"]["run_id"] == recovery.run_id
 
 
