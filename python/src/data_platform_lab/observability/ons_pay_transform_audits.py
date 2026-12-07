@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Any
 
 from data_platform_lab.curation.ons_pay import MODEL_VERSION, parse_ingestion_receipt
-from data_platform_lab.observability.ons_pay_monitor import BatchAudit, MonitorError, _aware_utc
+from data_platform_lab.observability.ons_pay_batch_audit import BatchAudit, MonitorError
+from data_platform_lab.observability.ons_pay_batch_audit import aware_utc as _aware_utc
 from data_platform_lab.orchestration.ons_pay_refresh_job import _reject_constant, _unique_object
 from data_platform_lab.serving.catalog import VintageKey
 
