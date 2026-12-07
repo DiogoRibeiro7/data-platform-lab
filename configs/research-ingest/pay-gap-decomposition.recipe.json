@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "tables": [
+    {
+      "dataset_id": "pay-gap-decomposition.oecd_min2ave",
+      "sources": [
+        "datasets/oecd-minimum-to-mean-median-wages-2026-12-07/raw/min2ave.csv"
+      ],
+      "format": "sdmx-csv",
+      "columns": [
+        {
+          "name": "STRUCTURE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "STRUCTURE_ID",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "STRUCTURE_NAME",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "ACTION",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "REF_AREA",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "MEASURE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "UNIT_MEASURE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "PAY_PERIOD",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "PRICE_BASE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "AGGREGATION_OPERATION",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "SEX",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "TIME_PERIOD",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "OBS_VALUE",
+          "type": "DOUBLE",
+          "nullable": false
+        },
+        {
+          "name": "BASE_PER",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "OBS_STATUS",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "UNIT_MULT",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "DECIMALS",
+          "type": "INTEGER",
+          "nullable": false
+        }
+      ],
+      "grain": [
+        "REF_AREA",
+        "MEASURE",
+        "UNIT_MEASURE",
+        "PAY_PERIOD",
+        "PRICE_BASE",
+        "AGGREGATION_OPERATION",
+        "SEX",
+        "TIME_PERIOD"
+      ],
+      "expected_rows": 2627
+    },
+    {
+      "dataset_id": "pay-gap-decomposition.world_bank_wdi",
+      "sources": [
+        "datasets/world-bank-wdi-deflators-cpi-productivity-2026-12-07/raw/NY.GDP.DEFL.ZS.json",
+        "datasets/world-bank-wdi-deflators-cpi-productivity-2026-12-07/raw/NE.CON.PRVT.CN.json",
+        "datasets/world-bank-wdi-deflators-cpi-productivity-2026-12-07/raw/NE.CON.PRVT.KN.json",
+        "datasets/world-bank-wdi-deflators-cpi-productivity-2026-12-07/raw/FP.CPI.TOTL.json",
+        "datasets/world-bank-wdi-deflators-cpi-productivity-2026-12-07/raw/SL.GDP.PCAP.EM.KD.json"
+      ],
+      "format": "worldbank-json",
+      "columns": [
+        {
+          "name": "indicator_id",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "indicator",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "country_id",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "country",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "countryiso3code",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "date",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "obs_status",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "decimal",
+          "type": "INTEGER",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "indicator_id",
+        "country_id",
+        "date"
+      ],
+      "expected_rows": 47880
+    }
+  ]
+}
