@@ -20,7 +20,11 @@ required for normal ingestion.
    }
    ```
 
-   Pick a registry `main` commit that contains every source file.
+   Pick a registry `main` commit that contains every source file and whose `datasets/catalog.json`
+   lists them. The registry regenerates that catalogue on `main` after each merge, in a separate
+   commit named "Regenerate registry catalogues and reports", so pin that commit or a later one,
+   never a pull request branch commit. The helper refuses a stale catalogue and names the missing
+   datasets.
 3. Open a pull request. The workflow checks out the registry at that commit, builds the expected
    inventory with the registry's own `scripts/mirror_to_r2.py` (stamped with the commit date, so the
    same commit always gives the same inventory), seeds the raw cache from the checkout, curates offline
