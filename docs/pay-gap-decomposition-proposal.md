@@ -2,11 +2,10 @@
 
 Status: **ingestion configured**. The recipe `configs/research-ingest/pay-gap-decomposition.recipe.json`
 curates the two canonical snapshots added to the registry on 7 December 2026 into two Silver tables under the
-`pay-gap-decomposition` namespace, read at registry commit `a879ac7` (branch
-`consumer/medium-blog-pay-gap-decomposition` of `DiogoRibeiro7/data`; move the job to the `main` commit whose
-regenerated catalogue lists both datasets once that branch is merged). A local check of the two adapters on the
-stored files produced the expected row counts (2,627 and 47,880), unique natural keys and no missing value in a
-non-nullable column.
+`pay-gap-decomposition` namespace, read at registry commit `abaa834`, the `main` commit whose regenerated
+catalogue lists both datasets (the job first pointed at the branch commit `a879ac7`, whose catalogue did not, and
+the ingestion run on `main` failed at curation). A local offline run of `generic-curate` at `abaa834` built both tables with the expected row
+counts (2,627 and 47,880); the same run at `a879ac7` fails.
 
 ## Why keep it
 
