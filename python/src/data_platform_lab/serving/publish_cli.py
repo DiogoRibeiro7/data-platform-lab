@@ -6,10 +6,11 @@ import argparse
 import importlib
 import json
 import os
+import time
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NoReturn, cast
 from uuid import uuid4
@@ -303,7 +304,7 @@ def _execute(
     archive = None
     code = 0
     attempt_id = str(args.attempt_id or uuid4()) if args.record_evidence else ""
-    started_at = datetime.now(UTC)
+    started_clock = time.monotonic()
     try:
         plan = _source_plan(args)
         result["vintage"] = asdict(plan.vintage)
@@ -417,6 +418,11 @@ def _execute(
             5,
         )
     if archive is not None and plan is not None:
+        # The wall clock can step backwards mid-attempt (NTP, WSL host time sync),
+        # and the archive rejects an attempt that ends before it starts. Anchor the
+        # end at the wall clock and derive the start from monotonic elapsed time.
+        ended_at = datetime.now(UTC)
+        started_at = ended_at - timedelta(seconds=time.monotonic() - started_clock)
         try:
             # Persist only after client cleanup. Execution errors, including a failed
             # close, cannot create an accepted record even after a passing read-back.
@@ -428,7 +434,7 @@ def _execute(
                 sink=args.sink,
                 attempt_id=attempt_id,
                 started_at=started_at,
-                ended_at=datetime.now(UTC),
+                ended_at=ended_at,
                 receipt=receipt,
                 report=report,
                 failure_code=failure_code,

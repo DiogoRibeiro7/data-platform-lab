@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
@@ -10,7 +11,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 import pytest
@@ -452,10 +453,29 @@ def test_cli_new_attempt_explicitly_recovers_partial_publication(curated: Any, c
     mongo.fail_at = 0
     accepted = _invoke(capsys, args, mongo_collection=mongo)
     assert failed["evidence"]["attempt_id"] != accepted["evidence"]["attempt_id"]
-    assert [item.to_dict()["outcome"] for item in PublicationArchive(curated[0]).history()] == [
-        "failed",
-        "accepted",
-    ]
+    # Match by attempt: history orders by wall-clock ended_at, and the wall clock
+    # can step backwards between two processes (NTP, WSL host time sync).
+    outcomes = {
+        item.to_dict()["run_id"]: item.to_dict()["outcome"]
+        for item in PublicationArchive(curated[0]).history()
+    }
+    assert outcomes == {
+        failed["evidence"]["attempt_id"]: "failed",
+        accepted["evidence"]["attempt_id"]: "accepted",
+    }
+
+
+def test_cli_records_evidence_when_the_wall_clock_steps_back(curated: Any, capsys: Any) -> None:
+    """A wall clock stepped back mid-attempt must not make the evidence unrecordable."""
+    readings = (START - timedelta(microseconds=tick) for tick in itertools.count())
+    args = [*_args(curated, "mongodb"), "--apply", "--record-evidence"]
+    with patch.object(publish_cli, "datetime", Mock(now=lambda tz: next(readings))):
+        result = _invoke(capsys, args, mongo_collection=CliMongo())
+    assert result["status"] == "accepted" and result["error"] is None
+    evidence = PublicationArchive(curated[0]).get_attempt(result["evidence"]["attempt_id"])
+    assert evidence is not None
+    assert result["evidence"]["record_sha256"] == evidence.record_sha256
+    assert evidence.to_dict()["outcome"] == "accepted"
 
 
 @pytest.mark.parametrize(
