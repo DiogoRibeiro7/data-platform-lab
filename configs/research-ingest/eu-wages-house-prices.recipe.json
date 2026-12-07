@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "tables": [
+    {
+      "dataset_id": "eu-wages-house-prices.earn_nt_net",
+      "sources": [
+        "datasets/eurostat-wages-house-prices-2026-12-07/raw/earn_nt_net.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "estruct",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "ecase",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "currency",
+        "estruct",
+        "ecase",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 5973
+    },
+    {
+      "dataset_id": "eu-wages-house-prices.earn_mw_cur",
+      "sources": [
+        "datasets/eurostat-wages-house-prices-2026-12-07/raw/earn_mw_cur.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "currency",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 4536
+    },
+    {
+      "dataset_id": "eu-wages-house-prices.prc_hpi_a",
+      "sources": [
+        "datasets/eurostat-wages-house-prices-2026-12-07/raw/prc_hpi_a.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "purchase",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "purchase",
+        "unit",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 567
+    }
+  ]
+}
