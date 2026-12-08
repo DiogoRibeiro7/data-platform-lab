@@ -35,7 +35,7 @@ def test_resolves_every_service_from_the_environment() -> None:
     firestore = resolve_firestore(environ=ENVIRON)
     assert (firestore.database, firestore.location) == ("(default)", "eur3")
     federation = resolve_federation(environ=ENVIRON)
-    assert (federation.pool, federation.provider_id) == ("github-pool", "github")
+    assert (federation.pool, federation.provider_id) == ("example-pool", "example")
     assert federation.service_account == SERVICE_ACCOUNT
     note = bigquery.describe()["allow_billing_note"]
     assert note == "application policy, not a Google Cloud spending limit"
@@ -123,7 +123,7 @@ def test_missing_settings_are_named() -> None:
             ("GCP_WORKLOAD_IDENTITY_PROVIDER", "GOOGLE_CLOUD_PROJECT_NUMBER"),
         ),
         (
-            {"GCP_SERVICE_ACCOUNT": "github-actions@other-project-1.iam.gserviceaccount.com"},
+            {"GCP_SERVICE_ACCOUNT": "example-sa@other-project-1.iam.gserviceaccount.com"},
             ("GCP_SERVICE_ACCOUNT", "GOOGLE_CLOUD_PROJECT"),
         ),
         ({"GCP_WORKLOAD_IDENTITY_PROVIDER": "github"}, ("GCP_WORKLOAD_IDENTITY_PROVIDER",)),

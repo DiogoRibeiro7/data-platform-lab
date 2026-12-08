@@ -19,6 +19,11 @@ The frozen names and bytes below were derived from the pre-shim code at ``41d96f
 before this change) by running the helpers in this file against it, not written by hand. Public
 names are the names without a leading underscore that a module has when imported alone in a fresh
 interpreter, less the names its source binds by importing from the standard library.
+
+One intended change since: four of the lab's provider ``service`` strings in ``REPORT`` name
+their settings (``MONGODB_CLUSTER``, ``MOTHERDUCK_DATABASE``, ``BIGQUERY_DATASET``,
+``BIGQUERY_LOCATION`` and ``FIRESTORE_LOCATION``) instead of the deployment's own cluster,
+database, dataset and locations, which the private control plane now holds.
 """
 
 from __future__ import annotations
@@ -2478,7 +2483,7 @@ REPORT = (
     b'        "        }",\n'
     b'        "      ],",\n'
     b'        "      \\"service\\": \\"MongoDB Atlas document database (cluster '
-    b'dpl-mongodb)\\",",\n'
+    b'MONGODB_CLUSTER)\\",",\n'
     b'        "      \\"spending_guard\\": \\"M0 is free and has no billing; never upgrade the '
     b'tier or enable paid backup or search nodes (console, manual check).\\",",\n'
     b'        "      \\"status\\": \\"operational\\",",\n'
@@ -2555,7 +2560,7 @@ REPORT = (
     b'        "        }",\n'
     b'        "      ],",\n'
     b'        "      \\"service\\": \\"MotherDuck serverless DuckDB (database '
-    b'data_platform_lab)\\",",\n'
+    b'MOTHERDUCK_DATABASE)\\",",\n'
     b'        "      \\"spending_guard\\": \\"No payment method; never upgrade (console, '
     b"manual check). Hosted writes require plan Lite. Without a card MotherDuck does not "
     b"invoice Lite and throttles to a daily CPU budget instead, but its pricing page still "
@@ -2654,7 +2659,8 @@ REPORT = (
     b'        "          \\"unit\\": \\"bytes\\"",\n'
     b'        "        }",\n'
     b'        "      ],",\n'
-    b'        "      \\"service\\": \\"BigQuery dataset data_platform_lab (location EU)\\",",\n'
+    b'        "      \\"service\\": \\"BigQuery dataset BIGQUERY_DATASET (location '
+    b'BIGQUERY_LOCATION)\\",",\n'
     b'        "      \\"spending_guard\\": \\"No billing account. Every hosted command reads '
     b"the project's billing state and stops if billing is found enabled while "
     b"GCP_ALLOW_BILLING=false (an application policy, not a Google Cloud spending limit); "
@@ -2747,8 +2753,8 @@ REPORT = (
     b'        "          \\"unit\\": \\"bytes\\"",\n'
     b'        "        }",\n'
     b'        "      ],",\n'
-    b'        "      \\"service\\": \\"Firestore Native database (default) (location eur3, '
-    b'Standard edition)\\",",\n'
+    b'        "      \\"service\\": \\"Firestore Native database (default) (location '
+    b'FIRESTORE_LOCATION, Standard edition)\\",",\n'
     b'        "      \\"spending_guard\\": \\"No billing account. Every hosted command reads '
     b"the project's billing state and stops if billing is found enabled while "
     b"GCP_ALLOW_BILLING=false (an application policy, not a Google Cloud spending limit); "

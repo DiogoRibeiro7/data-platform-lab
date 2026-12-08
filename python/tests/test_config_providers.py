@@ -200,7 +200,7 @@ def test_cli_check_valid_role_prints_no_values(
 ) -> None:
     environ = _env_dir(
         tmp_path,
-        f"R2_ACCOUNT_ID={ACCOUNT}\nDPL_CURATED_BUCKET=data-platform-lab-raw\n"
+        f"R2_ACCOUNT_ID={ACCOUNT}\nDPL_CURATED_BUCKET=example-curated-bucket\n"
         f"DPL_CURATED_ACCESS_KEY_ID={KEY}\nDPL_CURATED_SECRET_ACCESS_KEY={SECRET}\n",
     )
     main(["check", "--role", "curated-publish", "--no-legacy"], environ=environ)

@@ -190,7 +190,7 @@ PROVIDERS: Mapping[str, Provider] = {
         plan="Starter with a $0 monthly spending limit",
         env_file=".env.tidb",
         # Verified by `data-platform-lab tidb capabilities --writer --tiflash` against the
-        # eu-central-1 Starter instance on 2026-12-06 (TiDB v8.5.3); see docs/tidb.md.
+        # Starter instance on 2026-12-06 (TiDB v8.5.3); see docs/tidb.md.
         capabilities={
             Capability.RELATIONAL_SQL: Evidence.VERIFIED,
             Capability.TRANSACTIONS: Evidence.VERIFIED,
@@ -247,12 +247,12 @@ PROVIDERS: Mapping[str, Provider] = {
     "mongodb-atlas": Provider(
         provider_id="mongodb-atlas",
         supplier="MongoDB",
-        service="MongoDB Atlas document database (cluster dpl-mongodb)",
+        service="MongoDB Atlas document database (cluster MONGODB_CLUSTER)",
         plan="Free (M0)",
         env_file=".env.mongodb",
-        # Verified by `data-platform-lab mongodb capabilities --search` against dpl-mongodb
-        # (M0, MongoDB 8.0) on 2026-12-06; probe collections and search indexes were dropped
-        # afterwards. See docs/mongodb-atlas.md.
+        # Verified by `data-platform-lab mongodb capabilities --search` against the
+        # configured cluster (M0, MongoDB 8.0) on 2026-12-06; probe collections and search
+        # indexes were dropped afterwards. See docs/mongodb-atlas.md.
         capabilities={
             Capability.DOCUMENT_STORE: Evidence.VERIFIED,
             Capability.JSON_DOCUMENTS: Evidence.VERIFIED,
@@ -317,11 +317,11 @@ PROVIDERS: Mapping[str, Provider] = {
     "motherduck": Provider(
         provider_id="motherduck",
         supplier="MotherDuck",
-        service="MotherDuck serverless DuckDB (database data_platform_lab)",
+        service="MotherDuck serverless DuckDB (database MOTHERDUCK_DATABASE)",
         plan="Lite (md_user_info() org_type 'free', checked on every hosted write)",
         env_file=".env.motherduck",
-        # Verified by `data-platform-lab motherduck capabilities` against data_platform_lab on
-        # 2026-12-06 (DuckDB v2.0.1, extension v2.0.1-2026-12-84); see docs/motherduck.md.
+        # Verified by `data-platform-lab motherduck capabilities` against the configured database
+        # on 2026-12-06 (DuckDB v2.0.1, extension v2.0.1-2026-12-84); see docs/motherduck.md.
         # Iceberg and DuckLake are documented by MotherDuck but deliberately not exercised:
         # both would need a new catalogue or R2 credentials stored in MotherDuck.
         capabilities={
@@ -390,10 +390,10 @@ PROVIDERS: Mapping[str, Provider] = {
     "bigquery": Provider(
         provider_id="bigquery",
         supplier="Google Cloud",
-        service="BigQuery dataset data_platform_lab (location EU)",
+        service="BigQuery dataset BIGQUERY_DATASET (location BIGQUERY_LOCATION)",
         plan="BigQuery Sandbox (no billing account; billing state read on every hosted command)",
         env_file=".env.gcp",
-        # Verified by `data-platform-lab gcp capabilities` against data_platform_lab (EU) on
+        # Verified by `data-platform-lab gcp capabilities` against the configured dataset on
         # 2026-12-06 through local ADC; nothing is stored by the probes. Full-text search is
         # the SEARCH function (no search index). The Sandbox refuses DML, so multi-statement
         # transactions are unsupported; BigLake Iceberg tables need billing.
@@ -438,7 +438,9 @@ PROVIDERS: Mapping[str, Provider] = {
     "firestore": Provider(
         provider_id="firestore",
         supplier="Google Cloud",
-        service="Firestore Native database (default) (location eur3, Standard edition)",
+        service=(
+            "Firestore Native database (default) (location FIRESTORE_LOCATION, Standard edition)"
+        ),
         plan="Free quota, Standard edition (no billing account)",
         env_file=".env.gcp",
         # Verified by `data-platform-lab gcp capabilities --write-probes` against (default)

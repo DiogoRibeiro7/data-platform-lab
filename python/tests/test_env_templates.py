@@ -16,13 +16,10 @@ SENSITIVE = re.compile(
     r"(KEY|SECRET|PASSWORD|TOKEN|DSN|DATABASE_URL|USER|ACCOUNT_ID|ENDPOINT|HOST)"
 )
 SAFE_DEFAULTS = {
-    "DPL_CURATED_BUCKET": "data-platform-lab-raw",
-    "DPL_MIRROR_BUCKET": "diogoribeiro7-data",
     "TIDB_PORT": "4000",
     "TIDB_DATABASE": "data_platform_lab",
     "TIDB_SSL_VERIFY_CERT": "true",
     "TIDB_SSL_VERIFY_IDENTITY": "true",
-    "MONGODB_CLUSTER": "dpl-mongodb",
     "MONGODB_DATABASE": "data_platform_lab",
     "MONGODB_CONNECT_TIMEOUT_MS": "10000",
     "MONGODB_SOCKET_TIMEOUT_MS": "30000",
@@ -39,6 +36,9 @@ SAFE_DEFAULTS = {
     "GCS_LOCATION": "us-east1",
     "GCP_ALLOW_BILLING": "false",
 }
+# Settings that name this deployment's own resources. A template lists each of them, and
+# leaves it empty: the values belong to the deployment, never to this public repository.
+DEPLOYMENT_NAMES = ("DPL_CURATED_BUCKET", "DPL_MIRROR_BUCKET", "MONGODB_CLUSTER")
 TEMPLATES = sorted(ROOT.glob(".env*.example"))
 
 
@@ -54,6 +54,16 @@ def test_templates_hold_no_values(template: Path) -> None:
             continue
         assert SAFE_DEFAULTS.get(name) == value, f"{template.name}: {name} must be empty"
         assert SENSITIVE.search(name) is None or name in SAFE_DEFAULTS
+
+
+def test_templates_leave_deployment_names_empty() -> None:
+    listed: dict[str, list[str]] = {name: [] for name in DEPLOYMENT_NAMES}
+    for template in TEMPLATES:
+        for name, value in read_dotenv(template).items():
+            if name in listed:
+                listed[name].append(value)
+    assert listed == {name: [""] for name in DEPLOYMENT_NAMES}
+    assert not set(DEPLOYMENT_NAMES) & set(SAFE_DEFAULTS)
 
 
 def test_only_templates_are_tracked() -> None:

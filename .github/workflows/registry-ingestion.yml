@@ -1,7 +1,7 @@
 name: Registry ingestion to R2
 
 # Curates pinned registry snapshots into typed Silver Parquet and publishes them to the private
-# curated research archive (data-platform-lab-raw/research/curated), so articles find them with
+# curated research archive (DPL_CURATED_BUCKET/research/curated), so articles find them with
 # `research-data search --backend r2`.
 #
 # A job is a file configs/research-ingest/<name>.job.json naming a full registry commit and a
@@ -22,7 +22,7 @@ name: Registry ingestion to R2
 #             optional DPL_CURATED_ENDPOINT (default https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com)
 #             optional DPL_CURATED_READ_ACCESS_KEY_ID / DPL_CURATED_READ_SECRET_ACCESS_KEY for the
 #             read-back (otherwise the publisher pair is used and reported as not least-privilege)
-#   variable  DPL_CURATED_BUCKET (data-platform-lab-raw)
+#   variable  DPL_CURATED_BUCKET (the curated bucket's name)
 # The registry's own R2_BUCKET/R2_ACCESS_KEY_ID secrets belong to DiogoRibeiro7/data and its
 # mirror bucket; they are not used here.
 

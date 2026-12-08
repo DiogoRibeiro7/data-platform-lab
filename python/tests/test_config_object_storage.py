@@ -29,7 +29,7 @@ VALUES = (CURATED_KEY, CURATED_SECRET, READER_KEY, READER_SECRET, MIRROR_KEY, MI
 
 def _curated(**extra: str) -> dict[str, str]:
     return {
-        "DPL_CURATED_BUCKET": "data-platform-lab-raw",
+        "DPL_CURATED_BUCKET": "example-curated-bucket",
         "DPL_CURATED_ENDPOINT": ENDPOINT,
         "DPL_CURATED_ACCESS_KEY_ID": CURATED_KEY,
         "DPL_CURATED_SECRET_ACCESS_KEY": CURATED_SECRET,
@@ -44,7 +44,7 @@ def _assert_value_free(text: str) -> None:
 
 def test_publish_role_from_canonical_names() -> None:
     resolved = resolve_object_store(StorageRole.CURATED_PUBLISH, environ=_curated())
-    assert resolved.location.bucket == "data-platform-lab-raw"
+    assert resolved.location.bucket == "example-curated-bucket"
     assert resolved.location.key_prefix == "research/curated"
     assert resolved.location.region == "auto"
     assert resolved.credential_names == (
@@ -81,7 +81,7 @@ def test_half_pair_is_an_error_not_a_fallback() -> None:
 
 
 def test_mirror_role_never_uses_curated_credentials() -> None:
-    environ = _curated(DPL_MIRROR_BUCKET="diogoribeiro7-data", DPL_MIRROR_ENDPOINT=ENDPOINT)
+    environ = _curated(DPL_MIRROR_BUCKET="example-mirror-bucket", DPL_MIRROR_ENDPOINT=ENDPOINT)
     with pytest.raises(ConfigurationError) as error:
         resolve_object_store(StorageRole.RAW_MIRROR_READ, environ=environ)
     assert set(error.value.missing) == {
@@ -146,7 +146,7 @@ def test_shapes_are_validated_before_any_client(override: dict[str, str], invali
 
 def test_legacy_locations_and_process_credentials() -> None:
     environ = {
-        "DPL_S3_BUCKET": "data-platform-lab-raw",
+        "DPL_S3_BUCKET": "example-curated-bucket",
         "DPL_S3_ENDPOINT_URL": ENDPOINT,
         "AWS_ACCESS_KEY_ID": LEGACY_KEY,
         "AWS_SECRET_ACCESS_KEY": LEGACY_SECRET,
@@ -195,7 +195,7 @@ def test_canonical_credentials_ignore_ambient_aws(tmp_path: Path) -> None:
 def test_files_supply_canonical_names_but_never_legacy_credentials(tmp_path: Path) -> None:
     (tmp_path / ".env.example").write_text("", encoding="utf-8")
     (tmp_path / ".env.r2").write_text(
-        f"DPL_CURATED_BUCKET=data-platform-lab-raw\nR2_ACCOUNT_ID={ACCOUNT}\n"
+        f"DPL_CURATED_BUCKET=example-curated-bucket\nR2_ACCOUNT_ID={ACCOUNT}\n"
         f"AWS_ACCESS_KEY_ID={LEGACY_KEY}\nAWS_SECRET_ACCESS_KEY={LEGACY_SECRET}\n",
         encoding="utf-8",
     )
@@ -218,7 +218,7 @@ def test_open_reveals_credentials_only_to_the_adapter() -> None:
     with patch("data_platform_lab.storage.s3.S3BlobStore.from_boto3") as constructor:
         resolved.open()
     constructor.assert_called_once_with(
-        bucket="data-platform-lab-raw",
+        bucket="example-curated-bucket",
         endpoint_url=ENDPOINT,
         region_name="auto",
         access_key_id=CURATED_KEY,

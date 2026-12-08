@@ -1,6 +1,6 @@
 # MongoDB Atlas (Free/M0)
 
-The lab uses one existing Atlas cluster, `dpl-mongodb`, on the Free (M0) tier, with
+The lab uses one existing Atlas cluster (`MONGODB_CLUSTER`) on the Free (M0) tier, with
 database `data_platform_lab` and one database user. It publishes pinned tables from the
 curated archive as validated documents. It also probes what the Free tier offers and
 reports free-tier consumption. The code is in
@@ -18,7 +18,7 @@ credential-free loopback URIs, so no local test suite can reach Atlas.
 | --- | --- |
 | Settings resolve (`mongodb check`) | passed: SRV host, TLS, database `data_platform_lab` |
 | Authentication (`mongodb connect`) | passed after the owner reset the database user's password to the `.env.mongodb` value. It had failed with Atlas code 8000: every other property of the user matched (name, `admin` authentication database, all clusters, not temporary), so the stored password was the difference |
-| Administration API (`mongodb tier`) | passed through the service account: `dpl-mongodb`, M0 free tier, AWS `EU_WEST_1`, `IDLE`, host matches `MONGODB_HOST` |
+| Administration API (`mongodb tier`) | passed through the service account: the configured cluster, M0 free tier, AWS `EU_WEST_1`, `IDLE`, host matches `MONGODB_HOST` |
 | Capabilities (`mongodb capabilities --search`) | all 10 probes verified against the cluster: CRUD, `$jsonSchema` (code 121), aggregation, a multi-document transaction, a change stream, a text index, vector round trip, exact cosine, Atlas Search and Atlas Vector Search. Probe collections and both search indexes were dropped afterwards |
 | Pilot publication (`mongodb publish --apply`) | `country_economy_year__0c70515b85fc`: 1,023 documents; validator, count, content (`057996b8…`) and ledger gates passed |
 | Independent reconciliation (`mongodb reconcile`) | `reconciled`: count, content and validator re-verified from a separate client |

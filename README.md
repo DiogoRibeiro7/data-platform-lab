@@ -124,7 +124,7 @@ separate administrator, writer and reader identities. It publishes pinned Parque
 from the curated archive with reader-verified acceptance. It also covers TiFlash, JSON,
 vector and full-text probes, and free-tier quota checks, all under a $0 spending limit.
 
-[MongoDB Atlas](docs/mongodb-atlas.md) (`.env.mongodb`, cluster `dpl-mongodb` on the Free
+[MongoDB Atlas](docs/mongodb-atlas.md) (`.env.mongodb`, one cluster on the Free
 tier) publishes pinned tables as validated documents. Each publication gets a
 content-addressed collection, a `$jsonSchema` contract, reconciliation and a ledger. Hosted
 writes run only after the Atlas Administration API confirms that the cluster is the
@@ -138,7 +138,7 @@ sent to MotherDuck. Pinned Parquet tables are published with full reconciliation
 ledger. Hosted writes run only after `md_user_info()` confirms the configured organisation
 and the Lite plan. The token never appears in a URI, SQL statement, log or artifact.
 
-[Google Cloud](docs/google-cloud.md) (`.env.gcp`, project `data-platform-lab-516918`
+[Google Cloud](docs/google-cloud.md) (`.env.gcp`, one project
 with no billing account) adds BigQuery in Sandbox mode and Firestore in Native mode.
 Credentials come from Application Default Credentials locally and from Workload Identity
 Federation in GitHub Actions; no service-account keys or Google secrets exist. Every
