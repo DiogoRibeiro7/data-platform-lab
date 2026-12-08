@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "tables": [
+    {
+      "dataset_id": "pioneers-and-followers.entrants",
+      "sources": [
+        "datasets/pioneers-and-followers-2026-12-08/raw/entrants.csv"
+      ],
+      "format": "csv",
+      "columns": [
+        {
+          "name": "entry_id",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "category_id",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "category",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "domain",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "leader_metric",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "entrant",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "firm",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "role",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "entry_year",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "leader_year",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "lost_lead_year",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "exit_year",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "observed_until",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "incumbent_firm",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "money",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "money_basis",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "f500_entrant",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "f500_incumbent",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "money_note",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "assets",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "assets_note",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "contested",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "contested_note",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "sources",
+          "type": "VARCHAR",
+          "nullable": false
+        }
+      ],
+      "grain": [
+        "entry_id"
+      ],
+      "expected_rows": 81
+    }
+  ]
+}
