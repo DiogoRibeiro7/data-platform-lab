@@ -1,5 +1,10 @@
 name: Registry ingestion to R2
 
+# MOVED (2026-12-08): this workflow now runs from the private control plane, which keeps its
+# hosted credentials (docs/architecture/adr/0008-credentials-and-hosted-workflows.md). This
+# copy is disabled in this repository and stays only until the migration's last phase removes
+# it. Do not re-enable it: it would write to the same hosted targets as the control plane's.
+
 # Curates pinned registry snapshots into typed Silver Parquet and publishes them to the private
 # curated research archive (DPL_CURATED_BUCKET/research/curated), so articles find them with
 # `research-data search --backend r2`.
