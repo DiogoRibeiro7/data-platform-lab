@@ -10,9 +10,8 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-
-from data_platform_lab.mysql.client import MySQLClient
-from data_platform_lab.mysql.publication import (
+from data_platform_connectors.relational.mysql.client import MySQLClient
+from data_platform_connectors.relational.mysql.publication import (
     LedgerEntry,
     MySQLSink,
     MySQLVerifier,
@@ -23,7 +22,7 @@ from data_platform_lab.mysql.publication import (
     publish,
     read_parquet_rows,
 )
-from data_platform_lab.mysql.types import family, mysql_type
+from data_platform_connectors.relational.mysql.types import family, mysql_type
 
 CATALOG = "a" * 64
 PARQUET = "9d4190098c7539e3f4f08d21226ff45f1e0e06ec53511d178234d91fdaeb8bf3"

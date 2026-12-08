@@ -12,17 +12,17 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from test_ons_pay_release_health import _prepare
-
-from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.observability.ons_pay_release_health import assess_ons_pay_release
-from data_platform_lab.observability.ons_pay_release_history import (
+from data_platform_pipelines.ons_pay.catalog import CuratedCatalog, VintageKey
+from data_platform_pipelines.ons_pay.monitoring.release_health import assess_ons_pay_release
+from data_platform_pipelines.ons_pay.monitoring.release_history import (
     ReleaseHealthArchive,
     ReleaseHistoryError,
     format_trends_csv,
 )
-from data_platform_lab.serving.catalog import CuratedCatalog, VintageKey
-from data_platform_lab.serving.release_store import ReleaseStore
+from data_platform_pipelines.ons_pay.release_store import ReleaseStore
+from test_ons_pay_release_health import _prepare
+
+from data_platform_lab.cli.main import main as platform_main
 
 
 @pytest.fixture
@@ -200,7 +200,7 @@ def test_failed_publish_does_not_expose_partial_record(
     head = ReleaseStore(root).head.read_bytes()
     with (
         patch(
-            "data_platform_lab.observability.ons_pay_release_history.os.link",
+            "data_platform_pipelines.ons_pay.monitoring.release_history.os.link",
             side_effect=OSError("interrupted"),
         ),
         pytest.raises(ReleaseHistoryError, match="durably publish"),

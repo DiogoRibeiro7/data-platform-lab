@@ -33,7 +33,10 @@ from data_platform_core.config.providers import Basis as Basis
 from data_platform_core.config.providers import Capability as Capability
 from data_platform_core.config.providers import Measurement as Measurement
 
+from data_platform_lab._deprecation import warn_moved
+
 if __name__ == "__main__":
     _connectors.main()
 else:
+    warn_moved(__name__, _connectors.__name__)
     sys.modules[__name__] = _connectors

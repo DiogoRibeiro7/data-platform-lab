@@ -9,16 +9,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from test_ons_pay_serving import COMMIT_A, COMMIT_B, _curate, _pin
-
-from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.serving.catalog import (
+from data_platform_pipelines.ons_pay.catalog import (
     CatalogError,
     CuratedCatalog,
     VintageKey,
     VintageNotFound,
 )
-from data_platform_lab.serving.publish_plan import (
+from data_platform_pipelines.ons_pay.publish_plan import (
     _TABLES,
     PublishPlanError,
     _canonical_json,
@@ -26,6 +23,9 @@ from data_platform_lab.serving.publish_plan import (
     _scalar,
     plan_ons_pay_publishing,
 )
+from test_ons_pay_serving import COMMIT_A, COMMIT_B, _curate, _pin
+
+from data_platform_lab.cli.main import main as platform_main
 
 
 @pytest.fixture
@@ -233,7 +233,7 @@ def test_tampered_gold_artifact_invalidates_publishing_plan(
 def test_duplicate_business_grain_is_rejected(curated: tuple[Path, VintageKey]) -> None:
     root, key = curated
     with (
-        patch("data_platform_lab.serving.publish_plan._id", return_value="0" * 64),
+        patch("data_platform_pipelines.ons_pay.publish_plan._id", return_value="0" * 64),
         pytest.raises(PublishPlanError, match="duplicate business keys"),
     ):
         plan_ons_pay_publishing(
@@ -298,7 +298,7 @@ def test_plan_invalidates_an_artifact_changed_during_read(
 ) -> None:
     root, key = curated
     artifact = CuratedCatalog(root).get_vintage(key).artifacts["geography_year"].path
-    from data_platform_lab.serving import publish_plan
+    from data_platform_pipelines.ons_pay import publish_plan
 
     original = publish_plan._project
     changed = False

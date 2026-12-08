@@ -37,4 +37,7 @@ from data_platform_pipelines.ons_pay.transform import (
     plan_ons_pay_transform as plan_ons_pay_transform,
 )
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

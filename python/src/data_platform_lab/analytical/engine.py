@@ -27,4 +27,7 @@ from data_platform_connectors.analytical.motherduck.settings import (
     MotherDuckSettings as MotherDuckSettings,
 )
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

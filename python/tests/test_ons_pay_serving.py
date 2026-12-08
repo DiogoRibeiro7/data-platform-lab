@@ -8,12 +8,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from data_platform_pipelines.ons_pay.api import create_app
+from data_platform_pipelines.ons_pay.catalog import CuratedCatalog
+from data_platform_pipelines.ons_pay.curation import curate_ons_pay
 from fastapi.testclient import TestClient
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.curation.ons_pay import curate_ons_pay
-from data_platform_lab.serving.api import create_app
-from data_platform_lab.serving.catalog import CuratedCatalog
 from data_platform_lab.storage import LocalBlobStore
 
 COMMIT_A = "a" * 40

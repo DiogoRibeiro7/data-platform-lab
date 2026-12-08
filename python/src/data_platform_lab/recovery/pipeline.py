@@ -8,12 +8,12 @@ from datetime import UTC, datetime
 from importlib import import_module
 from typing import Any
 
+from data_platform_core.observability import RunMetadata
 from dataexcept import DataValidationError, DependencyError, ParsingError
 
 from data_platform_lab.broker import BrokerMessage, EventBroker
 from data_platform_lab.iceberg import IcebergTableStore
 from data_platform_lab.metadata import RunStore
-from data_platform_lab.observability import RunMetadata
 from data_platform_lab.storage import BlobStore
 from data_platform_lab.streaming.processor import parse_event_time, validate_event
 

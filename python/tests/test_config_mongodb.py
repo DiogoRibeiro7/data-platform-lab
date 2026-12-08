@@ -6,15 +6,14 @@ from pathlib import Path
 from urllib.parse import quote_plus
 
 import pytest
-
-from data_platform_lab.config.environment import default_root
-from data_platform_lab.config.errors import ConfigurationError
-from data_platform_lab.config.mongodb import (
+from data_platform_connectors.document.mongodb.settings import (
     AtlasApiSettings,
     MongoSettings,
     resolve_atlas_api,
     resolve_mongodb,
 )
+from data_platform_core.config.environment import default_root
+from data_platform_core.config.errors import ConfigurationError
 
 HOST = "dpl-test.ab12cd.mongodb.net"
 USER = "dpl_user"

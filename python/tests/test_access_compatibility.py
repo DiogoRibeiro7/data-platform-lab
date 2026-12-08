@@ -52,6 +52,11 @@ from unittest.mock import patch
 
 import pytest
 
+# This module checks the deprecated lab paths themselves, so it imports them on purpose.
+pytestmark = pytest.mark.filterwarnings(
+    "ignore::data_platform_lab._deprecation.LabAliasDeprecationWarning"
+)
+
 # Lab module -> the access module that is now its code.
 ALIASED = {
     "research.contracts": "contracts.article",
@@ -2167,6 +2172,12 @@ def test_registrations_hold_whichever_module_a_process_imports_first(
     }
 
 
+def _without_alias_warning(stderr: str) -> str:
+    """Drop the warning that importing a deprecated lab path from ``-c`` prints."""
+    prefix = "<string>:1: LabAliasDeprecationWarning: data_platform_lab."
+    return "".join(line for line in stderr.splitlines(keepends=True) if not line.startswith(prefix))
+
+
 def _subprocess(argv: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
     source = Path(__file__).resolve().parents[1] / "src"
     environment = {**os.environ, "PYTHONPATH": str(source), "COLUMNS": "1000"}
@@ -2201,7 +2212,7 @@ def _subprocess(argv: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
 def test_lab_paths_import_without_cycles(argv: list[str], tmp_path: Path) -> None:
     result = _subprocess(argv, tmp_path)
     assert result.returncode == 0, result.stderr
-    assert (result.stdout, result.stderr) == ("", "")
+    assert (result.stdout, _without_alias_warning(result.stderr)) == ("", "")
 
 
 def test_the_lab_s_article_schema_is_the_one_access_ships() -> None:

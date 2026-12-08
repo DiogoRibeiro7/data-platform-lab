@@ -12,15 +12,16 @@ from unittest.mock import Mock, patch
 from urllib.error import URLError
 
 import pytest
+from data_platform_pipelines.ons_pay import refresh as refresh
+from data_platform_pipelines.ons_pay import refresh_cli as refresh_cli
+from data_platform_pipelines.ons_pay.catalog import CuratedCatalog, VintageKey
+from data_platform_pipelines.ons_pay.monitoring.monitor import monitor_ons_pay
+from data_platform_pipelines.registry import fetch as registry_fetch
+from data_platform_pipelines.registry import handoff as registry_handoff
 from test_ons_pay_refresh import _source as local_source
 from test_registry_fetch import OPTIONS, PAYLOAD, SECRET, Response, _manifest
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.ingestion import registry_fetch, registry_handoff
-from data_platform_lab.observability.ons_pay_monitor import monitor_ons_pay
-from data_platform_lab.orchestration import ons_pay_refresh as refresh
-from data_platform_lab.orchestration import ons_pay_refresh_cli as refresh_cli
-from data_platform_lab.serving.catalog import CuratedCatalog, VintageKey
 from data_platform_lab.storage import LocalBlobStore
 
 AS_OF = date(2026, 11, 10)

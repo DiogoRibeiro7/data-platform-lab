@@ -7,10 +7,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from data_platform_core.observability import RunMetadata
 from dataexcept import DataValidationError, ParsingError
 
 from data_platform_lab.broker import BrokerMessage
-from data_platform_lab.observability import RunMetadata
 from data_platform_lab.recovery import RecoverableIngestionPipeline
 from data_platform_lab.storage import LocalBlobStore
 

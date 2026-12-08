@@ -37,4 +37,7 @@ from data_platform_pipelines.ons_pay.monitoring.monitor import monitor_ons_pay a
 from data_platform_pipelines.ons_pay.refresh import RefreshError as RefreshError
 from data_platform_pipelines.ons_pay.refresh import parse_retrieved_date as parse_retrieved_date
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

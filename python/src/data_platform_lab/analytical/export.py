@@ -21,4 +21,7 @@ from data_platform_lakehouse.parquet.export import ExportError as ExportError
 from data_platform_lakehouse.parquet.export import ParquetExport as ParquetExport
 from data_platform_lakehouse.parquet.export import export_parquet as export_parquet
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _lakehouse.__name__)
 sys.modules[__name__] = _lakehouse

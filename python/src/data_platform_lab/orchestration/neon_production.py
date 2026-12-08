@@ -43,7 +43,10 @@ from data_platform_pipelines.serving.postgres_service import apply_migrations as
 from data_platform_pipelines.serving.postgres_service import preview_service as preview_service
 from data_platform_pipelines.serving.postgres_service import verify_service as verify_service
 
+from data_platform_lab._deprecation import warn_moved
+
 if __name__ == "__main__":
     _pipelines.main()
 else:
+    warn_moved(__name__, _pipelines.__name__)
     sys.modules[__name__] = _pipelines

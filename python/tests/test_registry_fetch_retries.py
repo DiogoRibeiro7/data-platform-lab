@@ -19,14 +19,15 @@ from unittest.mock import Mock, call, patch
 from urllib.error import HTTPError, URLError
 
 import pytest
+from data_platform_pipelines.ons_pay import refresh_cli as ons_pay_refresh_cli
+from data_platform_pipelines.ons_pay.refresh import RefreshError, refresh_ons_pay
+from data_platform_pipelines.registry import cli as registry_cli
+from data_platform_pipelines.registry import fetch as registry_fetch
+from data_platform_pipelines.registry.handoff import HandoffError, parse_handoff
 from test_ons_pay_remote_refresh import _source as remote_source
 from test_registry_fetch import OPTIONS, PAYLOAD, SECRET, Response, _args, _manifest, _write
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.ingestion import registry_cli, registry_fetch
-from data_platform_lab.ingestion.registry_handoff import HandoffError, parse_handoff
-from data_platform_lab.orchestration import ons_pay_refresh_cli
-from data_platform_lab.orchestration.ons_pay_refresh import RefreshError, refresh_ons_pay
 from data_platform_lab.storage import LocalBlobStore
 
 

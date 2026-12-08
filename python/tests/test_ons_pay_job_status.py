@@ -13,6 +13,11 @@ from unittest.mock import Mock, patch
 from urllib.error import URLError
 
 import pytest
+from data_platform_pipelines.ons_pay import refresh as refresh
+from data_platform_pipelines.ons_pay.curation import FUTURE_TIMESTAMP_TOLERANCE
+from data_platform_pipelines.ons_pay.monitoring import job_status as status
+from data_platform_pipelines.ons_pay.refresh_job import load_refresh_job
+from data_platform_pipelines.registry import fetch as registry_fetch
 from test_local_run_guard import _child_options, _holding_roots
 from test_ons_pay_refresh import _source as local_source
 from test_ons_pay_refresh_job import _entry, _job, _write
@@ -20,11 +25,6 @@ from test_ons_pay_remote_refresh import _source as remote_source
 from test_registry_fetch import SECRET, Response
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.curation.ons_pay import FUTURE_TIMESTAMP_TOLERANCE
-from data_platform_lab.ingestion import registry_fetch
-from data_platform_lab.observability import ons_pay_job_status as status
-from data_platform_lab.orchestration import ons_pay_refresh as refresh
-from data_platform_lab.orchestration.ons_pay_refresh_job import load_refresh_job
 from data_platform_lab.storage import LocalBlobStore
 
 

@@ -48,4 +48,7 @@ from data_platform_pipelines.ons_pay.publish_sinks import SinkName as SinkName
 from data_platform_pipelines.ons_pay.publish_sinks import publish_mongodb as publish_mongodb
 from data_platform_pipelines.ons_pay.publish_sinks import publish_postgres as publish_postgres
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

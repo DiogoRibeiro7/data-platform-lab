@@ -7,18 +7,18 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from test_generic_archive import _batch
-
-from data_platform_lab.config.object_storage import StorageRole, resolve_object_store
-from data_platform_lab.orchestration.research_refresh import read_job, refresh, verify_refresh
-from data_platform_lab.orchestration.research_refresh_cli import main
-from data_platform_lab.research.catalog import (
+from data_platform_connectors.object_storage.roles import StorageRole, resolve_object_store
+from data_platform_lakehouse.archive.catalogue import (
     ARTIFACT_PREFIX,
     ResearchDataError,
     canonical,
     sha256,
 )
-from data_platform_lab.research.raw import RawResolver
+from data_platform_lakehouse.raw.mirror import RawResolver
+from data_platform_pipelines.research_refresh.cli import main
+from data_platform_pipelines.research_refresh.refresh import read_job, refresh, verify_refresh
+from test_generic_archive import _batch
+
 from data_platform_lab.storage import LocalBlobStore
 
 pytest.importorskip("duckdb")
@@ -53,7 +53,7 @@ def test_publish_verify_and_reuse_without_raw_access(tmp_path: Path) -> None:
     assert archive.exists(job.key)
     assert verify_refresh(job, archive)["catalog_sha256"] == first["catalog_sha256"]
     with patch(
-        "data_platform_lab.orchestration.research_refresh.curate",
+        "data_platform_pipelines.research_refresh.refresh.curate",
         side_effect=AssertionError("unexpected repeated curation"),
     ):
         reused = refresh(job, RawResolver(tmp_path / "empty-cache"), archive, work)
@@ -73,7 +73,7 @@ def test_archive_corruption_never_triggers_republication(tmp_path: Path) -> None
     archive.put_bytes(artifact.key, b"wrong bytes")
     with (
         patch(
-            "data_platform_lab.orchestration.research_refresh.curate",
+            "data_platform_pipelines.research_refresh.refresh.curate",
             side_effect=AssertionError("unexpected repair"),
         ),
         pytest.raises(ResearchDataError, match="failed refresh verification"),
@@ -88,7 +88,7 @@ def test_invalid_input_pin_fails_before_storage(tmp_path: Path) -> None:
     job.recipe.write_bytes(job.recipe.read_bytes() + b"\n")
     with pytest.raises(ResearchDataError, match="reviewed digest"):
         read_job(path)
-    with patch("data_platform_lab.orchestration.research_refresh_cli._store") as store:
+    with patch("data_platform_pipelines.research_refresh.cli._store") as store:
         with pytest.raises(SystemExit) as exc:
             main(
                 [
@@ -111,7 +111,7 @@ def test_plan_and_verify_without_mirror_credentials(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     path = _job(tmp_path)
-    with patch("data_platform_lab.orchestration.research_refresh_cli._store") as store:
+    with patch("data_platform_pipelines.research_refresh.cli._store") as store:
         main(["plan", "--job", str(path)], environ={})
         store.assert_not_called()
     report = json.loads(capsys.readouterr().out)
@@ -127,7 +127,7 @@ def test_plan_and_verify_without_mirror_credentials(
         "--cache-root",
         str(tmp_path / "cache"),
     ]
-    mirror_path = "data_platform_lab.orchestration.research_refresh_cli.open_registry_mirror"
+    mirror_path = "data_platform_pipelines.research_refresh.cli.open_registry_mirror"
     with patch(mirror_path) as mirror:
         main(["apply", *options, "--work-root", str(tmp_path / "work")], environ={})
         assert json.loads(capsys.readouterr().out)["status"] == "published"

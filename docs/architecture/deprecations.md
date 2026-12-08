@@ -5,6 +5,20 @@ Each one keeps working, with no logic of its own and a docstring that names its 
 code imports the replacement. No path here is removed before Phase 9, and then only after the
 consumers in [consumer-inventory.md](consumer-inventory.md) have been migrated and verified.
 
+## Current state: the lab imports the packages, and the alias paths warn
+
+Since this change, the lab's own code (`python/src`, `scripts/` and the tests) imports the package
+modules directly. Only the tests that check this layer still use the deprecated paths:
+`python/tests/test_*_compatibility.py`, `python/tests/test_lab_alias_deprecation.py`, and the
+`python -m` runs of lab paths. Importing an alias path from any other code raises
+`LabAliasDeprecationWarning`, a `DeprecationWarning` defined in `data_platform_lab._deprecation`.
+It names the path, its replacement and this page, and points at the importing line. Python shows
+it by default when `__main__` imports the path, and pytest lists it in its warnings summary.
+Running an alias path with `python -m` does not warn, and the package and partial re-exports in
+the tables below do not warn. The alias paths are removed in a later Phase 9 step, once the
+private control plane no longer runs lab code and the Medium-Blog projects, which pin the lab at
+`1312d5f`, have moved off them.
+
 ## data-platform-core v0.1.0
 
 The lab depends on `data-platform-core` at tag `v0.1.0` (commit `aca511f`) with the `manifest`

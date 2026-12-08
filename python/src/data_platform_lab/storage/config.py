@@ -20,4 +20,7 @@ from data_platform_connectors.object_storage.selection import (
 from data_platform_connectors.object_storage.selection import add_s3_arguments as add_s3_arguments
 from data_platform_connectors.object_storage.selection import s3_from_arguments as s3_from_arguments
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

@@ -9,6 +9,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from data_platform_connectors.cli.google import bigquery_main, firestore_main, gcp_main
+from data_platform_connectors.cli.google_runtime import Hooks
+from data_platform_lakehouse.archive.source import SourceTable
 from gcp_fakes import (
     ENVIRON,
     TOKEN,
@@ -26,9 +29,7 @@ from gcp_fakes import (
     user_credentials,
 )
 
-from data_platform_lab.gcp.cli import bigquery_main, firestore_main, gcp_main
-from data_platform_lab.gcp.runtime import Hooks
-from data_platform_lab.publishing.source import SourceTable
+import data_platform_lab  # noqa: F401 - composition root: registers the lab's providers
 
 Main = Callable[..., None]
 
@@ -331,7 +332,7 @@ PINS = ["--dataset", "a.b", "--catalog", "c" * 64, "--parquet", "d" * 64]
 
 @pytest.fixture
 def pinned(monkeypatch: pytest.MonkeyPatch) -> SourceTable:
-    from data_platform_lab.gcp import cli
+    from data_platform_connectors.cli import google as cli
 
     source = SourceTable(
         dataset_id="pt-gdp-population-revision.rebenchmark_episodes",

@@ -17,21 +17,27 @@ from typing import Any
 from urllib.parse import quote_plus
 
 import pytest
-
-from data_platform_lab.cli.main import _COMMANDS
-from data_platform_lab.config.environment import default_root
-from data_platform_lab.config.mongodb import resolve_mongodb
-from data_platform_lab.config.providers import Capability, provider
-from data_platform_lab.mongodb import capabilities, cli
-from data_platform_lab.mongodb.atlas import (
+from data_platform_connectors.cli import mongodb as cli
+from data_platform_connectors.cli.mongodb import main
+from data_platform_connectors.document.mongodb import capabilities
+from data_platform_connectors.document.mongodb.atlas import (
     AtlasApiError,
     parse_cluster,
     require_free_tier,
     runner_address,
 )
-from data_platform_lab.mongodb.cli import main
-from data_platform_lab.mongodb.store import MongoDocumentStore, MongoStoreError, sanitise
-from data_platform_lab.publishing.source import SourceTable
+from data_platform_connectors.document.mongodb.settings import resolve_mongodb
+from data_platform_connectors.document.mongodb.store import (
+    MongoDocumentStore,
+    MongoStoreError,
+    sanitise,
+)
+from data_platform_connectors.providers.registry import provider
+from data_platform_core.config.environment import default_root
+from data_platform_core.config.providers import Capability
+from data_platform_lakehouse.archive.source import SourceTable
+
+from data_platform_lab.cli.main import _COMMANDS
 
 HOST = "dpl-test.ab12cd.mongodb.net"
 USER = "dpl_user"

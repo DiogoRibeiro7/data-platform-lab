@@ -15,17 +15,16 @@ from uuid import uuid4
 
 import pytest
 import uvicorn
+from data_platform_pipelines.ons_pay import postgres_catalog
+from data_platform_pipelines.ons_pay.api import create_app
+from data_platform_pipelines.ons_pay.postgres_cli import main as publish
+from data_platform_pipelines.ons_pay.publish_evidence import PublicationArchive
 from fastapi.testclient import TestClient
 from test_ons_pay_postgres_workflow import _snapshot, arguments
 from test_ons_pay_postgres_workflow_live import _setup
 from test_ons_pay_refresh import _source
 from test_postgres_dataset_service_live import _connect
 from test_postgres_dataset_service_live import service_target as service_target
-
-from data_platform_lab.orchestration.ons_pay_postgres_cli import main as publish
-from data_platform_lab.serving import postgres_catalog
-from data_platform_lab.serving.api import create_app
-from data_platform_lab.serving.publish_evidence import PublicationArchive
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("DPL_POSTGRES_SERVICE_LIVE") != "1" or os.name != "posix",

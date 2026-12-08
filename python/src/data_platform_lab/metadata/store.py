@@ -12,4 +12,7 @@ import sys
 import data_platform_core.metadata.store as _core
 from data_platform_core.metadata.store import RunStore as RunStore
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _core.__name__)
 sys.modules[__name__] = _core

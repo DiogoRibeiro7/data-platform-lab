@@ -12,13 +12,13 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 import pytest
+from data_platform_connectors.object_storage.selection import S3Storage
+from data_platform_pipelines.ons_pay.monitoring.job_status import inspect_ons_pay_job
+from data_platform_pipelines.registry import fetch as registry_fetch
 from test_ons_pay_remote_refresh import _source
 from test_registry_fetch import PAYLOAD, Response
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.ingestion import registry_fetch
-from data_platform_lab.observability.ons_pay_job_status import inspect_ons_pay_job
-from data_platform_lab.storage.config import S3Storage
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("ONS_PAY_LIVE_S3") != "1",

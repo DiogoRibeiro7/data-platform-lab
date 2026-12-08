@@ -22,6 +22,14 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from data_platform_core.validation.rules import (
+    check_date_format,
+    check_no_nulls,
+    check_required_columns,
+    check_unique,
+)
+from data_platform_core.validation.runner import format_report, run_validation
+
 from data_platform_lab.ingestion.csv_pipeline import (
     deduplicate,
     read_csv_file,
@@ -29,13 +37,6 @@ from data_platform_lab.ingestion.csv_pipeline import (
     trim_fields,
 )
 from data_platform_lab.orchestration.runner import Pipeline, PipelineResult
-from data_platform_lab.validation.rules import (
-    check_date_format,
-    check_no_nulls,
-    check_required_columns,
-    check_unique,
-)
-from data_platform_lab.validation.runner import format_report, run_validation
 
 logger = logging.getLogger(__name__)
 

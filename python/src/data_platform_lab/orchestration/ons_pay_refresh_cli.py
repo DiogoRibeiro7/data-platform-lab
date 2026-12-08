@@ -45,7 +45,10 @@ from data_platform_pipelines.ons_pay.refresh_job import RefreshJobError as Refre
 from data_platform_pipelines.ons_pay.refresh_job import load_refresh_job as load_refresh_job
 from data_platform_pipelines.registry.fetch import RegistryFetchOptions as RegistryFetchOptions
 
+from data_platform_lab._deprecation import warn_moved
+
 if __name__ == "__main__":
     _pipelines.main()
 else:
+    warn_moved(__name__, _pipelines.__name__)
     sys.modules[__name__] = _pipelines

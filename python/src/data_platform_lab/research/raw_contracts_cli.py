@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from data_platform_lab.research.raw import RawResolver
-from data_platform_lab.research.raw_contracts import read_raw_contract, resolve_raw_contracts
-from data_platform_lab.research.raw_extensions import register_contract_resolver
+from data_platform_access.contracts.raw import read_raw_contract, resolve_raw_contracts
+from data_platform_lakehouse.raw.extensions import register_contract_resolver
+from data_platform_lakehouse.raw.mirror import RawResolver
 
 
 def resolve_contract_files(

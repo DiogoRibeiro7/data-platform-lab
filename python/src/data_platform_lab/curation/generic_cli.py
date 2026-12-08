@@ -25,7 +25,10 @@ from data_platform_lakehouse.raw.inventory import read_inventory as read_invento
 from data_platform_lakehouse.raw.mirror import RawMirror as RawMirror
 from data_platform_lakehouse.raw.mirror import RawResolver as RawResolver
 
+from data_platform_lab._deprecation import warn_moved
+
 if __name__ == "__main__":
     _lakehouse.main()
 else:
+    warn_moved(__name__, _lakehouse.__name__)
     sys.modules[__name__] = _lakehouse

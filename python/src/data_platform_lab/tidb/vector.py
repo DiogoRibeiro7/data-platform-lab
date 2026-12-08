@@ -29,4 +29,7 @@ from data_platform_connectors.vector import l2_distance as l2_distance
 from data_platform_connectors.vector import nearest as nearest
 from data_platform_connectors.vector import synthetic_vectors as synthetic_vectors
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

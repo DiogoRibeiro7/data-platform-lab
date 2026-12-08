@@ -11,23 +11,22 @@ from uuid import uuid4
 
 import psycopg
 import pytest
-from psycopg import sql
-from psycopg.conninfo import make_conninfo
-from test_ons_pay_publish_cli import _args, _invoke
-from test_ons_pay_serving import _curate, _pin
-
-from data_platform_lab.serving import publish_reconcile, publish_sinks
-from data_platform_lab.serving.catalog import VintageKey
-from data_platform_lab.serving.publish_cli import main as publish_main
-from data_platform_lab.serving.publish_evidence import PublicationArchive
-from data_platform_lab.serving.publish_gate import (
+from data_platform_pipelines.ons_pay import publish_reconcile, publish_sinks
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.publish_cli import main as publish_main
+from data_platform_pipelines.ons_pay.publish_evidence import PublicationArchive
+from data_platform_pipelines.ons_pay.publish_gate import (
     PublicationAcceptanceError,
     accept_publication,
     publish_and_accept_postgres,
 )
-from data_platform_lab.serving.publish_plan import TableName, plan_ons_pay_publishing
-from data_platform_lab.serving.publish_reconcile import reconcile_postgres
-from data_platform_lab.serving.publish_sinks import publish_postgres
+from data_platform_pipelines.ons_pay.publish_plan import TableName, plan_ons_pay_publishing
+from data_platform_pipelines.ons_pay.publish_reconcile import reconcile_postgres
+from data_platform_pipelines.ons_pay.publish_sinks import publish_postgres
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
+from test_ons_pay_publish_cli import _args, _invoke
+from test_ons_pay_serving import _curate, _pin
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("ONS_PAY_LIVE_POSTGRES") != "1",

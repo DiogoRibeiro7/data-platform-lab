@@ -10,11 +10,11 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
+from data_platform_pipelines.ons_pay.publish_sinks import postgres_schema_sql
+from data_platform_pipelines.serving import postgres_service as service
+from data_platform_pipelines.serving.postgres_service_cli import main
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.serving import postgres_service as service
-from data_platform_lab.serving.postgres_service_cli import main
-from data_platform_lab.serving.publish_sinks import postgres_schema_sql
 
 SECRET = "postgresql://private:do-not-print@db.example/private"
 
@@ -60,7 +60,7 @@ def test_neon_preview_never_opens_an_environment_file(tmp_path: Path, capsys: An
     """Metadata-only previews do not resolve or validate database credentials."""
     missing_file = tmp_path / ".env.local"
     with patch(
-        "data_platform_lab.serving.postgres_service_cli._neon_connection_urls",
+        "data_platform_pipelines.serving.postgres_service_cli._neon_connection_urls",
         side_effect=AssertionError("env file read during preview"),
     ):
         main(["--env-file", str(missing_file)], environ={})
@@ -86,7 +86,7 @@ def test_cli_neon_env_file_uses_only_unpooled_admin_url(
     with (
         patch("psycopg.connect", return_value=connection) as connect,
         patch(
-            f"data_platform_lab.serving.postgres_service_cli.{implementation}",
+            f"data_platform_pipelines.serving.postgres_service_cli.{implementation}",
             return_value=report,
         ),
     ):
@@ -245,7 +245,7 @@ def test_cli_unready_connection_is_closed_without_acceptance(capsys: Any) -> Non
     with (
         patch("psycopg.connect", return_value=connection),
         patch(
-            "data_platform_lab.serving.postgres_service_cli.verify_service",
+            "data_platform_pipelines.serving.postgres_service_cli.verify_service",
             return_value={
                 "operation": "verify",
                 "status": "not_ready",

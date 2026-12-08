@@ -46,6 +46,11 @@ from typing import Any
 
 import pytest
 
+# This module checks the deprecated lab paths themselves, so it imports them on purpose.
+pytestmark = pytest.mark.filterwarnings(
+    "ignore::data_platform_lab._deprecation.LabAliasDeprecationWarning"
+)
+
 # Lab module -> the connectors module that is now its code.
 ALIASED = {
     "mysql.client": "relational.mysql.client",

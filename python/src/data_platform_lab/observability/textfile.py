@@ -15,4 +15,7 @@ from data_platform_core.observability.textfile import (
     write_prometheus_textfile as write_prometheus_textfile,
 )
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _core.__name__)
 sys.modules[__name__] = _core

@@ -13,12 +13,12 @@ from typing import Any
 
 import pytest
 from conftest import SAMPLE_DIR, SQL_DIR, write_jsonl
+from data_platform_core.manifest import read_manifest, validate_manifest
 from dataexcept import FileWriteError
 
 from data_platform_lab.demo import run_demo
 from data_platform_lab.ingestion import api_pipeline
 from data_platform_lab.ingestion.csv_pipeline import run_pipeline
-from data_platform_lab.manifest import read_manifest, validate_manifest
 from data_platform_lab.sensor_demo import run_sensor_demo
 from data_platform_lab.streaming.processor import process_stream
 from data_platform_lab.transform.incremental_etl import run_incremental_etl

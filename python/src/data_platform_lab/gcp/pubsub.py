@@ -25,4 +25,7 @@ from data_platform_connectors.google.settings import GcpProject as GcpProject
 from data_platform_connectors.google.settings import InactiveServices as InactiveServices
 from data_platform_core.broker.store import BrokerMessage as BrokerMessage
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

@@ -28,7 +28,10 @@ from data_platform_pipelines.gdp_resilience.deploy import (
 from data_platform_pipelines.gdp_resilience.deploy_cli import main as main
 from data_platform_pipelines.gdp_resilience.postgres import load_gold as load_gold
 
+from data_platform_lab._deprecation import warn_moved
+
 if __name__ == "__main__":
     _pipelines.main()
 else:
+    warn_moved(__name__, _pipelines.__name__)
     sys.modules[__name__] = _pipelines

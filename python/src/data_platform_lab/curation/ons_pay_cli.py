@@ -19,7 +19,10 @@ from data_platform_connectors.object_storage.local import LocalBlobStore as Loca
 from data_platform_pipelines.ons_pay.curation import curate_ons_pay as curate_ons_pay
 from data_platform_pipelines.ons_pay.curation_cli import main as main
 
+from data_platform_lab._deprecation import warn_moved
+
 if __name__ == "__main__":
     _pipelines.main()
 else:
+    warn_moved(__name__, _pipelines.__name__)
     sys.modules[__name__] = _pipelines

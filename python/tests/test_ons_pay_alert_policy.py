@@ -9,21 +9,21 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from test_ons_pay_release_health import _prepare
-
-from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.observability.ons_pay_alert_policy import (
+from data_platform_pipelines.ons_pay.monitoring.alert_policy import (
     AlertPolicy,
     AlertPolicyError,
     load_alert_policy,
 )
-from data_platform_lab.observability.ons_pay_history_alerts import (
+from data_platform_pipelines.ons_pay.monitoring.history_alerts import (
     evaluate_ons_pay_history_alerts,
     format_history_alerts_prometheus,
 )
-from data_platform_lab.observability.ons_pay_release_health import assess_ons_pay_release
-from data_platform_lab.observability.ons_pay_release_history import ReleaseHealthArchive
-from data_platform_lab.serving.release_store import ReleaseStore
+from data_platform_pipelines.ons_pay.monitoring.release_health import assess_ons_pay_release
+from data_platform_pipelines.ons_pay.monitoring.release_history import ReleaseHealthArchive
+from data_platform_pipelines.ons_pay.release_store import ReleaseStore
+from test_ons_pay_release_health import _prepare
+
+from data_platform_lab.cli.main import main as platform_main
 
 _POLICY = {
     "schema_version": 1,
@@ -90,7 +90,7 @@ def test_example_config_is_valid_and_needs_no_active_release(
 
     absent_data_root = tmp_path / "no-release"
     with patch(
-        "data_platform_lab.serving.release_store.ReleaseStore",
+        "data_platform_pipelines.ons_pay.release_store.ReleaseStore",
         side_effect=AssertionError("validation must not inspect release data"),
     ):
         platform_main(

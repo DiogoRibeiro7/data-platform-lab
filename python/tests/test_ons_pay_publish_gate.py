@@ -8,6 +8,28 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.publish_gate import (
+    AcceptedPublication,
+    PublicationAcceptanceError,
+    accept_publication,
+    publish_and_accept_mongodb,
+    publish_and_accept_postgres,
+)
+from data_platform_pipelines.ons_pay.publish_plan import (
+    PublishPlan,
+    SinkShape,
+    TableName,
+    plan_ons_pay_publishing,
+)
+from data_platform_pipelines.ons_pay.publish_reconcile import (
+    ReconciliationError,
+    ReconciliationReport,
+    expected_sink_fingerprint,
+    reconcile_mongodb,
+    reconcile_postgres,
+)
+from data_platform_pipelines.ons_pay.publish_sinks import PublishReceipt, PublishSinkError, SinkName
 from test_ons_pay_publish_reconcile import (
     FakeMongoReader,
     FakePostgresReader,
@@ -15,33 +37,6 @@ from test_ons_pay_publish_reconcile import (
 )
 from test_ons_pay_publish_sinks import FakeMongoCollection, FakePgConnection
 from test_ons_pay_serving import _curate, _pin
-
-from data_platform_lab.serving.catalog import VintageKey
-from data_platform_lab.serving.publish_gate import (
-    AcceptedPublication,
-    PublicationAcceptanceError,
-    accept_publication,
-    publish_and_accept_mongodb,
-    publish_and_accept_postgres,
-)
-from data_platform_lab.serving.publish_plan import (
-    PublishPlan,
-    SinkShape,
-    TableName,
-    plan_ons_pay_publishing,
-)
-from data_platform_lab.serving.publish_reconcile import (
-    ReconciliationError,
-    ReconciliationReport,
-    expected_sink_fingerprint,
-    reconcile_mongodb,
-    reconcile_postgres,
-)
-from data_platform_lab.serving.publish_sinks import (
-    PublishReceipt,
-    PublishSinkError,
-    SinkName,
-)
 
 
 @pytest.fixture

@@ -22,4 +22,7 @@ from dataexcept import DependencyError as DependencyError
 from dataexcept import QueryExecutionError as QueryExecutionError
 from dataexcept import TransactionError as TransactionError
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

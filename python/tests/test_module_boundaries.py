@@ -27,11 +27,17 @@ def _imports(module: str) -> set[str]:
 @pytest.mark.parametrize(
     ("module", "forbidden"),
     [
-        ("data_platform_lab.serving.postgres_service", "data_platform_lab.serving.publish_"),
-        ("data_platform_lab.serving.postgres_service_cli", "data_platform_lab.serving.publish_"),
         (
-            "data_platform_lab.observability.ons_pay_transform_audits",
-            "data_platform_lab.observability.ons_pay_monitor",
+            "data_platform_pipelines.serving.postgres_service",
+            "data_platform_pipelines.ons_pay.publish_",
+        ),
+        (
+            "data_platform_pipelines.serving.postgres_service_cli",
+            "data_platform_pipelines.ons_pay.publish_",
+        ),
+        (
+            "data_platform_pipelines.ons_pay.monitoring.transform_audits",
+            "data_platform_pipelines.ons_pay.monitoring.monitor",
         ),
     ],
 )

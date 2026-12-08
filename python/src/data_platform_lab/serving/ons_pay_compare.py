@@ -32,4 +32,7 @@ from data_platform_pipelines.ons_pay.compare import (
 )
 from data_platform_pipelines.ons_pay.curation import MODEL_VERSION as MODEL_VERSION
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

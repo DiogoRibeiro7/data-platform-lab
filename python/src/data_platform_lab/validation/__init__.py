@@ -20,9 +20,8 @@ from data_platform_core.validation import (
     format_report,
     run_validation,
 )
-
-from data_platform_lab.validation import rules as rules
-from data_platform_lab.validation import runner as runner
+from data_platform_core.validation import rules as rules
+from data_platform_core.validation import runner as runner
 
 __all__ = [
     "CheckResult",

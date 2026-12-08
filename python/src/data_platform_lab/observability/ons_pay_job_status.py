@@ -25,4 +25,7 @@ from data_platform_pipelines.ons_pay.refresh import RemoteRefreshSource as Remot
 from data_platform_pipelines.ons_pay.refresh_job import RefreshJob as RefreshJob
 from data_platform_pipelines.ons_pay.refresh_job import load_refresh_job as load_refresh_job
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

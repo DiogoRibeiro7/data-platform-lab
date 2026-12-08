@@ -6,9 +6,8 @@ import os
 from pathlib import Path
 
 import pytest
-
-from data_platform_lab.config.dotenv import MAX_FILE_BYTES, parse_dotenv, read_dotenv
-from data_platform_lab.config.environment import (
+from data_platform_core.config.dotenv import MAX_FILE_BYTES, parse_dotenv, read_dotenv
+from data_platform_core.config.environment import (
     PROCESS,
     default_root,
     environment_files,
@@ -16,8 +15,8 @@ from data_platform_lab.config.environment import (
     load_settings,
     present_names,
 )
-from data_platform_lab.config.errors import ConfigurationError
-from data_platform_lab.config.secrets import REDACTED, Secret, redact
+from data_platform_core.config.errors import ConfigurationError
+from data_platform_core.config.secrets import REDACTED, Secret, redact
 
 SECRET = "s3cr3t-value-that-must-not-leak"
 

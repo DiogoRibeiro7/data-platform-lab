@@ -11,10 +11,8 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from test_ons_pay_serving import COMMIT_B, _curate, _pin
-
-from data_platform_lab.serving.catalog import VintageKey
-from data_platform_lab.serving.publish_plan import (
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.publish_plan import (
     _TABLES,
     PublishPlan,
     PublishPlanError,
@@ -23,12 +21,13 @@ from data_platform_lab.serving.publish_plan import (
     _canonical_json,
     plan_ons_pay_publishing,
 )
-from data_platform_lab.serving.publish_reconcile import (
+from data_platform_pipelines.ons_pay.publish_reconcile import (
     ReconciliationError,
     ReconciliationReport,
     reconcile_mongodb,
     reconcile_postgres,
 )
+from test_ons_pay_serving import COMMIT_B, _curate, _pin
 
 
 @pytest.fixture

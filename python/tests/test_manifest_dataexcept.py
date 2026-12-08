@@ -5,9 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from data_platform_core.manifest import read_manifest, write_manifest
 from dataexcept import DataValidationError, FileReadError, FileWriteError, ParsingError
-
-from data_platform_lab.manifest import read_manifest, write_manifest
 
 
 def test_read_manifest_classifies_missing_file(tmp_path: Path) -> None:

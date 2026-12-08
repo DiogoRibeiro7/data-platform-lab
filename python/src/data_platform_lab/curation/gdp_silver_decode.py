@@ -28,4 +28,7 @@ from data_platform_pipelines.gdp_resilience.decode import SilverError as SilverE
 from data_platform_pipelines.gdp_resilience.decode import eurostat_rows as eurostat_rows
 from data_platform_pipelines.gdp_resilience.decode import world_bank_rows as world_bank_rows
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

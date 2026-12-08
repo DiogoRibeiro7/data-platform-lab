@@ -6,10 +6,7 @@ import ssl
 from pathlib import Path
 
 import pytest
-
-from data_platform_lab.config.environment import default_root
-from data_platform_lab.config.errors import ConfigurationError
-from data_platform_lab.config.tidb import (
+from data_platform_connectors.relational.tidb.settings import (
     TidbRole,
     TidbSettings,
     cloud_region,
@@ -17,6 +14,10 @@ from data_platform_lab.config.tidb import (
     resolve_tidb,
     user_prefix,
 )
+from data_platform_core.config.environment import default_root
+from data_platform_core.config.errors import ConfigurationError
+
+import data_platform_lab  # noqa: F401 - composition root: the lab's default TiDB database
 
 HOST = "gateway01.eu-central-1.prod.aws.tidbcloud.com"
 PREFIX = "Ab12Cd34Ef56Gh7"

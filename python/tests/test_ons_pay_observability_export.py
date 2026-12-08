@@ -8,15 +8,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
-from data_platform_lab.observability import textfile
-from data_platform_lab.observability.ons_pay_monitor import (
+from data_platform_core.observability import textfile
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.monitoring.monitor import (
     _METRIC_HELP,
     MonitorCheck,
     MonitorReport,
     format_prometheus,
 )
-from data_platform_lab.serving.catalog import VintageKey
 
 
 def test_atomic_writer_replaces_exact_file_and_cleans_temporary(tmp_path: Path) -> None:

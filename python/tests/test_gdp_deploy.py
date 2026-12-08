@@ -6,15 +6,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
-from data_platform_lab.orchestration.gdp_deploy import (
+from data_platform_pipelines.gdp_resilience.deploy import (
     DatabaseTarget,
     DeploymentError,
     Inputs,
     StorageTarget,
     _receipt_path,
 )
-from data_platform_lab.orchestration.gdp_deploy_cli import main
+from data_platform_pipelines.gdp_resilience.deploy_cli import main
 
 R2 = "https://" + "a" * 32 + ".r2.cloudflarestorage.com"
 HOST = "ep-reviewed-development.example.eu-central-1.aws.neon.tech"
@@ -40,7 +39,7 @@ def test_r2_requires_explicit_account_endpoint(tmp_path: Path, endpoint: str) ->
 def test_storage_plan_is_inert_and_requires_explicit_r2_keys(tmp_path: Path) -> None:
     target = StorageTarget("r2", tmp_path / "unused", "example-curated-bucket", R2)
     assert target.describe()["key_prefix"] == "research/raw"
-    with patch("data_platform_lab.orchestration.gdp_deploy.S3BlobStore.from_boto3") as create:
+    with patch("data_platform_pipelines.gdp_resilience.deploy.S3BlobStore.from_boto3") as create:
         with pytest.raises(DeploymentError):
             target.store({})
         with pytest.raises(DeploymentError):
@@ -111,11 +110,11 @@ def test_preview_never_constructs_storage_or_reads_credentials(tmp_path: Path) -
     ]
     with (
         patch(
-            "data_platform_lab.orchestration.gdp_deploy_cli.preview_sources",
+            "data_platform_pipelines.gdp_resilience.deploy_cli.preview_sources",
             return_value={"writes": False},
         ),
         patch(
-            "data_platform_lab.orchestration.gdp_deploy_cli.prepare_deployment",
+            "data_platform_pipelines.gdp_resilience.deploy_cli.prepare_deployment",
             side_effect=AssertionError("unexpected prepare"),
         ) as prepare,
     ):

@@ -38,4 +38,7 @@ from data_platform_pipelines.ons_pay.publish_plan import (
     validate_publishing_plan as validate_publishing_plan,
 )
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

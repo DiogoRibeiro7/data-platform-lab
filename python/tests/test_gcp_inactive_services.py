@@ -8,21 +8,18 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from data_platform_connectors.google import pubsub, storage
+from data_platform_connectors.google.auth import load_credentials
+from data_platform_connectors.google.errors import GcpError, GcpPolicyError
+from data_platform_connectors.google.settings import resolve_inactive, resolve_project
+from data_platform_connectors.object_storage.local import BlobStore, StorageKeyError, StoredObject
+from data_platform_connectors.providers.registry import provider, providers_for
+from data_platform_core.broker.store import BrokerMessage, EventBroker
+from data_platform_core.config.providers import Capability, ProviderStatus
 from dataexcept import StorageError
 from gcp_fakes import ENVIRON, PROJECT, federated_credentials, loader_for, named_error
 
-from data_platform_lab.broker.store import BrokerMessage, EventBroker
-from data_platform_lab.config.gcp import resolve_inactive, resolve_project
-from data_platform_lab.config.providers import (
-    Capability,
-    ProviderStatus,
-    provider,
-    providers_for,
-)
-from data_platform_lab.gcp import pubsub, storage
-from data_platform_lab.gcp.auth import load_credentials
-from data_platform_lab.gcp.errors import GcpError, GcpPolicyError
-from data_platform_lab.storage.local import BlobStore, StorageKeyError, StoredObject
+import data_platform_lab  # noqa: F401 - composition root: registers the lab's providers
 
 SECRET = "internal detail that must never surface"
 

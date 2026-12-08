@@ -5,9 +5,9 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable
 
-from data_platform_lab.research.catalog import DataCatalog
-from data_platform_lab.research.cli import register_catalog_query
-from data_platform_lab.research.contracts import read_contract, resolve_contract
+from data_platform_access.contracts.article import read_contract, resolve_contract
+from data_platform_lakehouse.archive.catalogue import DataCatalog
+from data_platform_lakehouse.archive.cli import register_catalog_query
 
 
 def resolve(

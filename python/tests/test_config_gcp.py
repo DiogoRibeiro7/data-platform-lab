@@ -5,10 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from gcp_fakes import ENVIRON, NUMBER, PROJECT, PROVIDER, SERVICE_ACCOUNT
-
-from data_platform_lab.config.errors import ConfigurationError
-from data_platform_lab.config.gcp import (
+from data_platform_connectors.google.settings import (
     DEFAULT_MAX_BYTES_BILLED,
     credential_like_names,
     resolve_bigquery,
@@ -17,6 +14,8 @@ from data_platform_lab.config.gcp import (
     resolve_inactive,
     resolve_project,
 )
+from data_platform_core.config.errors import ConfigurationError
+from gcp_fakes import ENVIRON, NUMBER, PROJECT, PROVIDER, SERVICE_ACCOUNT
 
 
 def _files(tmp_path: Path, text: str) -> dict[str, str]:

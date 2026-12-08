@@ -16,9 +16,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from data_platform_core.manifest import write_manifest
 from dataexcept import FileReadError, FileWriteError
-
-from data_platform_lab.manifest import write_manifest
 
 logger = logging.getLogger(__name__)
 

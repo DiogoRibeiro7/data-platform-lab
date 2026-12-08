@@ -13,14 +13,14 @@ from typing import Any
 from unittest.mock import Mock, patch
 
 import pytest
+from data_platform_pipelines.ons_pay import publish_cli, publish_evidence_cli
+from data_platform_pipelines.ons_pay.catalog import CuratedCatalog, VintageKey
+from data_platform_pipelines.ons_pay.publish_plan import PublishPlan, TableName
 from test_ons_pay_publish_reconcile import FakeMongoReader, FakePostgresReader
 from test_ons_pay_publish_sinks import FakeMongoCollection, FakePgConnection
 from test_ons_pay_serving import _curate, _pin
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.serving import publish_cli, publish_evidence_cli
-from data_platform_lab.serving.catalog import CuratedCatalog, VintageKey
-from data_platform_lab.serving.publish_plan import PublishPlan, TableName
 
 SECRET = "postgresql://private-user:do-not-print@private-host/private-db"
 
@@ -409,7 +409,8 @@ def test_apply_replays_and_verify_never_writes_or_fabricates_acceptance(
     pg_state = copy.deepcopy((pg.persisted, pg.queries, pg.commits, pg.rollbacks))
     mongo_state = copy.deepcopy((mongo.documents, mongo.calls))
     with patch(
-        "data_platform_lab.serving.publish_gate.accept_publication", side_effect=AssertionError
+        "data_platform_pipelines.ons_pay.publish_gate.accept_publication",
+        side_effect=AssertionError,
     ):
         verified = _invoke(capsys, [*args, "--verify"], environ={}, **kwargs)
     assert verified["status"] == "verified"

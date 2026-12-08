@@ -10,14 +10,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
-from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.curation.ons_pay import (
+from data_platform_pipelines.ons_pay.curation import (
     CurationError,
     curate_ons_pay,
     parse_ingestion_receipt,
 )
-from data_platform_lab.ingestion.registry_handoff import ingest_handoff
+from data_platform_pipelines.registry.handoff import ingest_handoff
+
+from data_platform_lab.cli.main import main as platform_main
 from data_platform_lab.storage import LocalBlobStore
 
 SOURCE_PATH = "datasets/ons-gross-median-weekly-pay/raw/gross-median-weekly-pay.csv"
@@ -281,7 +281,7 @@ def test_missing_optional_duckdb_dependency_has_install_hint(
     def blocked_import(_module: str) -> object:
         raise ModuleNotFoundError("duckdb")
 
-    monkeypatch.setattr("data_platform_lab.curation.ons_pay.import_module", blocked_import)
+    monkeypatch.setattr("data_platform_pipelines.ons_pay.curation.import_module", blocked_import)
     with pytest.raises(DependencyError, match="analytics extra"):
         curate_ons_pay(input_receipt=receipt, store=store, output_root=tmp_path / "curated")
 

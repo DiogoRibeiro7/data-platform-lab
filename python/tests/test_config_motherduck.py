@@ -7,14 +7,13 @@ import json
 from pathlib import Path
 
 import pytest
-
-from data_platform_lab.config.environment import default_root
-from data_platform_lab.config.errors import ConfigurationError
-from data_platform_lab.config.motherduck import (
+from data_platform_connectors.analytical.motherduck.settings import (
     MotherDuckSettings,
     resolve_motherduck,
     resolve_target,
 )
+from data_platform_core.config.environment import default_root
+from data_platform_core.config.errors import ConfigurationError
 
 TOKEN = "dpltestAAAA.dpltestBBBB.dpltestCCCC"  # shaped like a token; not a credential
 

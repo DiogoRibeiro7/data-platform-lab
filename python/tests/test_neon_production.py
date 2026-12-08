@@ -9,11 +9,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from data_platform_pipelines.gdp_resilience.deploy import DatabaseTarget, DeploymentError
+from data_platform_pipelines.ons_pay.curation import curate_ons_pay
+from data_platform_pipelines.promotion.neon import GDP_TARGET, main
 from test_ons_pay_curation import _ingested_fixture
-
-from data_platform_lab.curation.ons_pay import curate_ons_pay
-from data_platform_lab.orchestration.gdp_deploy import DatabaseTarget, DeploymentError
-from data_platform_lab.orchestration.neon_production import GDP_TARGET, main
 
 HOST = "ep-reviewed-production.example.eu-central-1.aws.neon.tech"
 TARGET = DatabaseTarget(GDP_TARGET, HOST, "neondb", production=True)

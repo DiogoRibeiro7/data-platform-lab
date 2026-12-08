@@ -15,19 +15,24 @@ from unittest.mock import Mock, patch
 from uuid import uuid4
 
 import pytest
+from data_platform_core.manifest import validate_manifest
+from data_platform_pipelines.ons_pay import publish_cli, publish_evidence
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.publish_evidence import (
+    PublicationArchive,
+    PublicationEvidenceError,
+)
+from data_platform_pipelines.ons_pay.publish_gate import (
+    accept_publication as publish_evidence_accept,
+)
+from data_platform_pipelines.ons_pay.publish_plan import PublishPlan, plan_ons_pay_publishing
+from data_platform_pipelines.ons_pay.publish_reconcile import reconcile_mongodb
+from data_platform_pipelines.ons_pay.publish_sinks import publish_mongodb
+from data_platform_pipelines.ons_pay.release_store import ReleaseStore
 from test_ons_pay_publish_cli import CliMongo, CliPostgres, _args, _invoke, _snapshot
 from test_ons_pay_serving import _curate, _pin
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.manifest import validate_manifest
-from data_platform_lab.serving import publish_cli, publish_evidence
-from data_platform_lab.serving.catalog import VintageKey
-from data_platform_lab.serving.publish_evidence import PublicationArchive, PublicationEvidenceError
-from data_platform_lab.serving.publish_gate import accept_publication as publish_evidence_accept
-from data_platform_lab.serving.publish_plan import PublishPlan, plan_ons_pay_publishing
-from data_platform_lab.serving.publish_reconcile import reconcile_mongodb
-from data_platform_lab.serving.publish_sinks import publish_mongodb
-from data_platform_lab.serving.release_store import ReleaseStore
 
 pytestmark = pytest.mark.skipif(
     os.name != "posix", reason="durable recording uses POSIX locks/fsync"
@@ -78,7 +83,8 @@ def test_accepted_manifest_reuses_contract_and_is_content_addressed(prepared: An
     archive, plan, _ = prepared
     assert not archive.root.exists()
     with patch(
-        "data_platform_lab.serving.publish_gate.accept_publication", wraps=publish_evidence_accept
+        "data_platform_pipelines.ons_pay.publish_gate.accept_publication",
+        wraps=publish_evidence_accept,
     ) as gate:
         evidence = _record(prepared)
     gate.assert_called_once()
@@ -175,7 +181,7 @@ def test_interrupted_publication_exposes_only_complete_records_and_can_retry(
     ]
     with (
         patch(
-            f"data_platform_lab.serving.publish_evidence.{target}",
+            f"data_platform_pipelines.ons_pay.publish_evidence.{target}",
             side_effect=OSError("interrupted"),
         ),
         pytest.raises(PublicationEvidenceError),

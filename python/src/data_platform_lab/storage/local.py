@@ -17,4 +17,7 @@ from data_platform_connectors.object_storage.local import StorageKeyError as Sto
 from data_platform_connectors.object_storage.local import StoredObject as StoredObject
 from data_platform_connectors.object_storage.local import normalize_key as normalize_key
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

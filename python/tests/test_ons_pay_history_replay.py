@@ -11,23 +11,23 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from test_ons_pay_release_health import _policy, _prepare
-
-from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.observability.ons_pay_alert_policy import AlertPolicy
-from data_platform_lab.observability.ons_pay_history_alerts import HistoryAlertError
-from data_platform_lab.observability.ons_pay_history_replay import (
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.monitoring.alert_policy import AlertPolicy
+from data_platform_pipelines.ons_pay.monitoring.history_alerts import HistoryAlertError
+from data_platform_pipelines.ons_pay.monitoring.history_replay import (
     ReplayPoint,
     format_history_replay_csv,
     replay_ons_pay_history_alerts,
 )
-from data_platform_lab.observability.ons_pay_release_health import assess_ons_pay_release
-from data_platform_lab.observability.ons_pay_release_history import (
+from data_platform_pipelines.ons_pay.monitoring.release_health import assess_ons_pay_release
+from data_platform_pipelines.ons_pay.monitoring.release_history import (
     ReleaseHealthArchive,
     ReleaseHistoryError,
 )
-from data_platform_lab.serving.catalog import VintageKey
-from data_platform_lab.serving.release_store import ReleaseStore
+from data_platform_pipelines.ons_pay.release_store import ReleaseStore
+from test_ons_pay_release_health import _policy, _prepare
+
+from data_platform_lab.cli.main import main as platform_main
 
 
 def _record(root: Path, minutes: int, *, maximum: float = 20) -> None:

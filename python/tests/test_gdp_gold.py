@@ -7,17 +7,16 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from test_gdp_silver import _receipt_fixture
-
-from data_platform_lab.curation.gdp_gold import (
+from data_platform_pipelines.gdp_resilience.gold import (
     SILVER_COUNTS,
     TABLE_DATASET,
     GoldError,
     _models,
     prepare_gold,
 )
-from data_platform_lab.curation.gdp_gold_cli import main
-from data_platform_lab.curation.gdp_silver import prepare_silver
+from data_platform_pipelines.gdp_resilience.gold_cli import main
+from data_platform_pipelines.gdp_resilience.silver import prepare_silver
+from test_gdp_silver import _receipt_fixture
 
 
 def test_gold_preview_binds_complete_silver_vintage(tmp_path: Path) -> None:
@@ -63,7 +62,7 @@ def test_gold_preview_binds_complete_silver_vintage(tmp_path: Path) -> None:
     assert first.vintage_sha256 == second.vintage_sha256
     assert first.receipt_sha256 != second.receipt_sha256
     with patch(
-        "data_platform_lab.curation.gdp_gold_cli.materialize_gold",
+        "data_platform_pipelines.gdp_resilience.gold_cli.materialize_gold",
         side_effect=AssertionError("Preview attempted materialization"),
     ):
         main(

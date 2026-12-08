@@ -17,4 +17,7 @@ from data_platform_core.manifest import read_manifest as read_manifest
 from data_platform_core.manifest import validate_manifest as validate_manifest
 from data_platform_core.manifest import write_manifest as write_manifest
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _core.__name__)
 sys.modules[__name__] = _core

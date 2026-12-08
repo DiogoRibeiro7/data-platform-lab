@@ -10,17 +10,17 @@ from typing import Any
 from unittest.mock import Mock, patch
 
 import pytest
+from data_platform_connectors.object_storage.selection import S3Storage
+from data_platform_pipelines.ons_pay import transform as transform
+from data_platform_pipelines.ons_pay.monitoring import load_verification as verification
+from data_platform_pipelines.registry import fetch as registry_fetch
 from test_ons_pay_load_verification import NOW, _snapshot
 from test_ons_pay_transform import _loaded
 from test_registry_fetch import PAYLOAD, SECRET
 from test_storage_s3 import FakeS3Client, FakeS3Error
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.ingestion import registry_fetch
-from data_platform_lab.observability import ons_pay_load_verification as verification
-from data_platform_lab.orchestration import ons_pay_transform as transform
 from data_platform_lab.storage import LocalBlobStore, S3BlobStore
-from data_platform_lab.storage.config import S3Storage
 
 
 class Body(BytesIO):

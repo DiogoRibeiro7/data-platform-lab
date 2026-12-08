@@ -30,4 +30,7 @@ from data_platform_pipelines.ons_pay.curation import (
 )
 from dataexcept import DependencyError as DependencyError
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

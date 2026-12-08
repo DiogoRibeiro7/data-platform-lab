@@ -10,6 +10,16 @@ from typing import Any
 from unittest.mock import Mock, patch
 
 import pytest
+from data_platform_pipelines.ons_pay import refresh_cli as refresh_cli
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.job_preparation import save_refresh_job
+from data_platform_pipelines.ons_pay.monitoring.monitor import monitor_ons_pay
+from data_platform_pipelines.ons_pay.refresh import RefreshError, refresh_ons_pay
+from data_platform_pipelines.ons_pay.refresh_job import RefreshJobError, load_refresh_job
+from data_platform_pipelines.ons_pay.transform import transform_ons_pay
+from data_platform_pipelines.registry import cli as registry_cli
+from data_platform_pipelines.registry import fetch as registry_fetch
+from data_platform_pipelines.registry.handoff import HandoffError
 from test_ons_pay_job_preparation import _prepare
 from test_ons_pay_refresh_job import _job
 from test_ons_pay_refresh_job import _run as run_job
@@ -19,15 +29,6 @@ from test_registry_fetch import OPTIONS, PAYLOAD, SECRET, Response, _args, _mani
 from test_registry_fetch_retries import _http
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.ingestion import registry_cli, registry_fetch
-from data_platform_lab.ingestion.registry_handoff import HandoffError
-from data_platform_lab.observability.ons_pay_monitor import monitor_ons_pay
-from data_platform_lab.orchestration import ons_pay_refresh_cli as refresh_cli
-from data_platform_lab.orchestration.ons_pay_job_preparation import save_refresh_job
-from data_platform_lab.orchestration.ons_pay_refresh import RefreshError, refresh_ons_pay
-from data_platform_lab.orchestration.ons_pay_refresh_job import RefreshJobError, load_refresh_job
-from data_platform_lab.orchestration.ons_pay_transform import transform_ons_pay
-from data_platform_lab.serving.catalog import VintageKey
 from data_platform_lab.storage import LocalBlobStore
 
 

@@ -57,4 +57,7 @@ from data_platform_pipelines.gdp_resilience.reader import require_reader as requ
 from data_platform_pipelines.gdp_resilience.silver import curate_silver as curate_silver
 from data_platform_pipelines.gdp_resilience.silver import prepare_silver as prepare_silver
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

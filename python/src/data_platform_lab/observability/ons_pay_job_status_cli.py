@@ -23,7 +23,10 @@ from data_platform_pipelines.ons_pay.monitoring.job_status import (
 )
 from data_platform_pipelines.ons_pay.monitoring.job_status_cli import main as main
 
+from data_platform_lab._deprecation import warn_moved
+
 if __name__ == "__main__":
     _pipelines.main()
 else:
+    warn_moved(__name__, _pipelines.__name__)
     sys.modules[__name__] = _pipelines

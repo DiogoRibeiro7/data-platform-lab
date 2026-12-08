@@ -6,6 +6,16 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
+from data_platform_connectors.google.bigquery import (
+    MAX_ROWS,
+    BigQueryAdapter,
+    QueryRefusedError,
+    SandboxRestrictionError,
+    _parameter_type,
+    table_name,
+)
+from data_platform_connectors.google.errors import GcpError, GcpPolicyError
+from data_platform_connectors.google.settings import BigQuerySettings, resolve_bigquery
 from gcp_fakes import (
     ENVIRON,
     Answer,
@@ -15,17 +25,6 @@ from gcp_fakes import (
     SchemaField,
     named_error,
 )
-
-from data_platform_lab.config.gcp import BigQuerySettings, resolve_bigquery
-from data_platform_lab.gcp.bigquery import (
-    MAX_ROWS,
-    BigQueryAdapter,
-    QueryRefusedError,
-    SandboxRestrictionError,
-    _parameter_type,
-    table_name,
-)
-from data_platform_lab.gcp.errors import GcpError, GcpPolicyError
 
 
 def _settings(**overrides: str) -> BigQuerySettings:

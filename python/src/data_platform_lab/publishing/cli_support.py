@@ -33,4 +33,7 @@ from data_platform_connectors.cli.support import is_large as is_large
 from data_platform_connectors.cli.support import pinned_source as pinned_source
 from data_platform_core.tables import SourceTable as SourceTable
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

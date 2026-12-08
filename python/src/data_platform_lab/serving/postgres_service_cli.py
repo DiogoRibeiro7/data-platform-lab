@@ -24,4 +24,7 @@ from data_platform_pipelines.serving.postgres_service import preview_service as 
 from data_platform_pipelines.serving.postgres_service import verify_service as verify_service
 from data_platform_pipelines.serving.postgres_service_cli import main as main
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

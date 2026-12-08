@@ -17,4 +17,7 @@ from data_platform_pipelines.ons_pay.monitoring.batch_audit import BatchStatus a
 from data_platform_pipelines.ons_pay.monitoring.batch_audit import MonitorError as MonitorError
 from data_platform_pipelines.ons_pay.monitoring.batch_audit import aware_utc as aware_utc
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

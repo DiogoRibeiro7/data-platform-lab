@@ -5,8 +5,9 @@ from __future__ import annotations
 import argparse
 import os
 
+from data_platform_core.observability import RunMetadata
+
 from data_platform_lab.metadata import PostgresRunStore
-from data_platform_lab.observability import RunMetadata
 
 
 def main(argv: list[str] | None = None) -> None:

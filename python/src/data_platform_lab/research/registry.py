@@ -27,4 +27,7 @@ from data_platform_lakehouse.archive.registry import columns as columns
 from data_platform_lakehouse.archive.registry import definitions as definitions
 from data_platform_lakehouse.archive.registry import register_definitions as register_definitions
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _lakehouse.__name__)
 sys.modules[__name__] = _lakehouse

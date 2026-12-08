@@ -5,8 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
-
-from data_platform_lab.serving.gdp_postgres import (
+from data_platform_pipelines.gdp_resilience.postgres import (
     TABLES,
     PublicationError,
     TableSpec,

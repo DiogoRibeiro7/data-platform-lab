@@ -7,16 +7,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from test_generic_archive import _batch
-
-from data_platform_lab.research.catalog import (
+from data_platform_lakehouse.archive.catalogue import (
     ARTIFACT_PREFIX,
     ResearchDataError,
     canonical,
     sha256,
 )
-from data_platform_lab.research.generic_archive import prepare_generic_manifest
-from data_platform_lab.research.partitioned import (
+from data_platform_lakehouse.archive.generic import prepare_generic_manifest
+from data_platform_lakehouse.archive.partitioned import (
     PartitionCatalog,
     Shard,
     _write_range,
@@ -24,7 +22,9 @@ from data_platform_lab.research.partitioned import (
     prepare_partitioned,
     publish_partitioned,
 )
-from data_platform_lab.research.partitioned_cli import main
+from data_platform_lakehouse.archive.partitioned_cli import main
+from test_generic_archive import _batch
+
 from data_platform_lab.storage import LocalBlobStore
 
 pytest.importorskip("duckdb")
@@ -133,7 +133,7 @@ def test_cli_archive_preview_does_not_open_storage(
         "--scratch-root",
         str(tmp_path),
     ]
-    with patch("data_platform_lab.research.partitioned_cli._store") as open_store:
+    with patch("data_platform_lakehouse.archive.partitioned_cli._store") as open_store:
         main(args, environ={})
         open_store.assert_not_called()
     report = json.loads(capsys.readouterr().out)

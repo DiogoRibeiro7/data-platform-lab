@@ -8,16 +8,16 @@ import math
 from pathlib import Path
 
 import pytest
-from test_ons_pay_serving import COMMIT_A, COMMIT_B, PAY_CSV, _curate, _pin
-
-from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.serving.catalog import VintageKey
-from data_platform_lab.serving.ons_pay_compare import (
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.compare import (
     ComparisonError,
     ComparisonReport,
     _check_unique_grain,
     compare_ons_pay_vintages,
 )
+from test_ons_pay_serving import COMMIT_A, COMMIT_B, PAY_CSV, _curate, _pin
+
+from data_platform_lab.cli.main import main as platform_main
 
 
 def _candidate_csv() -> str:

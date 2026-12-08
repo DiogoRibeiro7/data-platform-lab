@@ -38,4 +38,7 @@ from data_platform_connectors.google.settings import GcpProject as GcpProject
 from data_platform_core.config.errors import ConfigurationError as ConfigurationError
 from data_platform_core.tables import PublicationError as PublicationError
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

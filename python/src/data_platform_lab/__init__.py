@@ -61,14 +61,16 @@ def _register_model_definitions() -> None:
 
 def _register_manifest_parsers() -> None:
     """Register the generic Silver (schema version 2) catalogue manifest parser."""
-    from data_platform_lab.research import generic_archive
+    from data_platform_lakehouse.archive import generic as generic_archive
 
     generic_archive.register()
 
 
 def _register_research_commands() -> None:
     """Register the research-data operations that need domain models or article contracts."""
-    from data_platform_lab.research import adapters_cli, contracts_cli
+    from data_platform_pipelines.archive import adapters_cli
+
+    from data_platform_lab.research import contracts_cli
 
     adapters_cli.register()
     contracts_cli.register()

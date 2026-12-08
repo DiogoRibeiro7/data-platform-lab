@@ -6,8 +6,7 @@ import re
 import time
 
 import pytest
-
-from data_platform_lab.observability.tracker import (
+from data_platform_core.observability.tracker import (
     RunMetadata,
     RunTracker,
     Timer,

@@ -40,4 +40,7 @@ from data_platform_connectors.google.firestore import value_size as value_size
 from data_platform_connectors.google.project import get_json as get_json
 from data_platform_connectors.google.settings import FirestoreSettings as FirestoreSettings
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

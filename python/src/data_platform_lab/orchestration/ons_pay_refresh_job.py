@@ -22,4 +22,7 @@ from data_platform_pipelines.ons_pay.refresh_job import load_refresh_job as load
 from data_platform_pipelines.registry.fetch import RegistryFetchOptions as RegistryFetchOptions
 from data_platform_pipelines.registry.handoff import HandoffError as HandoffError
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

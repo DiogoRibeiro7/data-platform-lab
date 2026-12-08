@@ -12,4 +12,7 @@ import sys
 import data_platform_core.config.hosts as _core
 from data_platform_core.config.hosts import is_loopback as is_loopback
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _core.__name__)
 sys.modules[__name__] = _core

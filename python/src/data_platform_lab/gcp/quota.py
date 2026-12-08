@@ -39,4 +39,7 @@ from data_platform_connectors.google.settings import FirestoreSettings as Firest
 from data_platform_core.config.providers import Basis as Basis
 from data_platform_core.config.providers import Measurement as Measurement
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

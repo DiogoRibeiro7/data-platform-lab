@@ -7,11 +7,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from test_generic_curation import _fixture
-from test_research_catalog import _archive
-
-from data_platform_lab.curation.generic import curate, read_plan
-from data_platform_lab.research.catalog import (
+from data_platform_access.contracts.article import read_contract, resolve_contract
+from data_platform_lakehouse.archive.catalogue import (
     GENERIC_CATALOG_PREFIX,
     Candidate,
     DataCatalog,
@@ -22,10 +19,13 @@ from data_platform_lab.research.catalog import (
     publish_catalogue,
     sha256,
 )
-from data_platform_lab.research.cli import main
-from data_platform_lab.research.contracts import read_contract, resolve_contract
-from data_platform_lab.research.generic_archive import from_generic
-from data_platform_lab.research.inventory import read_inventory
+from data_platform_lakehouse.archive.cli import main
+from data_platform_lakehouse.archive.generic import from_generic
+from data_platform_lakehouse.curation.generic import curate, read_plan
+from data_platform_lakehouse.raw.inventory import read_inventory
+from test_generic_curation import _fixture
+from test_research_catalog import _archive
+
 from data_platform_lab.storage import LocalBlobStore
 
 pytest.importorskip("duckdb")
@@ -164,7 +164,7 @@ def test_generic_archive_preview_and_explicit_publication(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     arguments = _batch(tmp_path)
-    with patch("data_platform_lab.research.cli._store") as open_store:
+    with patch("data_platform_lakehouse.archive.cli._store") as open_store:
         main(["archive-generic", *arguments], environ={})
         open_store.assert_not_called()
     report = json.loads(capsys.readouterr().out)

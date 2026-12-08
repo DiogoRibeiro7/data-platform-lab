@@ -9,13 +9,13 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.curation import curate_ons_pay
+from data_platform_pipelines.ons_pay.publish_evidence import PublicationArchive
+from data_platform_pipelines.ons_pay.publish_plan import plan_ons_pay_publishing
+from data_platform_pipelines.registry.handoff import HandoffError, ingest_handoff
 
 from data_platform_lab import ons_pay_demo as demo
-from data_platform_lab.curation.ons_pay import curate_ons_pay
-from data_platform_lab.ingestion.registry_handoff import HandoffError, ingest_handoff
-from data_platform_lab.serving.catalog import VintageKey
-from data_platform_lab.serving.publish_evidence import PublicationArchive
-from data_platform_lab.serving.publish_plan import plan_ons_pay_publishing
 from data_platform_lab.storage import LocalBlobStore
 
 

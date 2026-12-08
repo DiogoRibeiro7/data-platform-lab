@@ -21,4 +21,7 @@ from data_platform_pipelines.registry.handoff import HandoffPlan as HandoffPlan
 from data_platform_pipelines.registry.handoff import IngestionResult as IngestionResult
 from data_platform_pipelines.registry.handoff import parse_handoff as parse_handoff
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

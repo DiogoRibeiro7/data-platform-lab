@@ -25,7 +25,10 @@ from data_platform_pipelines.gdp_resilience.postgres import (
 from data_platform_pipelines.gdp_resilience.reader import GDPReader as GDPReader
 from data_platform_pipelines.gdp_resilience.reader_cli import main as main
 
+from data_platform_lab._deprecation import warn_moved
+
 if __name__ == "__main__":
     _pipelines.main()
 else:
+    warn_moved(__name__, _pipelines.__name__)
     sys.modules[__name__] = _pipelines

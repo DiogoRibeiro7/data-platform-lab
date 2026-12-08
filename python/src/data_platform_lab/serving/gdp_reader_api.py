@@ -24,4 +24,7 @@ from data_platform_pipelines.gdp_resilience.reader import VintageNotFound as Vin
 from data_platform_pipelines.gdp_resilience.reader_api import TableName as TableName
 from data_platform_pipelines.gdp_resilience.reader_api import create_app as create_app
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines
