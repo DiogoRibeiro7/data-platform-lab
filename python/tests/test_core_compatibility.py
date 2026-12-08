@@ -953,12 +953,14 @@ def test_package_shim_re_exports_the_core_package(name: str) -> None:
         assert getattr(lab, exported) is getattr(core, exported), exported
 
 
-def test_package_shims_keep_lab_submodules_and_alias_the_copied_ones() -> None:
+def test_package_shims_alias_their_copied_submodules() -> None:
     assert _lab("validation").rules is _core("validation.rules")
     assert _lab("validation").runner is _core("validation.runner")
     assert _lab("observability").tracker is _core("observability.tracker")
-    monitor = importlib.import_module("data_platform_lab.observability.ons_pay_monitor")
-    assert monitor.__name__ == "data_platform_lab.observability.ons_pay_monitor"
+    # The last lab-only observability submodule, ons_pay_monitor, moved to pipelines in P6-6.
+    monitor = importlib.import_module("data_platform_pipelines.ons_pay.monitoring.monitor")
+    assert importlib.import_module("data_platform_lab.observability.ons_pay_monitor") is monitor
+    assert _lab("observability").ons_pay_monitor is monitor
 
 
 @pytest.mark.parametrize(("lab_name", "core_name", "names"), SLICES)

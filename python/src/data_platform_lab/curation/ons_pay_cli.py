@@ -1,51 +1,25 @@
-"""Run the offline ONS pay analytical model from a verified registry receipt."""
+"""Deprecated alias of :mod:`data_platform_pipelines.ons_pay.curation_cli`.
 
-from __future__ import annotations
+Import that module instead: the code moved to the ``data-platform-pipelines`` package (ADR
+0004). Importing this path binds the pipelines module itself through ``sys.modules``, so both
+paths name one module object: its classes, functions, private helpers and module globals,
+including any attribute patched through either path. The explicit re-exports below are for
+static type checkers. This path is removed no earlier than Phase 9
+(``docs/architecture/deprecations.md``).
 
-import argparse
-import json
-from pathlib import Path
+Run as a script (``python -m data_platform_lab.curation.ons_pay_cli``), this file is
+``__main__`` and runs the pipelines module's ``main``; imported, this path is the pipelines
+module.
+"""
 
-from data_platform_lab.curation.ons_pay import curate_ons_pay
-from data_platform_lab.storage import LocalBlobStore
+import sys
 
-
-def main(argv: list[str] | None = None) -> None:
-    """Materialize audited Silver/Gold Parquet tables without cloud credentials."""
-    parser = argparse.ArgumentParser(description="Model ONS pay as Silver/Gold Parquet tables")
-    parser.add_argument(
-        "--receipt", type=Path, required=True, help="Successful registry ingestion JSON"
-    )
-    parser.add_argument("--object-root", type=Path, default=Path("../data/object-store"))
-    parser.add_argument("--output-root", type=Path, default=Path("../data"))
-    args = parser.parse_args(argv)
-    result = curate_ons_pay(
-        input_receipt=args.receipt,
-        store=LocalBlobStore(args.object_root),
-        output_root=args.output_root,
-    )
-    print(
-        json.dumps(
-            {
-                "run_id": result.run_id,
-                "source_rows": result.source_rows,
-                "rows_with_pay": result.rows_with_pay,
-                "rows_without_pay": result.rows_without_pay,
-                "outputs": [
-                    {
-                        "layer": artifact.layer,
-                        "path": str(artifact.path),
-                        "rows": artifact.rows,
-                        "status": "reused" if artifact.reused else "published",
-                    }
-                    for artifact in result.outputs
-                ],
-                "receipt_path": str(result.receipt_path),
-            },
-            indent=2,
-        )
-    )
-
+import data_platform_pipelines.ons_pay.curation_cli as _pipelines
+from data_platform_connectors.object_storage.local import LocalBlobStore as LocalBlobStore
+from data_platform_pipelines.ons_pay.curation import curate_ons_pay as curate_ons_pay
+from data_platform_pipelines.ons_pay.curation_cli import main as main
 
 if __name__ == "__main__":
-    main()
+    _pipelines.main()
+else:
+    sys.modules[__name__] = _pipelines

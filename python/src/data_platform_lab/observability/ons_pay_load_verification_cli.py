@@ -1,59 +1,39 @@
-"""Verify stored raw-load integrity without source downloads or transformation."""
+"""Deprecated alias of :mod:`data_platform_pipelines.ons_pay.monitoring.load_verification_cli`.
 
-from __future__ import annotations
+Import that module instead: the code moved to the ``data-platform-pipelines`` package (ADR
+0004). Importing this path binds the pipelines module itself through ``sys.modules``, so both
+paths name one module object: its classes, functions, private helpers and module globals,
+including any attribute patched through either path. The explicit re-exports below are for
+static type checkers. This path is removed no earlier than Phase 9
+(``docs/architecture/deprecations.md``).
 
-import json
-from pathlib import Path
+Run as a script (``python -m data_platform_lab.observability.ons_pay_load_verification_cli``),
+this file is ``__main__`` and runs the pipelines module's ``main``; imported, this path is the
+pipelines module.
+"""
 
-from data_platform_lab.arguments import ArgumentError, SafeParser
-from data_platform_lab.observability.ons_pay_load_verification import (
-    LoadVerificationError,
-    LoadVerificationStorageError,
-    verify_ons_pay_load,
+import sys
+
+import data_platform_pipelines.ons_pay.monitoring.load_verification_cli as _pipelines
+from data_platform_connectors.object_storage.selection import (
+    StorageConfigurationError as StorageConfigurationError,
 )
-from data_platform_lab.storage.config import (
-    StorageConfigurationError,
-    add_s3_arguments,
-    s3_from_arguments,
+from data_platform_connectors.object_storage.selection import add_s3_arguments as add_s3_arguments
+from data_platform_connectors.object_storage.selection import s3_from_arguments as s3_from_arguments
+from data_platform_core.arguments import ArgumentError as ArgumentError
+from data_platform_core.arguments import SafeParser as SafeParser
+from data_platform_pipelines.ons_pay.monitoring.load_verification import (
+    LoadVerificationError as LoadVerificationError,
 )
-
-
-def main(argv: list[str] | None = None) -> None:
-    """Return 0 for healthy raw data, 1 for failed checks, and 2 for invalid input."""
-    parser = SafeParser(
-        prog="data-platform-lab ons-pay-load-verify",
-        allow_abbrev=False,
-        description="Read-only integrity and optional source-age checks for local or S3 raw loads.",
-    )
-    parser.add_argument("--load-audit", type=Path, required=True)
-    parser.add_argument("--object-root", type=Path, help="Required for local raw storage.")
-    add_s3_arguments(parser)
-    parser.add_argument("--load-sha256", help="Optional exact SHA-256 of the selected load audit.")
-    parser.add_argument(
-        "--max-source-age-days", type=int, help="Optional non-negative source age limit."
-    )
-    parser.add_argument("--max-object-bytes", type=int, default=16 * 1024 * 1024)
-    parser.add_argument("--max-total-bytes", type=int, default=64 * 1024 * 1024)
-    try:
-        args = parser.parse_args(argv)
-        object_store = s3_from_arguments(args)
-        report = verify_ons_pay_load(
-            load_audit=args.load_audit,
-            object_root=args.object_root,
-            object_store=object_store,
-            expected_load_sha256=args.load_sha256,
-            max_source_age_days=args.max_source_age_days,
-            max_object_bytes=args.max_object_bytes,
-            max_total_bytes=args.max_total_bytes,
-        )
-    except (ArgumentError, LoadVerificationError, StorageConfigurationError):
-        parser.exit(2, "Invalid verification arguments or load evidence.\n")
-    except LoadVerificationStorageError:
-        parser.exit(1, "Unable to access verification storage.\n")
-    print(json.dumps(report.to_dict(), indent=2))
-    if report.status != "healthy":
-        raise SystemExit(1)
-
+from data_platform_pipelines.ons_pay.monitoring.load_verification import (
+    LoadVerificationStorageError as LoadVerificationStorageError,
+)
+from data_platform_pipelines.ons_pay.monitoring.load_verification import (
+    verify_ons_pay_load as verify_ons_pay_load,
+)
+from data_platform_pipelines.ons_pay.monitoring.load_verification_cli import main as main
 
 if __name__ == "__main__":
-    main()
+    _pipelines.main()
+else:
+    sys.modules[__name__] = _pipelines

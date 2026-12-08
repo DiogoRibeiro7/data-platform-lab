@@ -1,66 +1,32 @@
-"""Research-data operations for the GDP and ONS models, registered into the archive CLI.
+"""Deprecated alias of :mod:`data_platform_pipelines.archive.adapters_cli`.
 
-``models`` describes the static model definitions; ``archive-gdp`` and ``archive-ons`` adapt
-verified GDP and ONS outputs into archive manifests. The archive CLI previews or publishes
-those manifests exactly as it does for generic Silver tables.
+Import that module instead: the code moved to the ``data-platform-pipelines`` package (ADR
+0004). Importing this path binds the pipelines module itself through ``sys.modules``, so both
+paths name one module object: its classes, functions, private helpers and module globals,
+including any attribute patched through either path. The explicit re-exports below are for
+static type checkers. This path is removed no earlier than Phase 9
+(``docs/architecture/deprecations.md``).
+
+The pipelines module reads ``describe_models`` from
+``data_platform_pipelines.archive.definitions``, which reports the same lakehouse v1
+definitions as ``data_platform_lab.research.definitions``. The lab's package root still
+registers its ``models``, ``archive-gdp`` and ``archive-ons`` operations into the lakehouse's
+research-data command (``data_platform_lab/__init__.py``).
 """
 
-from __future__ import annotations
+import sys
 
-import argparse
-from typing import Any
+import data_platform_pipelines.archive.adapters_cli as _pipelines
+from data_platform_lakehouse.archive.catalogue import Candidate as Candidate
+from data_platform_lakehouse.archive.cli import register_archive_source as register_archive_source
+from data_platform_lakehouse.archive.cli import register_report as register_report
+from data_platform_pipelines.archive.adapters import from_gdp as from_gdp
+from data_platform_pipelines.archive.adapters import from_ons as from_ons
+from data_platform_pipelines.archive.adapters_cli import archive_gdp as archive_gdp
+from data_platform_pipelines.archive.adapters_cli import archive_ons as archive_ons
+from data_platform_pipelines.archive.adapters_cli import models as models
+from data_platform_pipelines.archive.adapters_cli import register as register
+from data_platform_pipelines.archive.definitions import describe_models as describe_models
+from data_platform_pipelines.gdp_resilience.deploy import Inputs as Inputs
 
-from data_platform_lab.orchestration.gdp_deploy import Inputs
-from data_platform_lab.research.adapters import from_gdp, from_ons
-from data_platform_lab.research.catalog import Candidate
-from data_platform_lab.research.cli import register_archive_source, register_report
-from data_platform_lab.research.definitions import describe_models
-
-
-def models() -> dict[str, object]:
-    """Advertise the supported model definitions; this is no proof of archived data."""
-    return {"models": describe_models()}
-
-
-def archive_gdp(
-    parser: argparse.ArgumentParser, args: argparse.Namespace
-) -> tuple[dict[str, Any], tuple[Candidate, ...]]:
-    """Adapt the exact GDP preparation receipt, workspace and vintage into the archive."""
-    if not all(
-        (
-            args.sources,
-            args.handoff_dir,
-            args.work_root,
-            args.prepared_receipt,
-            args.vintage_sha256,
-        )
-    ):
-        parser.error("Select the exact GDP preparation receipt, workspace and vintage.")
-    return from_gdp(
-        Inputs(args.sources, args.handoff_dir, args.work_root.resolve()),
-        args.prepared_receipt,
-        args.vintage_sha256,
-    )
-
-
-def archive_ons(
-    parser: argparse.ArgumentParser, args: argparse.Namespace
-) -> tuple[dict[str, Any], tuple[Candidate, ...]]:
-    """Adapt the exact ONS curation root and registry/source pins into the archive."""
-    if not all((args.work_root, args.registry_commit, args.source_sha256)):
-        parser.error("Select the exact ONS curation root and registry/source pins.")
-    return from_ons(
-        args.work_root.resolve(),
-        args.registry_commit,
-        args.source_sha256,
-    )
-
-
-def register() -> None:
-    """Register ``models``, ``archive-gdp`` and ``archive-ons``, in that order (idempotent)."""
-    register_report("models", models)
-    register_archive_source("archive-gdp", archive_gdp)
-    register_archive_source("archive-ons", archive_ons)
-
-
-register()
+sys.modules[__name__] = _pipelines

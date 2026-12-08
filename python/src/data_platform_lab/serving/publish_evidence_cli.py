@@ -1,76 +1,34 @@
-"""Read-only inspection of durable publication attempts, without source or sink I/O."""
+"""Deprecated alias of :mod:`data_platform_pipelines.ons_pay.publish_evidence_cli`.
 
-from __future__ import annotations
+Import that module instead: the code moved to the ``data-platform-pipelines`` package (ADR
+0004). Importing this path binds the pipelines module itself through ``sys.modules``, so both
+paths name one module object: its classes, functions, private helpers and module globals,
+including any attribute patched through either path. The explicit re-exports below are for
+static type checkers. This path is removed no earlier than Phase 9
+(``docs/architecture/deprecations.md``).
 
-import json
-from pathlib import Path
+Run as a script (``python -m data_platform_lab.serving.publish_evidence_cli``), this file is
+``__main__`` and runs the pipelines module's ``main``; imported, this path is the pipelines
+module.
+"""
 
-from data_platform_lab.arguments import ArgumentError, SafeParser
-from data_platform_lab.serving.publish_evidence import (
-    PublicationArchive,
-    PublicationEvidenceError,
-    validate_target_id,
+import sys
+
+import data_platform_pipelines.ons_pay.publish_evidence_cli as _pipelines
+from data_platform_core.arguments import ArgumentError as ArgumentError
+from data_platform_core.arguments import SafeParser as SafeParser
+from data_platform_pipelines.ons_pay.publish_evidence import (
+    PublicationArchive as PublicationArchive,
 )
-
-
-def main(argv: list[str] | None = None) -> None:
-    """Validate the full archive and print recent or explicitly selected evidence."""
-    parser = SafeParser(prog="data-platform-lab ons-pay-publication-history", allow_abbrev=False)
-    parser.add_argument("--data-root", type=Path, default=Path("../data"))
-    parser.add_argument("--last", type=int, default=50, help="Latest records (1-10000).")
-    parser.add_argument("--target-id", help="Show only records with this non-secret target label.")
-    parser.add_argument(
-        "--attempt-id", help="Inspect one canonical UUID, after validating all history."
-    )
-    try:
-        args = parser.parse_args(argv)
-        if args.target_id is not None:
-            try:
-                validate_target_id(args.target_id)
-            except PublicationEvidenceError as exc:
-                raise ArgumentError(str(exc)) from None
-        archive = PublicationArchive(args.data_root)
-        records = archive.history(last=args.last, target_id=args.target_id)
-        if args.attempt_id is not None:
-            selected = archive.get_attempt(args.attempt_id)
-            records = (
-                (selected,)
-                if selected is not None
-                and (
-                    args.target_id is None or selected.to_dict().get("target_id") == args.target_id
-                )
-                else ()
-            )
-    except ArgumentError as exc:
-        print(json.dumps({"error": {"code": "invalid_arguments", "message": str(exc)}}))
-        raise SystemExit(2) from None
-    except PublicationEvidenceError:
-        print(
-            json.dumps(
-                {
-                    "error": {
-                        "code": "evidence_error",
-                        "message": "Cannot inspect valid publication evidence.",
-                    }
-                }
-            )
-        )
-        raise SystemExit(5) from None
-    print(
-        json.dumps(
-            {
-                "schema_version": 1,
-                "operation": "history",
-                "records": [
-                    {"record_sha256": record.record_sha256, "manifest": record.to_dict()}
-                    for record in records
-                ],
-            },
-            indent=2,
-            allow_nan=False,
-        )
-    )
-
+from data_platform_pipelines.ons_pay.publish_evidence import (
+    PublicationEvidenceError as PublicationEvidenceError,
+)
+from data_platform_pipelines.ons_pay.publish_evidence import (
+    validate_target_id as validate_target_id,
+)
+from data_platform_pipelines.ons_pay.publish_evidence_cli import main as main
 
 if __name__ == "__main__":
-    main()
+    _pipelines.main()
+else:
+    sys.modules[__name__] = _pipelines

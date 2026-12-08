@@ -1,54 +1,26 @@
-"""Preview or explicitly materialize the receipt-bound GDP resilience Gold tables."""
+"""Deprecated alias of :mod:`data_platform_pipelines.gdp_resilience.gold_cli`.
 
-from __future__ import annotations
+Import that module instead: the code moved to the ``data-platform-pipelines`` package (ADR
+0004). Importing this path binds the pipelines module itself through ``sys.modules``, so both
+paths name one module object: its classes, functions, private helpers and module globals,
+including any attribute patched through either path. The explicit re-exports below are for
+static type checkers. This path is removed no earlier than Phase 9
+(``docs/architecture/deprecations.md``).
 
-import argparse
-import json
-from pathlib import Path
+Run as a script (``python -m data_platform_lab.curation.gdp_gold_cli``), this file is
+``__main__`` and runs the pipelines module's ``main``; imported, this path is the pipelines
+module.
+"""
 
-from data_platform_lab.curation.gdp_gold import MODELS, materialize_gold, prepare_gold
+import sys
 
-
-def main(argv: list[str] | None = None) -> None:
-    """No database connection or output write is made during metadata preview."""
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--sources", type=Path, required=True)
-    parser.add_argument("--handoff-dir", type=Path, required=True)
-    parser.add_argument("--silver-receipt", type=Path, required=True)
-    parser.add_argument("--silver-root", type=Path, default=Path("../data/silver"))
-    parser.add_argument("--output-root", type=Path, default=Path("../data"))
-    parser.add_argument("--apply", action="store_true")
-    args = parser.parse_args(argv)
-    try:
-        plan = prepare_gold(args.sources, args.handoff_dir, args.silver_receipt, args.silver_root)
-    except (OSError, ValueError, TypeError, KeyError) as exc:
-        print(json.dumps({"error": {"code": "invalid_gold_inputs", "message": str(exc)}}))
-        raise SystemExit(2) from None
-    if not args.apply:
-        print(
-            json.dumps(
-                {
-                    "operation": "gdp_resilience_gold_plan",
-                    "vintage_sha256": plan.vintage_sha256,
-                    "silver_run_id": plan.silver_run_id,
-                    "inputs": [
-                        {"table": item.table, "sha256": item.sha256, "rows": item.rows}
-                        for item in plan.inputs
-                    ],
-                    "planned_tables": {table: spec[2] for table, spec in MODELS.items()},
-                },
-                indent=2,
-            )
-        )
-        return
-    try:
-        result = materialize_gold(plan, args.output_root)
-    except Exception as exc:
-        # All paths and queries are local; no cloud/database credentials are used.
-        print(json.dumps({"error": {"code": "gold_error", "message": str(exc)}}))
-        raise SystemExit(1) from None
-    print(json.dumps(result, indent=2))
-
+import data_platform_pipelines.gdp_resilience.gold_cli as _pipelines
+from data_platform_pipelines.gdp_resilience.gold import MODELS as MODELS
+from data_platform_pipelines.gdp_resilience.gold import materialize_gold as materialize_gold
+from data_platform_pipelines.gdp_resilience.gold import prepare_gold as prepare_gold
+from data_platform_pipelines.gdp_resilience.gold_cli import main as main
 
 if __name__ == "__main__":
-    main()
+    _pipelines.main()
+else:
+    sys.modules[__name__] = _pipelines

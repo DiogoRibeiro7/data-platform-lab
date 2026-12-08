@@ -312,6 +312,177 @@ fixtures, the registrations and the Iceberg catalogue's PyIceberg arguments with
 from the pre-shim code; the part whose bytes depend on the Parquet writers is compared under
 DuckDB 2.0.1 and pyarrow 26.0.1, the lock's versions.
 
+## data-platform-pipelines v0.3.0
+
+The lab now depends on `data-platform-pipelines` at tag `v0.3.0` (commit `f78c4a5`) with the
+`postgresql` and `s3` extras. They name only drivers the lab always installs: psycopg 3 and
+boto3, under the lab's own constraints. DuckDB, FastAPI, uvicorn and PyMongo, the pipelines'
+other drivers, stay behind the lab's own extras (`analytics`, `serving` and `mongodb`). The lab
+requests none of the extras that 0.3.0 adds for its composed CLI (`mysql`, `tidb`, `motherduck`,
+`bigquery`, `firestore`, `gcp` and `parquet`): PyMySQL and the Google clients stay behind the
+lab's own extras, and pyarrow comes, as before, with the lakehouse. So the installed
+distributions are the same as before, with or without extras; the only addition is
+`data-platform-pipelines` itself. Pipelines 0.3.0 requires the same core, connectors and
+lakehouse tags as the lab (`v0.2.0`). The modules the lab aliases are those of 0.2.0,
+unchanged; 0.3.0 adds only the composed CLI (`data_platform_pipelines.cli.composed`), which the
+lab does not use, and its extras. The modules were copied from lab commit `3c77d31`; at
+`25de60c` the lab copies differed from them only in their imports, in docstring
+cross-references and in the differences listed below.
+
+| Lab path (deprecated) | Replacement | Kind | Removed no earlier than |
+|---|---|---|---|
+| `data_platform_lab.ingestion.registry_handoff` | `data_platform_pipelines.registry.handoff` | alias | Phase 9 |
+| `data_platform_lab.ingestion.registry_fetch` | `data_platform_pipelines.registry.fetch` | alias | Phase 9 |
+| `data_platform_lab.ingestion.registry_cli` | `data_platform_pipelines.registry.cli` | alias | Phase 9 |
+| `data_platform_lab.orchestration.local_run_guard` | `data_platform_pipelines.orchestration.run_guard` | alias | Phase 9 |
+| `data_platform_lab.serving.postgres_service` | `data_platform_pipelines.serving.postgres_service` | alias | Phase 9 |
+| `data_platform_lab.serving.postgres_service_cli` | `data_platform_pipelines.serving.postgres_service_cli` | alias | Phase 9 |
+| `data_platform_lab.ingestion.gdp_resilience_batch` | `data_platform_pipelines.gdp_resilience.bronze` | alias | Phase 9 |
+| `data_platform_lab.curation.gdp_silver_decode` | `data_platform_pipelines.gdp_resilience.decode` | alias | Phase 9 |
+| `data_platform_lab.curation.gdp_silver` | `data_platform_pipelines.gdp_resilience.silver` | alias | Phase 9 |
+| `data_platform_lab.curation.gdp_silver_cli` | `data_platform_pipelines.gdp_resilience.silver_cli` | alias | Phase 9 |
+| `data_platform_lab.curation.gdp_gold` | `data_platform_pipelines.gdp_resilience.gold` | alias | Phase 9 |
+| `data_platform_lab.curation.gdp_gold_cli` | `data_platform_pipelines.gdp_resilience.gold_cli` | alias | Phase 9 |
+| `data_platform_lab.serving.gdp_postgres` | `data_platform_pipelines.gdp_resilience.postgres` | alias | Phase 9 |
+| `data_platform_lab.serving.gdp_postgres_cli` | `data_platform_pipelines.gdp_resilience.postgres_cli` | alias | Phase 9 |
+| `data_platform_lab.serving.gdp_reader` | `data_platform_pipelines.gdp_resilience.reader` | alias | Phase 9 |
+| `data_platform_lab.serving.gdp_reader_api` | `data_platform_pipelines.gdp_resilience.reader_api` | alias | Phase 9 |
+| `data_platform_lab.serving.gdp_reader_cli` | `data_platform_pipelines.gdp_resilience.reader_cli` | alias | Phase 9 |
+| `data_platform_lab.orchestration.gdp_deploy` | `data_platform_pipelines.gdp_resilience.deploy` | alias | Phase 9 |
+| `data_platform_lab.orchestration.gdp_deploy_cli` | `data_platform_pipelines.gdp_resilience.deploy_cli` | alias | Phase 9 |
+| `data_platform_lab.curation.ons_pay` | `data_platform_pipelines.ons_pay.curation` | alias | Phase 9 |
+| `data_platform_lab.curation.ons_pay_cli` | `data_platform_pipelines.ons_pay.curation_cli` | alias | Phase 9 |
+| `data_platform_lab.serving.catalog` | `data_platform_pipelines.ons_pay.catalog` | alias | Phase 9 |
+| `data_platform_lab.orchestration.ons_pay_refresh` | `data_platform_pipelines.ons_pay.refresh` | alias | Phase 9 |
+| `data_platform_lab.orchestration.ons_pay_refresh_job` | `data_platform_pipelines.ons_pay.refresh_job` | alias | Phase 9 |
+| `data_platform_lab.orchestration.ons_pay_job_preparation` | `data_platform_pipelines.ons_pay.job_preparation` | alias | Phase 9 |
+| `data_platform_lab.orchestration.ons_pay_refresh_cli` | `data_platform_pipelines.ons_pay.refresh_cli` | alias | Phase 9 |
+| `data_platform_lab.orchestration.ons_pay_transform` | `data_platform_pipelines.ons_pay.transform` | alias | Phase 9 |
+| `data_platform_lab.orchestration.ons_pay_transform_cli` | `data_platform_pipelines.ons_pay.transform_cli` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_batch_audit` | `data_platform_pipelines.ons_pay.monitoring.batch_audit` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_transform_audits` | `data_platform_pipelines.ons_pay.monitoring.transform_audits` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_monitor` | `data_platform_pipelines.ons_pay.monitoring.monitor` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_monitor_cli` | `data_platform_pipelines.ons_pay.monitoring.monitor_cli` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_job_status` | `data_platform_pipelines.ons_pay.monitoring.job_status` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_job_status_cli` | `data_platform_pipelines.ons_pay.monitoring.job_status_cli` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_load_verification` | `data_platform_pipelines.ons_pay.monitoring.load_verification` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_load_verification_cli` | `data_platform_pipelines.ons_pay.monitoring.load_verification_cli` | alias | Phase 9 |
+| `data_platform_lab.serving.publish_plan` | `data_platform_pipelines.ons_pay.publish_plan` | alias | Phase 9 |
+| `data_platform_lab.serving.publish_plan_cli` | `data_platform_pipelines.ons_pay.publish_plan_cli` | alias | Phase 9 |
+| `data_platform_lab.serving.publish_sinks` | `data_platform_pipelines.ons_pay.publish_sinks` | alias | Phase 9 |
+| `data_platform_lab.serving.publish_reconcile` | `data_platform_pipelines.ons_pay.publish_reconcile` | alias | Phase 9 |
+| `data_platform_lab.serving.publish_gate` | `data_platform_pipelines.ons_pay.publish_gate` | alias | Phase 9 |
+| `data_platform_lab.serving.publish_evidence` | `data_platform_pipelines.ons_pay.publish_evidence` | alias | Phase 9 |
+| `data_platform_lab.serving.publish_evidence_cli` | `data_platform_pipelines.ons_pay.publish_evidence_cli` | alias | Phase 9 |
+| `data_platform_lab.serving.publish_cli` | `data_platform_pipelines.ons_pay.publish_cli` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_publication_status` | `data_platform_pipelines.ons_pay.monitoring.publication_status` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_publication_status_cli` | `data_platform_pipelines.ons_pay.monitoring.publication_status_cli` | alias | Phase 9 |
+| `data_platform_lab.serving.postgres_catalog` | `data_platform_pipelines.ons_pay.postgres_catalog` | alias | Phase 9 |
+| `data_platform_lab.serving.api` | `data_platform_pipelines.ons_pay.api` | alias | Phase 9 |
+| `data_platform_lab.serving.cli` | `data_platform_pipelines.ons_pay.serving_cli` | alias | Phase 9 |
+| `data_platform_lab.serving.ons_pay_compare` | `data_platform_pipelines.ons_pay.compare` | alias | Phase 9 |
+| `data_platform_lab.serving.ons_pay_compare_cli` | `data_platform_pipelines.ons_pay.compare_cli` | alias | Phase 9 |
+| `data_platform_lab.serving.release_store` | `data_platform_pipelines.ons_pay.release_store` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_release_health` | `data_platform_pipelines.ons_pay.monitoring.release_health` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_release_history` | `data_platform_pipelines.ons_pay.monitoring.release_history` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_alert_policy` | `data_platform_pipelines.ons_pay.monitoring.alert_policy` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_history_alerts` | `data_platform_pipelines.ons_pay.monitoring.history_alerts` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_history_replay` | `data_platform_pipelines.ons_pay.monitoring.history_replay` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_alert_comparison` | `data_platform_pipelines.ons_pay.monitoring.alert_comparison` | alias | Phase 9 |
+| `data_platform_lab.observability.ons_pay_alert_comparison_gate` | `data_platform_pipelines.ons_pay.monitoring.alert_comparison_gate` | alias | Phase 9 |
+| `data_platform_lab.serving.release_cli` | `data_platform_pipelines.ons_pay.release_cli` | alias | Phase 9 |
+| `data_platform_lab.orchestration.neon_production` | `data_platform_pipelines.promotion.neon` | alias | Phase 9 |
+| `data_platform_lab.orchestration.ons_pay_postgres_cli` | `data_platform_pipelines.ons_pay.postgres_cli` | alias | Phase 9 |
+| `data_platform_lab.orchestration.research_refresh` | `data_platform_pipelines.research_refresh.refresh` | alias | Phase 9 |
+| `data_platform_lab.orchestration.research_refresh_cli` | `data_platform_pipelines.research_refresh.cli` | alias | Phase 9 |
+| `data_platform_lab.research.adapters` | `data_platform_pipelines.archive.adapters` | alias | Phase 9 |
+| `data_platform_lab.research.adapters_cli` | `data_platform_pipelines.archive.adapters_cli` | alias | Phase 9 |
+
+Kept in the lab for now, although pipelines copied them:
+
+- `data_platform_lab.serving.economic_dashboard` (pipelines:
+  `data_platform_pipelines.economic_dashboard.bundle`): deferred until LAB-3a. Pipelines'
+  `inventory`, `publish` and `retrieve` take the dashboard repository as the keyword-only
+  `source_repository`, with no default, and its command requires `--source-repository`, where
+  the lab's code names the repository itself.
+- `data_platform_lab.research.definitions` (pipelines:
+  `data_platform_pipelines.archive.definitions`): pipelines' module defines a `register()` of
+  its own, which registers the same lakehouse objects, where the lab's re-exports
+  `data_platform_lakehouse.archive.models_v1.register` (the lakehouse v0.2.0 section above), and
+  the lab's lakehouse compatibility tests check that identity. `DEFINITIONS`, `unit` and
+  `Definition` are the same lakehouse objects through both modules; `ONS`, `columns` and
+  `describe_models` are equal copies. The aliased `research.adapters` and `research.adapters_cli`
+  use pipelines' copies.
+
+Differences from the lab copies, and how the lab keeps its behaviour:
+
+- **One set of registrations.** Pipelines adds no loaders of its own. The lab's package root
+  still adds its loaders to the lakehouse registries; the research-data operations it registers
+  (`models`, `archive-gdp` and `archive-ons`) are now the functions of
+  `data_platform_pipelines.archive.adapters_cli`, reached through the lab path, and `resolve` is
+  still the lab's. `data_platform_lab.cli.main` keeps its command table under the lab names and
+  lab paths; each of its 24 pipeline commands (`registry-ingest`, `postgres-service`, the six
+  `gdp-resilience-*` commands, the fourteen `ons-pay-*` commands, `research-refresh` and
+  `neon-production`) now runs the pipelines module's `main`.
+- **Script mode.** Run with `python -m`, each lab path that ran as a script is `__main__` and runs
+  the pipelines module's `main`; imported, the path is the pipelines module.
+  `serving.postgres_service_cli` and `orchestration.ons_pay_postgres_cli` never ran as scripts
+  and still do not.
+- **Drivers imported where they are used.** The pipelines modules import DuckDB, psycopg, FastAPI
+  and pydantic inside the functions that use them, so that each imports without its extra. The
+  names those imports bound at module level are gone from the lab paths: `duckdb` from
+  `serving.catalog`, `serving.publish_plan` and `serving.ons_pay_compare`; `psycopg` and
+  `Connection` from `serving.postgres_catalog`; `FastAPI`, `HTTPException`, `Query` and the
+  query types `Vintage`, `Year`, `Limit` and `Offset` from `serving.gdp_reader_api`; and from
+  `serving.api` the FastAPI and pydantic names, the query types and the response and row models
+  (`create_app` builds them). Nothing in the lab imported them from these paths; the routes,
+  responses and OpenAPI documents are unchanged. `serving.gdp_reader_cli` imports FastAPI with
+  uvicorn before it loads the reader API, so that a missing `serving` extra is still refused
+  with the lab's message, and `serving.publish_cli` names `psycopg` and `pymongo` literally
+  when it loads a sink's driver, still through `importlib.import_module`, which the lab's
+  tests patch.
+- **Without DuckDB.** Because of that, `ons-pay-monitor`, `ons-pay-compare`,
+  `ons-pay-publish-plan` and `ons-pay-release`, run without the lab's `analytics` or `serving`
+  extra, no longer refuse at once with "install the serving extra first: poetry install
+  --extras serving". What queries nothing runs: a missing data root or an uncurated vintage is
+  reported or refused as it is with DuckDB (for example, `ons-pay-release status` prints
+  `{"active": null}`); a command that queries a curated vintage raises `ModuleNotFoundError`
+  for `duckdb` when it starts. With either extra installed nothing changes. Without the extras,
+  `ons-pay-serve` and `gdp-resilience-serve` still refuse with the lab's messages, and every
+  command's `--help` is unchanged.
+- **SQL.** The Gold SQL (`curation/sql/gdp_gold_*.sql`), the ONS pay SQL
+  (`curation/sql/ons_pay_*.sql`) and the dataset-service migration
+  (`serving/sql/0001_curated_dataset_service.sql`) are now read from the pipelines packages
+  (`gdp_resilience/sql`, `ons_pay/sql` and `serving/sql`), whose files hold the same text. The
+  lab copies stay in the source tree and the wheel, but no lab code loads them any more, so
+  nothing is loaded twice.
+- **Docstrings.** Cross-references to lab modules name the core, connectors, lakehouse or
+  pipelines modules.
+- **Lab strings.** The `prog` strings, descriptions, defaults, environment variable names and
+  every message are unchanged.
+
+Not deprecated:
+- the packages `data_platform_lab.ingestion`, `.curation`, `.observability`, `.orchestration`,
+  `.serving` and `.research`, whose `__init__` modules stay in the lab;
+- `data_platform_lab.serving.economic_dashboard` and `data_platform_lab.research.definitions`
+  (above), and every lab module pipelines did not copy;
+- `data_platform_lab.cli.main` and the lab's package root, which keep the command table and the
+  registry loaders;
+- the lab's SQL files, which stay in the source tree.
+
+`__module__` of the moved classes and functions is now `data_platform_pipelines...`. These modules
+have no loggers. `python/tests/test_pipelines_compatibility.py` checks that each lab path is the
+pipelines module, that every public name the lab modules exposed is still exposed (but for the
+names above), that patching a module global through a lab path reaches the pipelines code, that
+the lab's SQL copies are the SQL the pipelines load, and that the registrations hold whichever
+module a process imports first. It compares the help and usage errors of the 24 commands and the
+JSON output of the commands that run offline (registry ingest, the dataset-service preview, the
+GDP decoder and refusals, the ONS refresh, transform, monitor, job-status, load-verification,
+publication, comparison and release commands, research refresh and the Neon production plans)
+over temporary local fixtures with output frozen from the pre-shim code; the part whose bytes
+depend on the Parquet writers is compared under DuckDB 2.0.1 and pyarrow 26.0.1, the lock's
+versions.
+
 ## What changes for callers
 
 - Object identity does not change: a class, enum member or exception imported through either path

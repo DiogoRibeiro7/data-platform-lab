@@ -1,104 +1,33 @@
-"""Plan, publish or verify an explicitly reviewed central research refresh job."""
+"""Deprecated alias of :mod:`data_platform_pipelines.research_refresh.cli`.
 
-from __future__ import annotations
+Import that module instead: the code moved to the ``data-platform-pipelines`` package (ADR
+0004). Importing this path binds the pipelines module itself through ``sys.modules``, so both
+paths name one module object: its classes, functions, private helpers and module globals,
+including any attribute patched through either path. The explicit re-exports below are for
+static type checkers. This path is removed no earlier than Phase 9
+(``docs/architecture/deprecations.md``).
 
-import argparse
-import os
-from collections.abc import Mapping
-from functools import cache
-from pathlib import Path
+Run as a script (``python -m data_platform_lab.orchestration.research_refresh_cli``), this file
+is ``__main__`` and runs the pipelines module's ``main``; imported, this path is the pipelines
+module.
+"""
 
-from data_platform_lab.config.environment import default_root
-from data_platform_lab.config.errors import ConfigurationError
-from data_platform_lab.orchestration.research_refresh import read_job, refresh, verify_refresh
-from data_platform_lab.research.catalog import ResearchDataError, canonical
-from data_platform_lab.research.cli import _store
-from data_platform_lab.research.raw import RawMirror, RawResolver
-from data_platform_lab.research.raw_cli import open_registry_mirror
+import sys
 
-
-def _overlap(first: Path, second: Path) -> bool:
-    a, b = first.expanduser().resolve(), second.expanduser().resolve()
-    return a.is_relative_to(b) or b.is_relative_to(a)
-
-
-def main(argv: list[str] | None = None, *, environ: Mapping[str, str] | None = None) -> None:
-    """Keep planning inert and mirror credentials distinct from archive credentials."""
-    parser = argparse.ArgumentParser(prog="data-platform-lab research-refresh", allow_abbrev=False)
-    parser.add_argument("operation", choices=("plan", "apply", "verify"))
-    parser.add_argument("--job", type=Path, required=True)
-    parser.add_argument("--archive-backend", choices=("local", "r2"))
-    parser.add_argument("--archive-root", type=Path)
-    parser.add_argument("--work-root", type=Path)
-    parser.add_argument("--raw-backend", choices=("offline", "r2"), default="offline")
-    parser.add_argument("--cache-root", type=Path, default=Path.home() / ".cache/dpl/raw")
-    args = parser.parse_args(argv)
-    settings = os.environ if environ is None else environ
-    root = default_root(environ)
-    if args.operation != "plan" and not args.archive_backend:
-        parser.error("Select an explicit archive backend.")
-    if args.operation == "apply" and args.work_root is None:
-        parser.error("Select a private refresh scratch directory.")
-    if args.archive_backend == "local" and args.archive_root is None:
-        parser.error("Select a local archive root.")
-    if args.archive_root is not None and args.archive_backend != "local":
-        parser.error("--archive-root requires the local archive backend.")
-    try:
-        job = read_job(args.job)
-        if args.operation == "plan":
-            result = {**job.describe(), "status": "planned", "writes": False}
-        else:
-            if args.archive_root is not None:
-                if _overlap(args.archive_root, args.cache_root):
-                    raise ResearchDataError("Archive overlaps the raw cache.")
-                if args.work_root is not None and _overlap(args.archive_root, args.work_root):
-                    raise ResearchDataError("Archive overlaps refresh scratch space.")
-            if args.operation == "apply":
-                work_root = args.work_root
-                assert isinstance(work_root, Path)
-                if _overlap(work_root, args.cache_root):
-                    raise ResearchDataError("Refresh scratch space overlaps the raw cache.")
-            target = argparse.Namespace(
-                backend=args.archive_backend,
-                archive_root=args.archive_root,
-                r2_bucket=None,
-                r2_endpoint=None,
-            )
-            # Archive and mirror use separate roles and key pairs; ambient AWS_* credentials
-            # are never inherited here, while legacy DPL_S3_* archive locations still work.
-            archive = _store(
-                target,
-                settings,
-                write=args.operation == "apply",
-                root=root,
-                allow_legacy_credentials=False,
-            )
-            assert archive is not None
-            if args.operation == "verify":
-                result = verify_refresh(job, archive)
-            else:
-
-                @cache
-                def open_mirror() -> RawMirror:
-                    return open_registry_mirror(
-                        None, None, settings, root=root, allow_legacy_credentials=False
-                    )
-
-                resolver = RawResolver(
-                    args.cache_root,
-                    mirror_factory=open_mirror if args.raw_backend == "r2" else None,
-                )
-                scratch = args.work_root
-                assert isinstance(scratch, Path)
-                result = refresh(job, resolver, archive, scratch)
-    except ConfigurationError as error:
-        parser.exit(2, error.summary())
-    except Exception:
-        parser.exit(
-            1, "Research refresh failed; inspect reviewed inputs, archive and mirror access.\n"
-        )
-    print(canonical(result).decode("utf-8"), end="")
-
+import data_platform_pipelines.research_refresh.cli as _pipelines
+from data_platform_core.config.environment import default_root as default_root
+from data_platform_core.config.errors import ConfigurationError as ConfigurationError
+from data_platform_lakehouse.archive.catalogue import ResearchDataError as ResearchDataError
+from data_platform_lakehouse.archive.catalogue import canonical as canonical
+from data_platform_lakehouse.raw.cli import open_registry_mirror as open_registry_mirror
+from data_platform_lakehouse.raw.mirror import RawMirror as RawMirror
+from data_platform_lakehouse.raw.mirror import RawResolver as RawResolver
+from data_platform_pipelines.research_refresh.cli import main as main
+from data_platform_pipelines.research_refresh.refresh import read_job as read_job
+from data_platform_pipelines.research_refresh.refresh import refresh as refresh
+from data_platform_pipelines.research_refresh.refresh import verify_refresh as verify_refresh
 
 if __name__ == "__main__":
-    main()
+    _pipelines.main()
+else:
+    sys.modules[__name__] = _pipelines
