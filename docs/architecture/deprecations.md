@@ -483,6 +483,73 @@ over temporary local fixtures with output frozen from the pre-shim code; the par
 depend on the Parquet writers is compared under DuckDB 2.0.1 and pyarrow 26.0.1, the lock's
 versions.
 
+## data-platform-access v0.2.0
+
+The lab now depends on `data-platform-access` at tag `v0.2.0` (commit `fee8b35`) with no extras.
+Access requires the core, connectors (with its `s3` extra) and lakehouse tags the lab already
+pins (`v0.2.0`), DataExcept 1.2.0 and pyarrow, which the lab already installs. Its extras
+(`pandas`, `polars`, `mysql`, `duckdb` and `mongodb`) serve access modules the lab does not use,
+so the lab requests none of them: pandas and polars stay out of the lab's environment, and
+PyMySQL, DuckDB and PyMongo stay behind the lab's own extras. So the installed distributions are
+the same as before, with or without extras; the only addition is `data-platform-access` itself.
+Access copied the two modules below from lab commit `3c77d31`; at `4175cd4` the lab files were
+unchanged, and they differed from the access modules only in their imports and in the
+differences listed below.
+
+| Lab path (deprecated) | Replacement | Kind | Removed no earlier than |
+|---|---|---|---|
+| `data_platform_lab.research.contracts` | `data_platform_access.contracts.article` | alias | Phase 9 |
+| `data_platform_lab.research.raw_contracts` | `data_platform_access.contracts.raw` | alias | Phase 9 |
+
+No module access copied is kept in the lab: the only difference access's `PROVENANCE.md` records
+for them (A3) is a docstring, below, and no behaviour.
+
+Differences from the lab copies, and how the lab keeps its behaviour:
+
+- **Imports.** `contracts.article` imports the catalogue names from
+  `data_platform_lakehouse.archive.catalogue`, and `contracts.raw` the raw-mirror names from
+  `data_platform_lakehouse.raw.mirror`: the modules that `research.catalog` and `research.raw`
+  already are (the lakehouse v0.2.0 section). Classes, exceptions and functions are therefore the
+  same objects through every path.
+- **Docstring.** The module docstring of `contracts.raw` reads "Resolve existing canonical source
+  contracts of consumers through the raw mirror." instead of naming the Medium-Blog repository.
+  No command takes its help from it. The public registry's name (`DiogoRibeiro7/data`), the URL
+  checks, every error message and the report keys and their order are unchanged.
+- **Registrations.** Access registers nothing, and its package `__init__` modules import
+  nothing. The lab's package root still registers its own glue: the research-data `resolve`
+  operation (`research.contracts_cli.resolve`) and the raw-data contract resolver
+  (`research.raw_contracts_cli.resolve_contract_files`), which now run the access functions
+  through the lab paths. Importing `data_platform_lab` still imports neither module; they load
+  when a command first looks the glue up, as before.
+- **Schema and example.** `schemas/article-data-v1.schema.json` and
+  `docs/examples/article-data.example.json` stay in the lab. Access ships the same schema as
+  package data (`data_platform_access/contracts/schemas/`) and the same example in its
+  repository. Neither the lab nor access loads the schema, through `importlib.resources` or a
+  path: the code checks each contract itself. Nothing is loaded twice.
+- **Script mode.** Neither module had a `__main__` branch. Run with `python -m`, each path still
+  prints nothing and exits 0.
+
+Not deprecated:
+- the package `data_platform_lab.research`, whose `__init__` module stays in the lab;
+- `research.contracts_cli` and `research.raw_contracts_cli`, which register the contracts with
+  the lab's research-data and raw-data commands (access has no command line), and
+  `docs/research-data-reuse.md`, which documents the contracts through those commands;
+- the lab's `schemas/article-data-v1.schema.json` and `docs/examples/article-data.example.json`.
+
+The lakehouse v0.2.0 section lists `contracts` and `raw_contracts` among the modules that stay in
+the lab: that was true at that change, and the rows above supersede it. `__module__` of the moved
+classes and functions is now `data_platform_access.contracts...`. These modules have no loggers.
+`python/tests/test_access_compatibility.py` checks that each lab path is the access module, that
+the glue stays the lab's code and runs the access functions, that every public name the lab
+modules exposed is still exposed, that patching a module global through a lab path reaches the
+access code, also through the glue, that the registrations hold whichever module a process
+imports first, and that the lab's schema is the one access ships. It compares the help and the
+contract usage errors of the raw-data and research-data commands, and, over temporary synthetic
+fixtures, `RawContract.contract_sha256` and the parsed fields of raw contracts, the errors of
+refused ones, the `resolve_raw_contracts` reports, the `read_contract` and `resolve_contract`
+JSON of article contracts, through the archive and offline, and the output of
+`raw-data --contract` and `research-data resolve`, with output frozen from the pre-shim code.
+
 ## What changes for callers
 
 - Object identity does not change: a class, enum member or exception imported through either path
