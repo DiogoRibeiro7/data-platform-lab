@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "tables": [
+    {
+      "dataset_id": "frontier-model-price-anchors.model_observations",
+      "sources": [
+        "datasets/frontier-model-price-anchors-2026-12-08/raw/model_observations.csv"
+      ],
+      "format": "csv",
+      "columns": [
+        {
+          "name": "model",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "organization",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "release_date",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "index_as_of",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "aa_intelligence_index",
+          "type": "DOUBLE",
+          "nullable": false
+        },
+        {
+          "name": "setting",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "cost_per_index_task_usd",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "input_usd_per_mtok",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "output_usd_per_mtok",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "source_url",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "note",
+          "type": "VARCHAR",
+          "nullable": false
+        }
+      ],
+      "grain": [
+        "model",
+        "index_as_of",
+        "setting"
+      ],
+      "expected_rows": 10
+    },
+    {
+      "dataset_id": "frontier-model-price-anchors.anchors",
+      "sources": [
+        "datasets/frontier-model-price-anchors-2026-12-08/raw/anchors.csv"
+      ],
+      "format": "csv",
+      "columns": [
+        {
+          "name": "anchor_id",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "quantity",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "period",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "source_url",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "note",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "anchor_id"
+      ],
+      "expected_rows": 27
+    }
+  ]
+}

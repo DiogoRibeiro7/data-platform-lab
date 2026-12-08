@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "registry_commit": "90c30c6c9f878d1ab9c2dfe8642dc6f498e06cbb",
+  "recipe": "configs/research-ingest/frontier-model-price-anchors.recipe.json"
+}
