@@ -566,3 +566,18 @@ JSON of article contracts, through the archive and offline, and the output of
   digests, document ids and validators, are unchanged:
   `python/tests/test_core_compatibility.py` compares them with output frozen from the pre-shim
   code.
+
+## XLSX curation dependency update (2026-12-08)
+
+The lab advances the lakehouse and both dependent packages together:
+
+| Package | Tag | Commit |
+| --- | --- | --- |
+| data-platform-lakehouse | v0.3.0 | `268caddba8e01b06124a5506d66053c356ec2871` |
+| data-platform-access | v0.3.0 | `8e4cd99eb463f722e52be3a1a42aa999a38bc033` |
+| data-platform-pipelines | v0.4.0 | `85653b73762acc3ed00da364e1a9da396018d7f6` |
+
+Core and connectors stay at v0.2.0; the locked drivers and other dependencies
+are unchanged. Earlier alias sections describe their original migration.
+The lakehouse's new flat XLSX adapter is available through the existing generic
+curation CLI and generic archive. All current aliases and recipes remain in place.

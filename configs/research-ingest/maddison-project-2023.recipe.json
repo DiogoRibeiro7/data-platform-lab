@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "tables": [
+    {
+      "dataset_id": "historical-economics.gdp_population",
+      "sources": [
+        "datasets/maddison-project-database-2023/raw/mpd2023_web.xlsx"
+      ],
+      "format": "xlsx-flat",
+      "sheet": "Full data",
+      "columns": [
+        {
+          "name": "countrycode",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "country",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "region",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "year",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "gdppc",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "pop",
+          "type": "DOUBLE",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "countrycode",
+        "year"
+      ],
+      "expected_rows": 131144
+    }
+  ]
+}

@@ -60,7 +60,7 @@ DuckDB's explicit typed readers handle conversions; recipe authors must
 review types and source-specific missing-value semantics. Empty CSV fields
 are interpreted according to DuckDB's default null handling.
 
-Three reviewed adapters flatten provider responses into typed rows before
+Reviewed adapters flatten provider responses into typed rows before
 the same reader and quality gates run:
 
 - `jsonstat`: a JSON-stat 2.0 dataset (Eurostat API). Columns are the
@@ -75,13 +75,20 @@ the same reader and quality gates run:
   which holds text), and every other column ("Reference area", "Measure")
   is dropped. The recipe must declare every kept column, in file order.
 
+- `xlsx-flat`: a flat, literal Excel worksheet, supported by lakehouse v0.3.0.
+  The recipe adds an exact visible `sheet` name and declares the ordered
+  first-row header. Empty cells stay null. Formulas, merged cells and date
+  conversions are refused; no spreadsheet extension or network access is needed.
+  See the [lakehouse adapter contract](https://github.com/DiogoRibeiro7/data-platform-lakehouse/blob/v0.3.0/docs/generic-silver-curation.md).
+
 Adapters convert each field to its declared type and fail on anything
 ambiguous: integer text is parsed exactly, non-finite numbers are refused,
 JSON objects with repeated keys are refused, JSON-stat category positions
 must be exactly `0..size-1` and sparse cell keys canonical positions, and a
 World Bank page must be page 1 of 1 with every record present (page counts
-may be integers or decimal text). XLSX, ZIP archives, other nested structures and domain-specific
-joins or reshaping still require separate reviewed adapters.
+may be integers or decimal text). Wide/pivoted XLSX, other ZIP archives,
+nested structures and domain-specific joins or reshaping still require
+separate reviewed adapters.
 
 ## Evidence and quality
 
@@ -107,3 +114,27 @@ Same-engine replays are checked for byte identity in tests. Different
 DuckDB versions can emit different Parquet bytes and therefore different
 manifest identities. Keep the exact recipe, inventory and registry catalogue
 with results to retain licensing and provenance.
+
+## Maddison Project Database 2023
+
+The [job](/configs/research-ingest/maddison-project-2023.job.json) and
+[recipe](/configs/research-ingest/maddison-project-2023.recipe.json) select the canonical
+`mpd2023_web.xlsx` workbook at registry commit `08e51ec633d79577852962ed1989b991617bc931`.
+The workbook SHA-256 is `ecc5916ca12789b983fc4be437f8a354bbf4291323605324ac3e0aea4c57cbb6`.
+
+`historical-economics.gdp_population` preserves the six original `Full data`
+columns and its natural grain `countrycode, year`. All 131,144 source grid rows
+are retained, including 109,778 missing GDP-per-capita values and 113,269
+missing population values. The workbook contains 169 country codes and 15,961
+rows with both measures. `gdppc` is GDP per capita at 2011 prices, and `pop`
+is midyear population in thousands. Country codes retain the source's spelling
+and historical definitions, rather than assuming every code is a current ISO code.
+The original Notes, Sources and Maddison original sources sheets remain in the
+canonical workbook. Follow its attribution rules when plotting data or analysing
+fewer than twelve countries; cite Bolt and van Zanden and the relevant original
+sources. No values are imputed, converted to persons, or joined to wealth data.
+
+The job uses the existing registry ingestion workflow after the deployment
+runtime and job configuration are synchronised. Local and PR previews do not
+publish to the hosted archive. MotherDuck serving copies require the accepted
+catalogue and Parquet identities. No hosted availability is implied by this recipe.

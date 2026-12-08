@@ -1030,7 +1030,7 @@ ssh = ["bcrypt (>=3.1.5)"]
 
 [[package]]
 name = "data-platform-access"
-version = "0.2.0"
+version = "0.3.0"
 description = "The data access SDK of the data platform: discovery, verified retrieval of pinned versions and a verified offline cache."
 optional = false
 python-versions = ">=3.11,<3.15"
@@ -1041,7 +1041,7 @@ develop = false
 [package.dependencies]
 data-platform-connectors = {git = "https://github.com/DiogoRibeiro7/data-platform-connectors.git", tag = "v0.2.0", extras = ["s3"]}
 data-platform-core = {git = "https://github.com/DiogoRibeiro7/data-platform-core.git", tag = "v0.2.0"}
-data-platform-lakehouse = {git = "https://github.com/DiogoRibeiro7/data-platform-lakehouse.git", tag = "v0.2.0"}
+data-platform-lakehouse = {git = "https://github.com/DiogoRibeiro7/data-platform-lakehouse.git", tag = "v0.3.0"}
 DataExcept = "1.2.0"
 pyarrow = ">=17.0.0"
 
@@ -1055,8 +1055,8 @@ polars = ["polars (>=1.0,<3.0)"]
 [package.source]
 type = "git"
 url = "https://github.com/DiogoRibeiro7/data-platform-access.git"
-reference = "v0.2.0"
-resolved_reference = "fee8b35888138109f1995573165d2ab6361b734b"
+reference = "v0.3.0"
+resolved_reference = "8e4cd99eb463f722e52be3a1a42aa999a38bc033"
 
 [[package]]
 name = "data-platform-connectors"
@@ -1121,7 +1121,7 @@ resolved_reference = "c10ae7174bfaf6cacd7b73abdcecbe30e2725576"
 
 [[package]]
 name = "data-platform-lakehouse"
-version = "0.2.0"
+version = "0.3.0"
 description = "Raw mirrors, Silver curation, the content-addressed Parquet archive and Iceberg tables for the data platform."
 optional = false
 python-versions = ">=3.11,<3.15"
@@ -1145,12 +1145,12 @@ pyarrow = ["pyarrow (>=17.0.0)"]
 [package.source]
 type = "git"
 url = "https://github.com/DiogoRibeiro7/data-platform-lakehouse.git"
-reference = "v0.2.0"
-resolved_reference = "5acef0ce2e748388dfaba737f2c41bae3823c069"
+reference = "v0.3.0"
+resolved_reference = "268caddba8e01b06124a5506d66053c356ec2871"
 
 [[package]]
 name = "data-platform-pipelines"
-version = "0.3.0"
+version = "0.4.0"
 description = "Pipelines of the data platform: registry handoffs, GDP resilience, ONS pay curation, publication, monitoring and promotion."
 optional = false
 python-versions = ">=3.11,<3.15"
@@ -1162,7 +1162,7 @@ develop = false
 boto3 = {version = ">=1.40,<2.0", optional = true}
 data-platform-connectors = {git = "https://github.com/DiogoRibeiro7/data-platform-connectors.git", tag = "v0.2.0", extras = ["postgresql", "s3"]}
 data-platform-core = {git = "https://github.com/DiogoRibeiro7/data-platform-core.git", tag = "v0.2.0", extras = ["manifest"]}
-data-platform-lakehouse = {git = "https://github.com/DiogoRibeiro7/data-platform-lakehouse.git", tag = "v0.2.0"}
+data-platform-lakehouse = {git = "https://github.com/DiogoRibeiro7/data-platform-lakehouse.git", tag = "v0.3.0"}
 DataExcept = "1.2.0"
 psycopg = {version = ">=3.2,<4.0", extras = ["binary"], optional = true}
 
@@ -1183,8 +1183,8 @@ tidb = ["pymysql (>=1.1,<2.0)"]
 [package.source]
 type = "git"
 url = "https://github.com/DiogoRibeiro7/data-platform-pipelines.git"
-reference = "v0.3.0"
-resolved_reference = "f78c4a5c2754cf5f076627afaa04cdafdb721daa"
+reference = "v0.4.0"
+resolved_reference = "85653b73762acc3ed00da364e1a9da396018d7f6"
 
 [[package]]
 name = "dataexcept"
@@ -4475,4 +4475,4 @@ tidb = ["pymysql"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.15"
-content-hash = "ba2b745d509a05e034c6c1aa5d459b8668d69c361d7f81779b08c4ba4bd8d91d"
+content-hash = "a31760debb5d620be0ce54020391d2f7f932af1dbd323db060a9253b41afb3c4"
