@@ -1,38 +1,29 @@
-"""Read-only status and success-age checks for a saved ONS ingestion job."""
+"""Deprecated alias of :mod:`data_platform_pipelines.ons_pay.monitoring.job_status_cli`.
 
-from __future__ import annotations
+Import that module instead: the code moved to the ``data-platform-pipelines`` package (ADR
+0004). Importing this path binds the pipelines module itself through ``sys.modules``, so both
+paths name one module object: its classes, functions, private helpers and module globals,
+including any attribute patched through either path. The explicit re-exports below are for
+static type checkers. This path is removed no earlier than Phase 9
+(``docs/architecture/deprecations.md``).
 
-import json
-from pathlib import Path
+Run as a script (``python -m data_platform_lab.observability.ons_pay_job_status_cli``), this
+file is ``__main__`` and runs the pipelines module's ``main``; imported, this path is the
+pipelines module.
+"""
 
-from data_platform_lab.arguments import ArgumentError, SafeParser
-from data_platform_lab.observability.ons_pay_job_status import JobStatusError, inspect_ons_pay_job
+import sys
 
-
-def main(argv: list[str] | None = None) -> None:
-    """Print completed-run status; return 1 for missing, failed or stale outcomes."""
-    parser = SafeParser(
-        prog="data-platform-lab ons-pay-job-status",
-        description="Read completed audits for the exact saved job; no ingestion or data checks.",
-        allow_abbrev=False,
-    )
-    parser.add_argument("--job", type=Path, required=True)
-    parser.add_argument(
-        "--max-success-age-hours",
-        type=float,
-        help="Optional non-negative limit on hours since the last complete success.",
-    )
-    try:
-        args = parser.parse_args(argv)
-        report = inspect_ons_pay_job(
-            job_path=args.job, max_success_age_hours=args.max_success_age_hours
-        )
-    except (ArgumentError, JobStatusError) as exc:
-        parser.exit(2, f"{exc}\n")
-    print(json.dumps(report.to_dict(), indent=2))
-    if report.status != "success":
-        raise SystemExit(1)
-
+import data_platform_pipelines.ons_pay.monitoring.job_status_cli as _pipelines
+from data_platform_core.arguments import ArgumentError as ArgumentError
+from data_platform_core.arguments import SafeParser as SafeParser
+from data_platform_pipelines.ons_pay.monitoring.job_status import JobStatusError as JobStatusError
+from data_platform_pipelines.ons_pay.monitoring.job_status import (
+    inspect_ons_pay_job as inspect_ons_pay_job,
+)
+from data_platform_pipelines.ons_pay.monitoring.job_status_cli import main as main
 
 if __name__ == "__main__":
-    main()
+    _pipelines.main()
+else:
+    sys.modules[__name__] = _pipelines

@@ -1,48 +1,20 @@
-"""Completed-run audit records shared by the ONS pay refresh and transformation monitors.
+"""Deprecated alias of :mod:`data_platform_pipelines.ons_pay.monitoring.batch_audit`.
 
-The monitor reads refresh audits itself and delegates transformation audits to
-:mod:`~data_platform_lab.observability.ons_pay_transform_audits`. Both readers return
-:class:`BatchAudit` records and raise :class:`MonitorError`, which live here so that the
-transformation reader does not import the monitor that calls it.
+Import that module instead: the code moved to the ``data-platform-pipelines`` package (ADR
+0004). Importing this path binds the pipelines module itself through ``sys.modules``, so both
+paths name one module object: its classes, functions, private helpers and module globals,
+including any attribute patched through either path. The explicit re-exports below are for
+static type checkers. This path is removed no earlier than Phase 9
+(``docs/architecture/deprecations.md``).
 """
 
-from __future__ import annotations
+import sys
 
-from dataclasses import dataclass
-from datetime import UTC, datetime
-from typing import Literal
+import data_platform_pipelines.ons_pay.monitoring.batch_audit as _pipelines
+from data_platform_pipelines.ons_pay.catalog import VintageKey as VintageKey
+from data_platform_pipelines.ons_pay.monitoring.batch_audit import BatchAudit as BatchAudit
+from data_platform_pipelines.ons_pay.monitoring.batch_audit import BatchStatus as BatchStatus
+from data_platform_pipelines.ons_pay.monitoring.batch_audit import MonitorError as MonitorError
+from data_platform_pipelines.ons_pay.monitoring.batch_audit import aware_utc as aware_utc
 
-from data_platform_lab.serving.catalog import VintageKey
-
-BatchStatus = Literal["success", "failed"]
-
-
-class MonitorError(ValueError):
-    """Invalid monitoring configuration or an unreadable refresh-audit log."""
-
-
-@dataclass(frozen=True, slots=True)
-class BatchAudit:
-    """Validated completed-run facts shared by refresh and transformation checks."""
-
-    run_id: str
-    created_at: datetime
-    status: BatchStatus
-    completed_vintages: frozenset[VintageKey]
-
-
-def aware_utc(value: object) -> datetime:
-    """Parse an audit's ISO-8601 timestamp, which must carry a timezone, as UTC.
-
-    Raises:
-        MonitorError: The value is not text, not ISO-8601, or has no timezone.
-    """
-    if not isinstance(value, str):
-        raise MonitorError("refresh audit timestamp must be ISO text")
-    try:
-        timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise MonitorError("invalid refresh audit timestamp") from exc
-    if timestamp.tzinfo is None or timestamp.utcoffset() is None:
-        raise MonitorError("refresh audit timestamp must carry a timezone")
-    return timestamp.astimezone(UTC)
+sys.modules[__name__] = _pipelines
