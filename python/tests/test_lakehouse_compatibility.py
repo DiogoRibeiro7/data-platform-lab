@@ -527,6 +527,11 @@ def _curation_report(root: Path) -> dict[str, Any]:
         plan = _run("generic-curate", [*argv, "--commit", COMMIT, "--backend", "r2", "--plan"])
         opened_calls = len(opened.call_args_list)
     bad = _write_json(folder / "bad-recipe.json", {"schema_version": 1, "tables": []})
+    read_plan = dataclasses.asdict(generic.read_plan(recipe, trusted))
+    # Lakehouse v0.3.0 adds worksheet selection. Verify the default for CSV before
+    # comparing the pre-extraction report, which did not contain this field.
+    for table in read_plan["tables"]:
+        assert table.pop("sheet") is None
     return {
         "plan": plan,
         "plan_opened_mirror": opened_calls,
@@ -539,7 +544,7 @@ def _curation_report(root: Path) -> dict[str, Any]:
         "offline_with_bucket": _run(
             "generic-curate", [*argv, "--commit", COMMIT, "--plan", "--r2-bucket", "example"]
         ),
-        "read_plan": _value(dataclasses.asdict(generic.read_plan(recipe, trusted))),
+        "read_plan": _value(read_plan),
         "unknown_source": _outcome(
             lambda: generic.read_plan(_recipe(folder / "unknown", ["datasets/x/raw/y"]), trusted)
         ),
