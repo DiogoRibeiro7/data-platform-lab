@@ -1,7 +1,7 @@
 # Google Cloud (BigQuery Sandbox and Firestore)
 
-The lab uses one existing Google Cloud project, `data-platform-lab-516918` (number
-`1012585383934`), with **no billing account**. Two services are in use:
+The lab uses one existing Google Cloud project (`GOOGLE_CLOUD_PROJECT`, number
+`GOOGLE_CLOUD_PROJECT_NUMBER`), with **no billing account**. Two services are in use:
 
 - **BigQuery** in Sandbox mode: dataset `data_platform_lab` in the `EU` multi-region.
 - **Firestore** in Native mode: the `(default)` database in `eur3`, Standard edition, on
@@ -107,12 +107,12 @@ before they act and never create projects, datasets or databases.
 
 | Resource | Identity | Notes |
 | --- | --- | --- |
-| Project | `data-platform-lab-516918` / `1012585383934` | no billing account |
+| Project | `GOOGLE_CLOUD_PROJECT` / `GOOGLE_CLOUD_PROJECT_NUMBER` | no billing account |
 | BigQuery dataset | `data_platform_lab`, `EU` | Sandbox; 60-day default table and partition expiration |
 | Firestore database | `(default)`, `eur3`, Native, Standard | free tier; delete protection on |
-| Service account | `github-actions@data-platform-lab-516918.iam.gserviceaccount.com` | no user-managed keys |
-| Workload identity pool | `github-pool` | `ACTIVE` |
-| Workload identity provider | `github` (OIDC, `https://token.actions.githubusercontent.com/`) | attribute condition below |
+| Service account | `GCP_SERVICE_ACCOUNT`: `<service-account>@<project-id>.iam.gserviceaccount.com` | no user-managed keys |
+| Workload identity pool | `<pool>` | `ACTIVE` |
+| Workload identity provider | `<provider>` (OIDC, `https://token.actions.githubusercontent.com/`); its full resource name is `GCP_WORKLOAD_IDENTITY_PROVIDER` | attribute condition below |
 | Custom role | `dplProjectMetadataReader` | `resourcemanager.projects.get` only |
 
 Of the enabled APIs, this work turned on only the Cloud Resource Manager API and the
@@ -154,7 +154,7 @@ PowerShell (Windows):
 
 ```powershell
 gcloud auth application-default login
-gcloud auth application-default set-quota-project data-platform-lab-516918
+gcloud auth application-default set-quota-project <project-id>
 Copy-Item .env.gcp.example .env.gcp   # then fill in the project ID and number
 cd python
 Remove-Item Env:VIRTUAL_ENV -ErrorAction SilentlyContinue
@@ -167,7 +167,7 @@ Linux, macOS and WSL (bash):
 
 ```bash
 gcloud auth application-default login --no-launch-browser   # --no-launch-browser on WSL or SSH
-gcloud auth application-default set-quota-project data-platform-lab-516918
+gcloud auth application-default set-quota-project <project-id>
 cp .env.gcp.example .env.gcp
 cd python && unset VIRTUAL_ENV && poetry install --extras gcp
 poetry run data-platform-lab gcp check && poetry run data-platform-lab gcp health
@@ -185,15 +185,15 @@ The provider's attribute condition admits only this repository, its owner and th
 workflow, all matched by immutable ID or exact path, never by name alone:
 
 ```text
-assertion.repository_id == '1181589020'
-&& assertion.repository_owner_id == '15965640'
+assertion.repository_id == '<repository-id>'
+&& assertion.repository_owner_id == '<owner-id>'
 && assertion.ref == 'refs/heads/main'
 && assertion.event_name == 'workflow_dispatch'
 && assertion.workflow_ref == 'DiogoRibeiro7/data-platform-lab/.github/workflows/gcp-integration.yml@refs/heads/main'
 ```
 
 The service account grants `roles/iam.workloadIdentityUser` only to
-`principalSet://.../attribute.repository_id/1181589020`.
+`principalSet://.../attribute.repository_id/<repository-id>`.
 
 Pull requests, forks, other branches, schedules and other workflows cannot obtain a
 token. The workflow also refuses any ref but `main` before authenticating, and
@@ -206,7 +206,7 @@ blocker is reported. Hosted CI is not called operational until a run succeeds.
 
 ## IAM
 
-The service account `github-actions@…` holds:
+The service account (`GCP_SERVICE_ACCOUNT`) holds:
 
 | Role | Scope | Why |
 | --- | --- | --- |
@@ -233,10 +233,10 @@ an owner decision made when there is such a requirement:
 - `roles/datastore.user` with an IAM condition limiting it to the `(default)` database:
 
 ```bash
-gcloud projects add-iam-policy-binding data-platform-lab-516918 \
-  --member=serviceAccount:github-actions@data-platform-lab-516918.iam.gserviceaccount.com \
+gcloud projects add-iam-policy-binding <project-id> \
+  --member=serviceAccount:<service-account>@<project-id>.iam.gserviceaccount.com \
   --role=roles/datastore.user \
-  --condition='expression=resource.name=="projects/data-platform-lab-516918/databases/(default)",title=default-database-only'
+  --condition='expression=resource.name=="projects/<project-id>/databases/(default)",title=default-database-only'
 ```
 
 In CI, `gcp quota` lists only the service account's own jobs. The figure is a lower
@@ -621,9 +621,11 @@ billing. Commands are for bash (Linux, macOS, WSL or Git Bash). In PowerShell, s
 variables as `$P = "..."` and use a backtick (`` ` ``) for line continuations.
 
 ```bash
-P=data-platform-lab-516918
-N=1012585383934
-SA=github-actions@$P.iam.gserviceaccount.com
+P="<project-id>"
+N="<project-number>"
+SA="<service-account>@$P.iam.gserviceaccount.com"
+POOL="<pool>"
+PROVIDER="<provider>"
 REPO=DiogoRibeiro7/data-platform-lab
 
 # 1. Billing must be disabled. Stop here if it is not.
@@ -641,14 +643,14 @@ gcloud firestore databases describe --database='(default)' --project="$P" \
   --format='value(type,locationId,pointInTimeRecoveryEnablement)'
 
 # 4. Federation: describe first; create only on NOT_FOUND.
-gcloud iam workload-identity-pools describe github-pool --location=global --project="$P"
-gcloud iam workload-identity-pools providers describe github --location=global \
-  --workload-identity-pool=github-pool --project="$P" --format='value(attributeCondition)'
+gcloud iam workload-identity-pools describe "$POOL" --location=global --project="$P"
+gcloud iam workload-identity-pools providers describe "$PROVIDER" --location=global \
+  --workload-identity-pool="$POOL" --project="$P" --format='value(attributeCondition)'
 # Repository and owner IDs are immutable; read them, never trust names:
 gh api "repos/$REPO" --jq '.id, .owner.id'
 # Update the condition only if it differs from the one documented above:
-# gcloud iam workload-identity-pools providers update-oidc github --location=global \
-#   --workload-identity-pool=github-pool --project="$P" --attribute-condition="..."
+# gcloud iam workload-identity-pools providers update-oidc "$PROVIDER" --location=global \
+#   --workload-identity-pool="$POOL" --project="$P" --attribute-condition="..."
 
 # 5. Service account and its bindings (no keys, ever).
 gcloud iam service-accounts describe "$SA" --project="$P" --format='value(email,disabled)'

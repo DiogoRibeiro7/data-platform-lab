@@ -16,7 +16,7 @@ a size mismatch or corrupt bytes fails closed.
 
 Configure the `raw-mirror-read` role ([configuration](configuration.md)) in
 `.env.r2` or the process environment: `DPL_MIRROR_BUCKET` (the registry
-mirror, `diogoribeiro7-data`), `DPL_MIRROR_ENDPOINT` (or `R2_ACCOUNT_ID`),
+mirror's bucket), `DPL_MIRROR_ENDPOINT` (or `R2_ACCOUNT_ID`),
 and an Object Read token scoped to that bucket as `DPL_MIRROR_ACCESS_KEY_ID`
 and `DPL_MIRROR_SECRET_ACCESS_KEY`. These are independent of the curated
 archive settings. For compatibility, a process-level `AWS_ACCESS_KEY_ID` /

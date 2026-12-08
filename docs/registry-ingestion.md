@@ -46,20 +46,20 @@ group with the central research refresh.
 
 ## Credentials
 
-The curated archive is `data-platform-lab-raw` under the `research/curated` prefix, the same archive
-that holds the GDP resilience catalogue, so consumers search one place. Publication uses the
-platform's `curated-publish` role ([configuration](configuration.md)):
+The curated archive is the `research/curated` prefix of the `DPL_CURATED_BUCKET` bucket, the
+same archive that holds the GDP resilience catalogue, so consumers search one place.
+Publication uses the platform's `curated-publish` role ([configuration](configuration.md)):
 
 | Name | Kind |
 | --- | --- |
 | `R2_ACCOUNT_ID` | secret (derives the endpoint) |
-| `DPL_CURATED_BUCKET` | repository variable, `data-platform-lab-raw` |
+| `DPL_CURATED_BUCKET` | repository variable, the curated bucket's name |
 | `DPL_CURATED_ACCESS_KEY_ID`, `DPL_CURATED_SECRET_ACCESS_KEY` | secrets: Object Read & Write token for that bucket |
 | `DPL_CURATED_READ_ACCESS_KEY_ID`, `DPL_CURATED_READ_SECRET_ACCESS_KEY` | optional secrets: Object Read token for the read-back |
 | `DPL_CURATED_ENDPOINT` | optional secret, only for a non-default jurisdiction |
 
 The registry's own `R2_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` secrets belong to
-[DiogoRibeiro7/data](https://github.com/DiogoRibeiro7/data) and its mirror bucket `diogoribeiro7-data`.
+[DiogoRibeiro7/data](https://github.com/DiogoRibeiro7/data) and its mirror bucket.
 They are not used here: an earlier version of this workflow expected them in this repository, so
 publication failed for want of secrets. A missing or malformed setting fails the run with its name,
 never its value.

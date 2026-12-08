@@ -34,11 +34,11 @@ DSN = f"host={HOST} port=5432 dbname=neondb user=gdp_reader sslmode=verify-full"
 )
 def test_r2_requires_explicit_account_endpoint(tmp_path: Path, endpoint: str) -> None:
     with pytest.raises(DeploymentError):
-        StorageTarget("r2", tmp_path, "data-platform-lab-raw", endpoint).describe()
+        StorageTarget("r2", tmp_path, "example-curated-bucket", endpoint).describe()
 
 
 def test_storage_plan_is_inert_and_requires_explicit_r2_keys(tmp_path: Path) -> None:
-    target = StorageTarget("r2", tmp_path / "unused", "data-platform-lab-raw", R2)
+    target = StorageTarget("r2", tmp_path / "unused", "example-curated-bucket", R2)
     assert target.describe()["key_prefix"] == "research/raw"
     with patch("data_platform_lab.orchestration.gdp_deploy.S3BlobStore.from_boto3") as create:
         with pytest.raises(DeploymentError):

@@ -14,10 +14,12 @@ from typing import Any, cast
 from urllib.parse import parse_qs, urlsplit
 
 TOKEN = "ya29.fake-access-token-never-printed"
-PROJECT = "data-platform-lab-516918"
-NUMBER = "1012585383934"
-SERVICE_ACCOUNT = f"github-actions@{PROJECT}.iam.gserviceaccount.com"
-PROVIDER = f"projects/{NUMBER}/locations/global/workloadIdentityPools/github-pool/providers/github"
+PROJECT = "example-project-123456"
+NUMBER = "123456789012"
+SERVICE_ACCOUNT = f"example-sa@{PROJECT}.iam.gserviceaccount.com"
+PROVIDER = (
+    f"projects/{NUMBER}/locations/global/workloadIdentityPools/example-pool/providers/example"
+)
 
 ENVIRON = {
     "GOOGLE_CLOUD_PROJECT": PROJECT,

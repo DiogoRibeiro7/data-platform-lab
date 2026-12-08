@@ -302,8 +302,8 @@ MotherDuck holds only tables someone publishes explicitly.
 | MotherDuck query results → verified Parquet | `query --parquet-out` | read back; schema and content SHA-256 must match; written atomically; never overwrites |
 | Accepted R2 artifacts → MotherDuck reconstruction | `publish --apply` with the archived pins | the same gates; content-addressed table names make it idempotent |
 
-Archive layout: bucket `data-platform-lab-raw`, prefix `research/curated/`, catalogue
-under `catalog/v1/`, Parquet under `parquet/v1/`. The runner reads with the
+Archive layout: the curated bucket (`DPL_CURATED_BUCKET`), prefix `research/curated/`,
+catalogue under `catalog/v1/`, Parquet under `parquet/v1/`. The runner reads with the
 `curated-read` role through the existing archive code, which checks both SHA-256 pins
 and caches the files under `--cache-root`.
 

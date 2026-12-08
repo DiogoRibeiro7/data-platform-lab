@@ -15,10 +15,10 @@ npx wrangler r2 bucket list
 ```
 
 Wrangler may require `npx wrangler login` even when the separate `cf` CLI is
-authenticated. If `data-platform-lab-raw` does **not** already exist, create it:
+authenticated. If the bucket (`<bucket>` below) does **not** already exist, create it:
 
 ```powershell
-npx wrangler r2 bucket create data-platform-lab-raw
+npx wrangler r2 bucket create <bucket>
 npx wrangler r2 bucket list
 ```
 
@@ -30,7 +30,7 @@ an EU- or US-jurisdictional bucket with its corresponding endpoint.
 
 In [Cloudflare's dashboard](https://dash.cloudflare.com/), open **R2 > Manage
 R2 API tokens > Create API token**. Select **Object Read & Write** and restrict
-the token to `data-platform-lab-raw`. Save its Access Key ID and Secret Access
+the token to `<bucket>`. Save its Access Key ID and Secret Access
 Key privately; the secret is shown only once. Obtain the Cloudflare **account
 ID**, which is distinct from the access key. Never commit, paste or log secrets.
 
@@ -41,7 +41,7 @@ In the same PowerShell session that will run Poetry:
 ```powershell
 $r2AccountId = (Read-Host "Cloudflare account ID").Trim()
 $env:DPL_S3_ENDPOINT_URL = "https://${r2AccountId}.r2.cloudflarestorage.com"
-$env:DPL_S3_BUCKET = "data-platform-lab-raw"
+$env:DPL_S3_BUCKET = "<bucket>"
 $env:AWS_DEFAULT_REGION = "auto"
 $env:AWS_ACCESS_KEY_ID = Read-Host "R2 Access Key ID"
 $r2Secret = Read-Host "R2 Secret Access Key" -AsSecureString
@@ -87,7 +87,7 @@ Replace local `--object-root` with these explicit S3 options in
 
 ```text
 --backend s3
---bucket data-platform-lab-raw
+--bucket <bucket>
 --endpoint-url https://<ACCOUNT_ID>.r2.cloudflarestorage.com
 --region auto
 --key-prefix ons/raw

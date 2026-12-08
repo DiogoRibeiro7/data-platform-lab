@@ -95,19 +95,19 @@ Resolution details:
 - **Retries.** The S3 adapter retries transient failures at most 5 times in total
   (botocore standard mode). Integrity checks above it never retry silently.
 
-The current deployment:
+The current deployment uses two buckets; its settings name them:
 
 | Bucket | Owner | Contents |
 | --- | --- | --- |
-| `data-platform-lab-raw` | this repository | ONS raw bytes, the GDP raw batch and the curated research archive under `research/curated/` |
-| `diogoribeiro7-data` | [DiogoRibeiro7/data](https://github.com/DiogoRibeiro7/data) | the registry's raw mirror |
+| `<curated-bucket>` (`DPL_CURATED_BUCKET`) | this repository | ONS raw bytes, the GDP raw batch and the curated research archive under `research/curated/` |
+| `<mirror-bucket>` (`DPL_MIRROR_BUCKET`) | [DiogoRibeiro7/data](https://github.com/DiogoRibeiro7/data) | the registry's raw mirror |
 
 ### What R2 permissions can and cannot isolate
 
 R2 API tokens for the S3 API are scoped to **whole buckets**: *Object Read* or *Object
 Read & Write* on one or more buckets. There is no long-lived prefix scope. As a result:
 
-- The `curated-publish` token for `data-platform-lab-raw` can also overwrite or delete the
+- The `curated-publish` token for the curated bucket can also overwrite or delete the
   ONS and GDP raw prefixes in the same bucket. Isolation between those prefixes rests on
   code (content-addressed immutable writes, refusal to replace differing bytes) and on
   keeping the token on `main` only, not on Cloudflare.
@@ -138,11 +138,11 @@ use the AWS SDK credential chain, as described in [cloudflare-r2.md](cloudflare-
 Create these under **R2 > Manage R2 API tokens**. Never paste the values into a
 terminal command or a file other than the git-ignored env file.
 
-1. **Curated publisher.** Object Read & Write, `data-platform-lab-raw`. Goes into
+1. **Curated publisher.** Object Read & Write, the curated bucket. Goes into
    `.env.r2` and the platform's Actions secrets.
-2. **Curated reader** (recommended). Object Read, `data-platform-lab-raw`. Goes into
+2. **Curated reader** (recommended). Object Read, the curated bucket. Goes into
    `.env.r2` and the platform's Actions secrets.
-3. **Mirror reader.** Object Read, `diogoribeiro7-data`. Goes into `.env.r2` and the
+3. **Mirror reader.** Object Read, the mirror bucket. Goes into `.env.r2` and the
    platform's Actions secrets. The registry's own read & write token stays in the
    registry repository.
 
