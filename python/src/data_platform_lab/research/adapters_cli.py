@@ -29,4 +29,7 @@ from data_platform_pipelines.archive.adapters_cli import register as register
 from data_platform_pipelines.archive.definitions import describe_models as describe_models
 from data_platform_pipelines.gdp_resilience.deploy import Inputs as Inputs
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

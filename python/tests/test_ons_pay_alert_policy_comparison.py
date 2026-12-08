@@ -10,26 +10,26 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from test_ons_pay_history_replay import _record
-from test_ons_pay_release_health import _policy, _prepare
-
-from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.observability.ons_pay_alert_comparison import (
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.monitoring.alert_comparison import (
     PolicyComparison,
     _pair_points,
     compare_ons_pay_alert_policies,
     format_alert_policy_comparison_csv,
 )
-from data_platform_lab.observability.ons_pay_alert_policy import AlertPolicy
-from data_platform_lab.observability.ons_pay_history_alerts import HistoryAlertError
-from data_platform_lab.observability.ons_pay_history_replay import replay_ons_pay_history_alerts
-from data_platform_lab.observability.ons_pay_release_history import (
+from data_platform_pipelines.ons_pay.monitoring.alert_policy import AlertPolicy
+from data_platform_pipelines.ons_pay.monitoring.history_alerts import HistoryAlertError
+from data_platform_pipelines.ons_pay.monitoring.history_replay import replay_ons_pay_history_alerts
+from data_platform_pipelines.ons_pay.monitoring.release_history import (
     HealthTrends,
     ReleaseHealthArchive,
     ReleaseHistoryError,
 )
-from data_platform_lab.serving.catalog import VintageKey
-from data_platform_lab.serving.release_store import ReleaseState, ReleaseStore
+from data_platform_pipelines.ons_pay.release_store import ReleaseState, ReleaseStore
+from test_ons_pay_history_replay import _record
+from test_ons_pay_release_health import _policy, _prepare
+
+from data_platform_lab.cli.main import main as platform_main
 
 
 @pytest.fixture

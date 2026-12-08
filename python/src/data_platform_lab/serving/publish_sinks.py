@@ -36,4 +36,7 @@ from data_platform_pipelines.ons_pay.publish_sinks import publish_mongodb as pub
 from data_platform_pipelines.ons_pay.publish_sinks import publish_postgres as publish_postgres
 from data_platform_pipelines.serving.postgres_service import ColumnDefinition as ColumnDefinition
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

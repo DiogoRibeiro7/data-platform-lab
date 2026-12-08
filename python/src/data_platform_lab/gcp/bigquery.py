@@ -36,4 +36,7 @@ from data_platform_connectors.google.errors import GcpPolicyError as GcpPolicyEr
 from data_platform_connectors.google.errors import guard as guard
 from data_platform_connectors.google.settings import BigQuerySettings as BigQuerySettings
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

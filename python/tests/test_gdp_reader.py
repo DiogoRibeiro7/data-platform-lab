@@ -6,9 +6,8 @@ from dataclasses import replace
 from unittest.mock import Mock
 
 import pytest
-
-from data_platform_lab.serving.gdp_postgres import TABLES, Row
-from data_platform_lab.serving.gdp_reader import (
+from data_platform_pipelines.gdp_resilience.postgres import TABLES, Row
+from data_platform_pipelines.gdp_resilience.reader import (
     GDPReader,
     PageQuery,
     ReaderError,
@@ -62,9 +61,8 @@ def test_natural_order_filter_pagination_and_nulls() -> None:
 
 def test_http_contract_requires_explicit_pins_and_redacts_errors() -> None:
     pytest.importorskip("fastapi")
+    from data_platform_pipelines.gdp_resilience.reader_api import create_app
     from fastapi.testclient import TestClient
-
-    from data_platform_lab.serving.gdp_reader_api import create_app
 
     reader = Mock(spec=GDPReader)
     client = TestClient(create_app(reader))

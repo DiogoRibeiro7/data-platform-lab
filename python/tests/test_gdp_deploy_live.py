@@ -8,9 +8,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
-from data_platform_lab.orchestration.gdp_deploy_cli import main
-from data_platform_lab.research.cli import main as research_main
+from data_platform_lakehouse.archive.cli import main as research_main
+from data_platform_pipelines.gdp_resilience.deploy_cli import main
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("DPL_GDP_DEPLOY_TEST") != "1",

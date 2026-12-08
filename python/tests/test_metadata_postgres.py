@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from data_platform_core.observability import RunMetadata
 from dataexcept import (
     DatabaseConnectionError,
     DependencyError,
@@ -14,7 +15,6 @@ from dataexcept import (
 )
 
 from data_platform_lab.metadata import PostgresRunStore, RunStore
-from data_platform_lab.observability import RunMetadata
 
 
 class FakeCursor:
@@ -185,7 +185,9 @@ def test_postgres_connect_classifies_missing_dependency(monkeypatch: pytest.Monk
     def missing_module(_name: str) -> object:
         raise ModuleNotFoundError("psycopg")
 
-    monkeypatch.setattr("data_platform_lab.metadata.postgres.import_module", missing_module)
+    monkeypatch.setattr(
+        "data_platform_connectors.relational.postgresql.run_metadata.import_module", missing_module
+    )
 
     with pytest.raises(DependencyError, match="psycopg"):
         PostgresRunStore.connect("postgresql://localhost/db")
@@ -198,7 +200,7 @@ def test_postgres_connect_classifies_connection_failure(monkeypatch: pytest.Monk
         raise cause
 
     monkeypatch.setattr(
-        "data_platform_lab.metadata.postgres.import_module",
+        "data_platform_connectors.relational.postgresql.run_metadata.import_module",
         lambda _name: SimpleNamespace(connect=failing_connect),
     )
 
@@ -214,7 +216,7 @@ def test_postgres_connect_preserves_invalid_dsn_error(monkeypatch: pytest.Monkey
         raise ValueError("invalid DSN")
 
     monkeypatch.setattr(
-        "data_platform_lab.metadata.postgres.import_module",
+        "data_platform_connectors.relational.postgresql.run_metadata.import_module",
         lambda _name: SimpleNamespace(connect=invalid_connect),
     )
 

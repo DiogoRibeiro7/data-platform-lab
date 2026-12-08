@@ -20,4 +20,7 @@ from data_platform_core.validation.rules import check_required_columns as check_
 from data_platform_core.validation.rules import check_unique as check_unique
 from data_platform_core.validation.rules import logger as logger
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _core.__name__)
 sys.modules[__name__] = _core

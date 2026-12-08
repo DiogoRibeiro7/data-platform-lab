@@ -11,7 +11,7 @@ import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from data_platform_lab.manifest import generate_run_id, write_manifest
+from data_platform_core.manifest import generate_run_id, write_manifest
 
 logger = logging.getLogger(__name__)
 

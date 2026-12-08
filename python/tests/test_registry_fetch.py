@@ -17,19 +17,20 @@ from urllib.error import HTTPError, URLError
 from urllib.request import build_opener
 
 import pytest
-from test_ons_pay_serving import PAY_CSV
-
-from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.curation.ons_pay import curate_ons_pay
-from data_platform_lab.ingestion import registry_cli, registry_fetch
-from data_platform_lab.ingestion.registry_fetch import (
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.curation import curate_ons_pay
+from data_platform_pipelines.ons_pay.publish_plan import plan_ons_pay_publishing
+from data_platform_pipelines.registry import cli as registry_cli
+from data_platform_pipelines.registry import fetch as registry_fetch
+from data_platform_pipelines.registry.fetch import (
     RegistryFetchOptions,
     ingest_registry_fetch,
     plan_registry_fetch,
 )
-from data_platform_lab.ingestion.registry_handoff import HandoffError
-from data_platform_lab.serving.catalog import VintageKey
-from data_platform_lab.serving.publish_plan import plan_ons_pay_publishing
+from data_platform_pipelines.registry.handoff import HandoffError
+from test_ons_pay_serving import PAY_CSV
+
+from data_platform_lab.cli.main import main as platform_main
 from data_platform_lab.storage import LocalBlobStore
 
 OPTIONS = RegistryFetchOptions("DiogoRibeiro7/data", "a" * 40, "ons-gross-median-weekly-pay")

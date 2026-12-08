@@ -11,6 +11,12 @@ from typing import Any
 from unittest.mock import Mock, patch
 
 import pytest
+from data_platform_pipelines.ons_pay import transform as transform
+from data_platform_pipelines.ons_pay.catalog import CuratedCatalog
+from data_platform_pipelines.ons_pay.curation import CurationError, curate_ons_pay
+from data_platform_pipelines.ons_pay.monitoring.monitor import monitor_ons_pay
+from data_platform_pipelines.orchestration.run_guard import LocalRunGuardError
+from data_platform_pipelines.registry import fetch as registry_fetch
 from test_local_run_guard import _child_options, _holding_roots, _probe
 from test_ons_pay_refresh import _source as local_source
 from test_ons_pay_remote_refresh import _run as load_batch
@@ -18,12 +24,6 @@ from test_ons_pay_remote_refresh import _source as remote_source
 from test_registry_fetch import PAYLOAD, SECRET, Response
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.curation.ons_pay import CurationError, curate_ons_pay
-from data_platform_lab.ingestion import registry_fetch
-from data_platform_lab.observability.ons_pay_monitor import monitor_ons_pay
-from data_platform_lab.orchestration import ons_pay_transform as transform
-from data_platform_lab.orchestration.local_run_guard import LocalRunGuardError
-from data_platform_lab.serving.catalog import CuratedCatalog
 from data_platform_lab.storage import BlobStore, LocalBlobStore
 
 
@@ -481,7 +481,7 @@ def test_missing_analytics_is_audited_without_leaking_driver_errors(
     load = _loaded(tmp_path)
     with (
         patch(
-            "data_platform_lab.curation.ons_pay.import_module",
+            "data_platform_pipelines.ons_pay.curation.import_module",
             side_effect=ModuleNotFoundError(SECRET),
         ),
         pytest.raises(SystemExit) as caught,

@@ -8,23 +8,23 @@ import json
 from pathlib import Path
 
 import pytest
-from test_ons_pay_alert_policy_comparison import _baseline, _candidate
-from test_ons_pay_history_replay import _record
-from test_ons_pay_release_health import _policy, _prepare
-
-from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.observability.ons_pay_alert_comparison import (
+from data_platform_pipelines.ons_pay.monitoring.alert_comparison import (
     compare_ons_pay_alert_policies,
 )
-from data_platform_lab.observability.ons_pay_alert_comparison_gate import (
+from data_platform_pipelines.ons_pay.monitoring.alert_comparison_gate import (
     AlertComparisonGate,
     AlertComparisonGateError,
     evaluate_alert_comparison_gate,
     load_alert_comparison_gate,
 )
-from data_platform_lab.observability.ons_pay_alert_policy import AlertPolicy
-from data_platform_lab.observability.ons_pay_release_history import ReleaseHealthArchive
-from data_platform_lab.serving.release_store import ReleaseStore
+from data_platform_pipelines.ons_pay.monitoring.alert_policy import AlertPolicy
+from data_platform_pipelines.ons_pay.monitoring.release_history import ReleaseHealthArchive
+from data_platform_pipelines.ons_pay.release_store import ReleaseStore
+from test_ons_pay_alert_policy_comparison import _baseline, _candidate
+from test_ons_pay_history_replay import _record
+from test_ons_pay_release_health import _policy, _prepare
+
+from data_platform_lab.cli.main import main as platform_main
 
 
 @pytest.fixture

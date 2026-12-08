@@ -24,4 +24,7 @@ from data_platform_connectors.object_storage.r2 import (
     valid_secret_access_key as valid_secret_access_key,
 )
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

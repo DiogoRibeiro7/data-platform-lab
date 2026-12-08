@@ -12,21 +12,20 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
+from data_platform_pipelines.gdp_resilience.deploy import DatabaseTarget, DeploymentError
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.curation import curate_ons_pay
+from data_platform_pipelines.ons_pay.postgres_cli import TABLES, main
+from data_platform_pipelines.ons_pay.publish_cli import run_publication
+from data_platform_pipelines.ons_pay.publish_evidence import PublicationArchive
+from data_platform_pipelines.promotion.neon import _ons_plans, _publish_ons
+from data_platform_pipelines.serving.postgres_service import apply_migrations
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from test_ons_pay_curation import _ingested_fixture
 from test_ons_pay_postgres_workflow import _snapshot, arguments
 from test_ons_pay_refresh import _source
 from test_postgres_dataset_service_live import _connect, _create_login
 from test_postgres_dataset_service_live import service_target as service_target
-
-from data_platform_lab.curation.ons_pay import curate_ons_pay
-from data_platform_lab.orchestration.gdp_deploy import DatabaseTarget, DeploymentError
-from data_platform_lab.orchestration.neon_production import _ons_plans, _publish_ons
-from data_platform_lab.orchestration.ons_pay_postgres_cli import TABLES, main
-from data_platform_lab.serving.catalog import VintageKey
-from data_platform_lab.serving.postgres_service import apply_migrations
-from data_platform_lab.serving.publish_cli import run_publication
-from data_platform_lab.serving.publish_evidence import PublicationArchive
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("DPL_POSTGRES_SERVICE_LIVE") != "1" or os.name != "posix",

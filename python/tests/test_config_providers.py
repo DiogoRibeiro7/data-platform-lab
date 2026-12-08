@@ -6,11 +6,9 @@ import json
 from pathlib import Path
 
 import pytest
-
-from data_platform_lab.cli.main import _COMMANDS
-from data_platform_lab.config.cli import main
-from data_platform_lab.config.providers import (
-    PROVIDERS,
+from data_platform_connectors.cli.config import main
+from data_platform_connectors.providers.registry import assess, provider, providers_for
+from data_platform_core.config.providers import (
     Action,
     Assessment,
     Basis,
@@ -19,11 +17,11 @@ from data_platform_lab.config.providers import (
     Measurement,
     ProviderStatus,
     UnsupportedCapabilityError,
-    assess,
     gate,
-    provider,
-    providers_for,
 )
+
+from data_platform_lab.cli.main import _COMMANDS
+from data_platform_lab.config.providers import PROVIDERS
 
 ACCOUNT = "0123456789abcdef0123456789abcdef"
 KEY, SECRET = "1" * 32, "2" * 64

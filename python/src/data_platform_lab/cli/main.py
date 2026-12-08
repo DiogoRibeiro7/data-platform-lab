@@ -9,55 +9,60 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable
 
-from data_platform_lab.analytical.export import export_parquet
-from data_platform_lab.benchmark.cli import main as benchmark_main
-from data_platform_lab.broker.cli import main as broker_main
-from data_platform_lab.config.cli import main as config_main
-from data_platform_lab.curation.gdp_gold_cli import main as gdp_resilience_gold_main
-from data_platform_lab.curation.gdp_silver_cli import main as gdp_resilience_silver_main
-from data_platform_lab.curation.generic_cli import main as generic_curate_main
-from data_platform_lab.curation.ons_pay_cli import main as ons_pay_curate_main
-from data_platform_lab.gcp.cli import bigquery_main, firestore_main, gcp_main
-from data_platform_lab.iceberg.cli import main as iceberg_main
-from data_platform_lab.ingestion.gdp_resilience_batch import main as gdp_resilience_ingest_main
-from data_platform_lab.ingestion.registry_cli import main as registry_ingest_main
-from data_platform_lab.metadata.cli import main as metadata_main
-from data_platform_lab.mongodb.cli import main as mongodb_main
-from data_platform_lab.motherduck.cli import install_parquet_exporter
-from data_platform_lab.motherduck.cli import main as motherduck_main
-from data_platform_lab.observability.ons_pay_job_status_cli import main as ons_pay_job_status_main
-from data_platform_lab.observability.ons_pay_load_verification_cli import (
+from data_platform_connectors.cli.config import main as config_main
+from data_platform_connectors.cli.google import bigquery_main, firestore_main, gcp_main
+from data_platform_connectors.cli.mongodb import main as mongodb_main
+from data_platform_connectors.cli.motherduck import install_parquet_exporter
+from data_platform_connectors.cli.motherduck import main as motherduck_main
+from data_platform_connectors.cli.support import install_source_resolver
+from data_platform_connectors.cli.tidb import main as tidb_main
+from data_platform_lakehouse.archive.cli import main as research_data_main
+from data_platform_lakehouse.archive.partitioned_cli import main as partitioned_data_main
+from data_platform_lakehouse.archive.source import resolve_pinned_source
+from data_platform_lakehouse.curation.cli import main as generic_curate_main
+from data_platform_lakehouse.parquet.export import export_parquet
+from data_platform_lakehouse.raw.cli import main as raw_data_main
+from data_platform_lakehouse.raw.inventory_cli import main as raw_inventory_main
+from data_platform_pipelines.gdp_resilience.bronze import main as gdp_resilience_ingest_main
+from data_platform_pipelines.gdp_resilience.deploy_cli import main as gdp_resilience_deploy_main
+from data_platform_pipelines.gdp_resilience.gold_cli import main as gdp_resilience_gold_main
+from data_platform_pipelines.gdp_resilience.postgres_cli import main as gdp_resilience_postgres_main
+from data_platform_pipelines.gdp_resilience.reader_cli import main as gdp_resilience_serve_main
+from data_platform_pipelines.gdp_resilience.silver_cli import main as gdp_resilience_silver_main
+from data_platform_pipelines.ons_pay.compare_cli import main as ons_pay_compare_main
+from data_platform_pipelines.ons_pay.curation_cli import main as ons_pay_curate_main
+from data_platform_pipelines.ons_pay.monitoring.job_status_cli import (
+    main as ons_pay_job_status_main,
+)
+from data_platform_pipelines.ons_pay.monitoring.load_verification_cli import (
     main as ons_pay_load_verify_main,
 )
-from data_platform_lab.observability.ons_pay_monitor_cli import main as ons_pay_monitor_main
-from data_platform_lab.observability.ons_pay_publication_status_cli import (
+from data_platform_pipelines.ons_pay.monitoring.monitor_cli import main as ons_pay_monitor_main
+from data_platform_pipelines.ons_pay.monitoring.publication_status_cli import (
     main as ons_pay_publication_status_main,
 )
-from data_platform_lab.orchestration.gdp_deploy_cli import main as gdp_resilience_deploy_main
-from data_platform_lab.orchestration.neon_production import main as neon_production_main
-from data_platform_lab.orchestration.ons_pay_postgres_cli import main as ons_pay_postgres_main
-from data_platform_lab.orchestration.ons_pay_refresh_cli import main as ons_pay_refresh_main
-from data_platform_lab.orchestration.ons_pay_transform_cli import main as ons_pay_transform_main
-from data_platform_lab.orchestration.research_refresh_cli import main as research_refresh_main
-from data_platform_lab.publishing.cli_support import install_source_resolver
-from data_platform_lab.publishing.source import resolve_pinned_source
+from data_platform_pipelines.ons_pay.postgres_cli import main as ons_pay_postgres_main
+from data_platform_pipelines.ons_pay.publish_cli import main as ons_pay_publish_main
+from data_platform_pipelines.ons_pay.publish_evidence_cli import (
+    main as ons_pay_publication_history_main,
+)
+from data_platform_pipelines.ons_pay.publish_plan_cli import main as ons_pay_publish_plan_main
+from data_platform_pipelines.ons_pay.refresh_cli import main as ons_pay_refresh_main
+from data_platform_pipelines.ons_pay.release_cli import main as ons_pay_release_main
+from data_platform_pipelines.ons_pay.serving_cli import main as ons_pay_serve_main
+from data_platform_pipelines.ons_pay.transform_cli import main as ons_pay_transform_main
+from data_platform_pipelines.promotion.neon import main as neon_production_main
+from data_platform_pipelines.registry.cli import main as registry_ingest_main
+from data_platform_pipelines.research_refresh.cli import main as research_refresh_main
+from data_platform_pipelines.serving.postgres_service_cli import main as postgres_service_main
+
+from data_platform_lab.benchmark.cli import main as benchmark_main
+from data_platform_lab.broker.cli import main as broker_main
+from data_platform_lab.iceberg.cli import main as iceberg_main
+from data_platform_lab.metadata.cli import main as metadata_main
 from data_platform_lab.recovery.cli import main as recovery_main
-from data_platform_lab.research.cli import main as research_data_main
-from data_platform_lab.research.inventory_cli import main as raw_inventory_main
-from data_platform_lab.research.partitioned_cli import main as partitioned_data_main
-from data_platform_lab.research.raw_cli import main as raw_data_main
-from data_platform_lab.serving.cli import main as ons_pay_serve_main
-from data_platform_lab.serving.gdp_postgres_cli import main as gdp_resilience_postgres_main
-from data_platform_lab.serving.gdp_reader_cli import main as gdp_resilience_serve_main
-from data_platform_lab.serving.ons_pay_compare_cli import main as ons_pay_compare_main
-from data_platform_lab.serving.postgres_service_cli import main as postgres_service_main
-from data_platform_lab.serving.publish_cli import main as ons_pay_publish_main
-from data_platform_lab.serving.publish_evidence_cli import main as ons_pay_publication_history_main
-from data_platform_lab.serving.publish_plan_cli import main as ons_pay_publish_plan_main
-from data_platform_lab.serving.release_cli import main as ons_pay_release_main
 from data_platform_lab.storage.cli import main as storage_main
 from data_platform_lab.streaming.cli import main as streaming_main
-from data_platform_lab.tidb.cli import main as tidb_main
 from data_platform_lab.warehouse.cli import main as warehouse_main
 
 CommandHandler = Callable[[list[str] | None], None]

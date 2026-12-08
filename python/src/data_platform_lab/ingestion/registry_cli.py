@@ -27,7 +27,10 @@ from data_platform_pipelines.registry.fetch import plan_registry_fetch as plan_r
 from data_platform_pipelines.registry.handoff import HandoffError as HandoffError
 from data_platform_pipelines.registry.handoff import ingest_handoff as ingest_handoff
 
+from data_platform_lab._deprecation import warn_moved
+
 if __name__ == "__main__":
     _pipelines.main()
 else:
+    warn_moved(__name__, _pipelines.__name__)
     sys.modules[__name__] = _pipelines

@@ -41,4 +41,7 @@ from data_platform_pipelines.gdp_resilience.silver import EUROSTAT_KEY as EUROST
 from data_platform_pipelines.gdp_resilience.silver import WORLD_BANK_COLUMNS as WORLD_BANK_COLUMNS
 from data_platform_pipelines.gdp_resilience.silver import WORLD_BANK_KEY as WORLD_BANK_KEY
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

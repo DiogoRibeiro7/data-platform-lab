@@ -9,18 +9,18 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from test_ons_pay_refresh import _source
-
-from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.observability.ons_pay_monitor import (
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.monitoring.monitor import (
     MonitorCheck,
     MonitorError,
     MonitorReport,
     format_prometheus,
     monitor_ons_pay,
 )
-from data_platform_lab.orchestration.ons_pay_refresh import RefreshResult, refresh_ons_pay
-from data_platform_lab.serving.catalog import VintageKey
+from data_platform_pipelines.ons_pay.refresh import RefreshResult, refresh_ons_pay
+from test_ons_pay_refresh import _source
+
+from data_platform_lab.cli.main import main as platform_main
 from data_platform_lab.storage import LocalBlobStore
 
 

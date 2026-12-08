@@ -29,4 +29,7 @@ from data_platform_pipelines.gdp_resilience.reader import SelectionError as Sele
 from data_platform_pipelines.gdp_resilience.reader import VintageNotFound as VintageNotFound
 from data_platform_pipelines.gdp_resilience.reader import require_reader as require_reader
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

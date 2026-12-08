@@ -30,4 +30,7 @@ from data_platform_lakehouse.archive.catalogue import ResearchDataError as Resea
 from data_platform_lakehouse.archive.source import resolve_pinned_source as resolve_pinned_source
 from data_platform_lakehouse.archive.source import source_from_catalog as source_from_catalog
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _lakehouse.__name__)
 sys.modules[__name__] = _lakehouse

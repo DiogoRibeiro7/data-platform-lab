@@ -77,5 +77,8 @@ from data_platform_core.config.providers import Action as Action
 from data_platform_core.config.providers import gate as gate
 from data_platform_core.tables import PublicationError as PublicationError
 
+from data_platform_lab._deprecation import warn_moved
+
 _connectors.DEFAULT_CACHE = DEFAULT_CACHE  # type: ignore[attr-defined]
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

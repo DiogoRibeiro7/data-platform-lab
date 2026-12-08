@@ -6,6 +6,23 @@ import json
 from datetime import UTC, datetime
 
 import pytest
+from data_platform_connectors.google.auth import (
+    CredentialKind,
+    CredentialPolicyError,
+    classify,
+    load_credentials,
+    verify,
+)
+from data_platform_connectors.google.errors import GcpError, from_http, guard, sanitise
+from data_platform_connectors.google.project import (
+    BillingPolicyError,
+    BillingState,
+    TargetMismatchError,
+    enforce_billing,
+    read_billing,
+    read_project,
+)
+from data_platform_connectors.google.settings import GcpProject, resolve_project
 from gcp_fakes import (
     ENVIRON,
     NUMBER,
@@ -19,24 +36,6 @@ from gcp_fakes import (
     loader_for,
     named_error,
     user_credentials,
-)
-
-from data_platform_lab.config.gcp import GcpProject, resolve_project
-from data_platform_lab.gcp.auth import (
-    CredentialKind,
-    CredentialPolicyError,
-    classify,
-    load_credentials,
-    verify,
-)
-from data_platform_lab.gcp.errors import GcpError, from_http, guard, sanitise
-from data_platform_lab.gcp.project import (
-    BillingPolicyError,
-    BillingState,
-    TargetMismatchError,
-    enforce_billing,
-    read_billing,
-    read_project,
 )
 
 

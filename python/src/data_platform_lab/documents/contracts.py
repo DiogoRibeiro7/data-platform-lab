@@ -16,4 +16,7 @@ from data_platform_core.tables import PublicationError as PublicationError
 from data_platform_core.tables import Row as Row
 from data_platform_core.tables import SourceTable as SourceTable
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _core.__name__)
 sys.modules[__name__] = _core

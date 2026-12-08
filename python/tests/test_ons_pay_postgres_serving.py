@@ -9,12 +9,11 @@ from typing import Any
 from unittest.mock import Mock
 
 import pytest
+from data_platform_pipelines.ons_pay.api import create_app
+from data_platform_pipelines.ons_pay.catalog import CatalogError
+from data_platform_pipelines.ons_pay.postgres_catalog import PostgresCatalog
+from data_platform_pipelines.ons_pay.serving_cli import main
 from fastapi.testclient import TestClient
-
-from data_platform_lab.serving.api import create_app
-from data_platform_lab.serving.catalog import CatalogError
-from data_platform_lab.serving.cli import main
-from data_platform_lab.serving.postgres_catalog import PostgresCatalog
 
 
 def test_factory_and_health_are_inert(tmp_path: Path, monkeypatch: Any) -> None:
@@ -125,7 +124,7 @@ def test_cli_loads_private_reader_file_without_expansion_or_environment_changes(
     path.chmod(0o600)
     original = path.read_bytes()
     factory, run = Mock(), Mock()
-    monkeypatch.setattr("data_platform_lab.serving.api.create_app", factory)
+    monkeypatch.setattr("data_platform_pipelines.ons_pay.api.create_app", factory)
     monkeypatch.setattr("uvicorn.run", run)
     connection = Mock(side_effect=AssertionError("Unexpected connection"))
     monkeypatch.setattr("psycopg.connect", connection)
@@ -173,7 +172,7 @@ def test_cli_rejects_reader_file_contents_without_disclosure(
     path.write_bytes(content)
     path.chmod(0o600)
     imported = Mock(side_effect=AssertionError("Must validate before loading server"))
-    monkeypatch.setattr("data_platform_lab.serving.cli.import_module", imported)
+    monkeypatch.setattr("data_platform_pipelines.ons_pay.serving_cli.import_module", imported)
     with pytest.raises(SystemExit) as error:
         main(_reader_cli(path))
     assert error.value.code == 2

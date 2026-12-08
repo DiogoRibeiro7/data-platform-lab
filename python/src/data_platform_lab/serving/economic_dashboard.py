@@ -8,8 +8,8 @@ import json
 import re
 from pathlib import Path
 
-from data_platform_lab.config.object_storage import StorageRole, resolve_object_store
-from data_platform_lab.storage.local import BlobStore, LocalBlobStore
+from data_platform_connectors.object_storage.local import BlobStore, LocalBlobStore
+from data_platform_connectors.object_storage.roles import StorageRole, resolve_object_store
 
 PREFIX = "economic-dashboard/v1"
 HEX = re.compile(r"[a-f0-9]{64}")

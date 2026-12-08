@@ -8,11 +8,11 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
+from data_platform_pipelines.ons_pay import postgres_cli as workflow
+from data_platform_pipelines.ons_pay.refresh import RefreshSource
 from test_ons_pay_refresh import _source
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.orchestration import ons_pay_postgres_cli as workflow
-from data_platform_lab.orchestration.ons_pay_refresh import RefreshSource
 
 
 def arguments(tmp_path: Path, source: RefreshSource) -> list[str]:
@@ -60,7 +60,9 @@ def test_preview_has_no_clients_network_or_filesystem_changes(
     monkeypatch.setattr(workflow, "refresh_ons_pay", forbidden)
     monkeypatch.setattr(workflow, "LocalBlobStore", forbidden)
     monkeypatch.setattr("psycopg.connect", forbidden)
-    monkeypatch.setattr("data_platform_lab.storage.config.S3Storage.open", forbidden)
+    monkeypatch.setattr(
+        "data_platform_connectors.object_storage.selection.S3Storage.open", forbidden
+    )
     monkeypatch.setattr("urllib.request.urlopen", forbidden)
     before = _snapshot(tmp_path)
     platform_main(["ons-pay-postgres", *argv])

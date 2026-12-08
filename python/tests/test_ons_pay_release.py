@@ -8,13 +8,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from data_platform_pipelines.ons_pay.api import create_app
+from data_platform_pipelines.ons_pay.catalog import CuratedCatalog, VintageKey
+from data_platform_pipelines.ons_pay.release_store import ReleaseError, ReleaseStore
 from fastapi.testclient import TestClient
 from test_ons_pay_serving import COMMIT_A, COMMIT_B, PAY_CSV, _curate, _pin
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.serving.api import create_app
-from data_platform_lab.serving.catalog import CuratedCatalog, VintageKey
-from data_platform_lab.serving.release_store import ReleaseError, ReleaseStore
 
 
 def _key(receipt: dict[str, object]) -> VintageKey:
@@ -267,7 +267,8 @@ def test_failed_pointer_swap_keeps_old_release_and_allows_retry(
     assert before is not None
     with (
         patch(
-            "data_platform_lab.serving.release_store.os.replace", side_effect=OSError("power loss")
+            "data_platform_pipelines.ons_pay.release_store.os.replace",
+            side_effect=OSError("power loss"),
         ),
         pytest.raises(ReleaseError, match="cannot atomically publish"),
     ):

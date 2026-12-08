@@ -14,13 +14,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
-from data_platform_lab.orchestration import local_run_guard as guard
+from data_platform_pipelines.orchestration import run_guard as guard
 
 _CHILD = """
 import sys
 from pathlib import Path
-from data_platform_lab.orchestration.local_run_guard import guard_local_roots, LocalRunBusyError
+from data_platform_pipelines.orchestration.run_guard import guard_local_roots, LocalRunBusyError
 try:
     with guard_local_roots([Path(value) for value in sys.argv[2:]]):
         print('acquired', flush=True)

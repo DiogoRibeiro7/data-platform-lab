@@ -6,6 +6,23 @@ import io
 from datetime import UTC, date, datetime
 
 import pytest
+from data_platform_connectors.cli.google import quota_gate
+from data_platform_connectors.cli.support import Rejected
+from data_platform_connectors.document.publication import LEDGER
+from data_platform_connectors.google import quota
+from data_platform_connectors.google.bigquery import BigQueryAdapter
+from data_platform_connectors.google.firestore import FirestoreAdapter
+from data_platform_connectors.google.publication import (
+    LEDGER_COLLECTION,
+    ExpiredPublicationError,
+    TablePlan,
+    ledger_entries,
+    publish,
+    reverify,
+)
+from data_platform_connectors.google.settings import resolve_bigquery, resolve_firestore
+from data_platform_core.config.providers import Basis, Measurement
+from data_platform_lakehouse.archive.source import PublicationError, SourceTable
 from gcp_fakes import (
     ENVIRON,
     FakeBigQueryClient,
@@ -16,23 +33,7 @@ from gcp_fakes import (
     named_error,
 )
 
-from data_platform_lab.config.gcp import resolve_bigquery, resolve_firestore
-from data_platform_lab.config.providers import Basis, Measurement
-from data_platform_lab.documents.publication import LEDGER
-from data_platform_lab.gcp import quota
-from data_platform_lab.gcp.bigquery import BigQueryAdapter
-from data_platform_lab.gcp.cli import quota_gate
-from data_platform_lab.gcp.firestore import FirestoreAdapter
-from data_platform_lab.gcp.publication import (
-    LEDGER_COLLECTION,
-    ExpiredPublicationError,
-    TablePlan,
-    ledger_entries,
-    publish,
-    reverify,
-)
-from data_platform_lab.publishing.cli_support import Rejected
-from data_platform_lab.publishing.source import PublicationError, SourceTable
+import data_platform_lab  # noqa: F401 - composition root: registers the lab's providers
 
 PARQUET = "46017fc300895d866218b54ccb488f940d0ba95d75e8f3baca7da0fa8db9b481"
 COLUMNS = (

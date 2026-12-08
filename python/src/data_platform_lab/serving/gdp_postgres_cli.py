@@ -25,7 +25,10 @@ from data_platform_pipelines.gdp_resilience.postgres import publish as publish
 from data_platform_pipelines.gdp_resilience.postgres import schema_sha256 as schema_sha256
 from data_platform_pipelines.gdp_resilience.postgres_cli import main as main
 
+from data_platform_lab._deprecation import warn_moved
+
 if __name__ == "__main__":
     _pipelines.main()
 else:
+    warn_moved(__name__, _pipelines.__name__)
     sys.modules[__name__] = _pipelines

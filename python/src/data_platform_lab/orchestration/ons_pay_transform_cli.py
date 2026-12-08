@@ -30,7 +30,10 @@ from data_platform_pipelines.ons_pay.transform import (
 from data_platform_pipelines.ons_pay.transform import transform_ons_pay as transform_ons_pay
 from data_platform_pipelines.ons_pay.transform_cli import main as main
 
+from data_platform_lab._deprecation import warn_moved
+
 if __name__ == "__main__":
     _pipelines.main()
 else:
+    warn_moved(__name__, _pipelines.__name__)
     sys.modules[__name__] = _pipelines

@@ -7,16 +7,15 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime
 
 import pytest
-
-from data_platform_lab.documents.contracts import DocumentContract
-from data_platform_lab.documents.publication import (
+from data_platform_connectors.document.publication import (
     LEDGER,
     Document,
     DocumentPlan,
     publish,
     verify,
 )
-from data_platform_lab.publishing.source import PublicationError, SourceTable
+from data_platform_core.documents.contracts import DocumentContract
+from data_platform_lakehouse.archive.source import PublicationError, SourceTable
 
 CATALOG = "a" * 64
 PARQUET = "0c70515b85fc1d1535afeeae452cc4f67bf649c73b93c942c63453b085e7d1a4"

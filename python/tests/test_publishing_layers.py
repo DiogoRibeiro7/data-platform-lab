@@ -17,18 +17,19 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from data_platform_connectors import parquet as parquet_rows
+from data_platform_connectors.cli import motherduck as motherduck_cli
+from data_platform_connectors.cli.google_runtime import run
+from data_platform_connectors.cli.motherduck import install_parquet_exporter
+from data_platform_connectors.cli.support import install_source_resolver, pinned_source
+from data_platform_connectors.cli.tidb import main as tidb_main
+from data_platform_connectors.relational.mysql import publication as mysql_publication
+from data_platform_core import tables
+from data_platform_lakehouse.archive import source
+from data_platform_lakehouse.archive.catalogue import ResearchDataError
+from data_platform_lakehouse.parquet import export
 
-from data_platform_lab import parquet_rows, tables
-from data_platform_lab.analytical import export
 from data_platform_lab.cli.main import _COMMANDS
-from data_platform_lab.gcp.runtime import run
-from data_platform_lab.motherduck import cli as motherduck_cli
-from data_platform_lab.motherduck.cli import install_parquet_exporter
-from data_platform_lab.mysql import publication as mysql_publication
-from data_platform_lab.publishing import source
-from data_platform_lab.publishing.cli_support import install_source_resolver, pinned_source
-from data_platform_lab.research.catalog import ResearchDataError
-from data_platform_lab.tidb.cli import main as tidb_main
 
 CATALOG = "c" * 64
 PARQUET = "0" * 64
@@ -43,22 +44,22 @@ SOURCE = tables.SourceTable(
 )
 # Modules bound for core or connectors: neither may import the lakehouse modules below.
 LOWER_LAYERS = (
-    "data_platform_lab.documents.contracts",
-    "data_platform_lab.documents.publication",
-    "data_platform_lab.gcp.cli",
-    "data_platform_lab.gcp.publication",
-    "data_platform_lab.gcp.runtime",
-    "data_platform_lab.mongodb.cli",
-    "data_platform_lab.motherduck.cli",
-    "data_platform_lab.motherduck.publication",
-    "data_platform_lab.mysql.publication",
-    "data_platform_lab.parquet_rows",
-    "data_platform_lab.publishing.cli_support",
-    "data_platform_lab.tidb.cli",
+    "data_platform_core.documents.contracts",
+    "data_platform_connectors.document.publication",
+    "data_platform_connectors.cli.google",
+    "data_platform_connectors.google.publication",
+    "data_platform_connectors.cli.google_runtime",
+    "data_platform_connectors.cli.mongodb",
+    "data_platform_connectors.cli.motherduck",
+    "data_platform_connectors.analytical.motherduck.publication",
+    "data_platform_connectors.relational.mysql.publication",
+    "data_platform_connectors.parquet",
+    "data_platform_connectors.cli.support",
+    "data_platform_connectors.cli.tidb",
 )
 LAKEHOUSE = (
-    "data_platform_lab.analytical.export",
-    "data_platform_lab.publishing.source",
+    "data_platform_lakehouse.parquet.export",
+    "data_platform_lakehouse.archive.source",
     "data_platform_lab.research",
 )
 
@@ -93,7 +94,7 @@ def no_services() -> Iterator[None]:
 
 
 def test_tables_imports_only_the_standard_library() -> None:
-    imported = {name.split(".")[0] for name in _imports("data_platform_lab.tables")}
+    imported = {name.split(".")[0] for name in _imports("data_platform_core.tables")}
     assert imported <= set(sys.stdlib_module_names)
 
 

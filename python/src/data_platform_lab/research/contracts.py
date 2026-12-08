@@ -22,4 +22,7 @@ from data_platform_lakehouse.archive.catalogue import hash_value as hash_value
 from data_platform_lakehouse.archive.catalogue import read_file as read_file
 from data_platform_lakehouse.archive.catalogue import sha256 as sha256
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _access.__name__)
 sys.modules[__name__] = _access

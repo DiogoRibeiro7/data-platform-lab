@@ -7,15 +7,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
-from data_platform_lab.config import cloudflare
-from data_platform_lab.config.errors import ConfigurationError
-from data_platform_lab.config.object_storage import (
+from data_platform_connectors.object_storage import r2 as cloudflare
+from data_platform_connectors.object_storage.roles import (
     ROLES,
     StorageRole,
     describe_roles,
     resolve_object_store,
 )
+from data_platform_core.config.errors import ConfigurationError
 
 ACCOUNT = "0123456789abcdef0123456789abcdef"
 OTHER_ACCOUNT = "f" * 32
@@ -135,7 +134,7 @@ def test_explicit_arguments_win() -> None:
 )
 def test_shapes_are_validated_before_any_client(override: dict[str, str], invalid: str) -> None:
     with (
-        patch("data_platform_lab.storage.s3.S3BlobStore.from_boto3") as constructor,
+        patch("data_platform_connectors.object_storage.s3.S3BlobStore.from_boto3") as constructor,
         pytest.raises(ConfigurationError) as error,
     ):
         resolve_object_store(StorageRole.CURATED_PUBLISH, environ=_curated(**override)).open()
@@ -215,7 +214,7 @@ def test_files_supply_canonical_names_but_never_legacy_credentials(tmp_path: Pat
 
 def test_open_reveals_credentials_only_to_the_adapter() -> None:
     resolved = resolve_object_store(StorageRole.CURATED_PUBLISH, environ=_curated())
-    with patch("data_platform_lab.storage.s3.S3BlobStore.from_boto3") as constructor:
+    with patch("data_platform_connectors.object_storage.s3.S3BlobStore.from_boto3") as constructor:
         resolved.open()
     constructor.assert_called_once_with(
         bucket="example-curated-bucket",

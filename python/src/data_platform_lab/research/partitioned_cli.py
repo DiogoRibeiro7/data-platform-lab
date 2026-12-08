@@ -31,7 +31,10 @@ from data_platform_lakehouse.archive.partitioned import prepare_partitioned as p
 from data_platform_lakehouse.archive.partitioned import publish_partitioned as publish_partitioned
 from data_platform_lakehouse.archive.partitioned_cli import main as main
 
+from data_platform_lab._deprecation import warn_moved
+
 if __name__ == "__main__":
     _lakehouse.main()
 else:
+    warn_moved(__name__, _lakehouse.__name__)
     sys.modules[__name__] = _lakehouse

@@ -18,4 +18,7 @@ from dataexcept import DependencyError as DependencyError
 from dataexcept import OperationTimeoutError as OperationTimeoutError
 from dataexcept import ServiceConnectionError as ServiceConnectionError
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

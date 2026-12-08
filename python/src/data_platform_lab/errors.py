@@ -12,4 +12,7 @@ import sys
 import data_platform_core.errors as _core
 from data_platform_core.errors import Rejected as Rejected
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _core.__name__)
 sys.modules[__name__] = _core

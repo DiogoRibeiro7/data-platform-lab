@@ -14,4 +14,7 @@ from data_platform_core.config.secrets import REDACTED as REDACTED
 from data_platform_core.config.secrets import Secret as Secret
 from data_platform_core.config.secrets import redact as redact
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _core.__name__)
 sys.modules[__name__] = _core

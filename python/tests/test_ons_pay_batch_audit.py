@@ -5,10 +5,9 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
-
-from data_platform_lab.observability import ons_pay_batch_audit as records
-from data_platform_lab.observability import ons_pay_monitor as monitor
-from data_platform_lab.observability import ons_pay_transform_audits as audits
+from data_platform_pipelines.ons_pay.monitoring import batch_audit as records
+from data_platform_pipelines.ons_pay.monitoring import monitor as monitor
+from data_platform_pipelines.ons_pay.monitoring import transform_audits as audits
 
 
 def test_monitor_and_transform_reader_share_one_record_and_error_type() -> None:

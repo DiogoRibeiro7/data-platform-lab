@@ -22,19 +22,13 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from data_platform_lab.ingestion.csv_pipeline import (
-    deduplicate,
-    read_csv_file,
-    standardize_headers,
-    trim_fields,
-)
-from data_platform_lab.manifest import write_manifest
-from data_platform_lab.observability.tracker import (
+from data_platform_core.manifest import write_manifest
+from data_platform_core.observability.tracker import (
     RunTracker,
     format_run_metadata,
     metadata_to_dict,
 )
-from data_platform_lab.validation.rules import (
+from data_platform_core.validation.rules import (
     Severity,
     check_allowed_values,
     check_date_format,
@@ -43,7 +37,14 @@ from data_platform_lab.validation.rules import (
     check_required_columns,
     check_unique,
 )
-from data_platform_lab.validation.runner import run_validation
+from data_platform_core.validation.runner import run_validation
+
+from data_platform_lab.ingestion.csv_pipeline import (
+    deduplicate,
+    read_csv_file,
+    standardize_headers,
+    trim_fields,
+)
 
 logger = logging.getLogger(__name__)
 

@@ -5,8 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
-from data_platform_lab.serving.publish_cli import (
+from data_platform_pipelines.ons_pay.publish_cli import (
     _ConfigurationError,
     _neon_connection_urls,
     _postgres_address,

@@ -20,13 +20,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from data_platform_connectors.analytical.engine import AnalyticalEngine, Policy
+from data_platform_connectors.analytical.motherduck.settings import MotherDuckSettings
+from data_platform_connectors.cli import motherduck as cli
+from data_platform_connectors.cli.motherduck import main
+from data_platform_lakehouse.archive.source import SourceTable
 
-from data_platform_lab.analytical.engine import AnalyticalEngine, Policy
 from data_platform_lab.cli.main import _COMMANDS
-from data_platform_lab.config.motherduck import MotherDuckSettings
-from data_platform_lab.motherduck import cli
-from data_platform_lab.motherduck.cli import main
-from data_platform_lab.publishing.source import SourceTable
 
 duckdb = pytest.importorskip("duckdb")
 pytest.importorskip("pyarrow")

@@ -9,12 +9,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from test_ons_pay_curation import _ingested_fixture
-from test_ons_pay_s3_live import garage as garage
-
-from data_platform_lab.curation.ons_pay import curate_ons_pay
-from data_platform_lab.research.adapters import from_ons
-from data_platform_lab.research.catalog import (
+from data_platform_lakehouse.archive.catalogue import (
     ARTIFACT_PREFIX,
     CATALOG_PREFIX,
     DataCatalog,
@@ -22,6 +17,11 @@ from data_platform_lab.research.catalog import (
     publish_catalogue,
     sha256,
 )
+from data_platform_pipelines.archive.adapters import from_ons
+from data_platform_pipelines.ons_pay.curation import curate_ons_pay
+from test_ons_pay_curation import _ingested_fixture
+from test_ons_pay_s3_live import garage as garage
+
 from data_platform_lab.storage import S3BlobStore
 
 pytestmark = pytest.mark.skipif(

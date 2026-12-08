@@ -7,10 +7,9 @@ import json
 from pathlib import Path
 
 import pytest
-
-from data_platform_lab.curation.generic import CurationError, curate, read_plan
-from data_platform_lab.research.inventory import Inventory, InventoryFile
-from data_platform_lab.research.raw import RawPin, RawResolver
+from data_platform_lakehouse.curation.generic import CurationError, curate, read_plan
+from data_platform_lakehouse.raw.inventory import Inventory, InventoryFile
+from data_platform_lakehouse.raw.mirror import RawPin, RawResolver
 
 
 def _run(

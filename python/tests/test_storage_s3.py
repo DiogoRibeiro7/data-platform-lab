@@ -163,7 +163,7 @@ def test_s3_broken_config_factory_is_dependency_error(monkeypatch: pytest.Monkey
             return SimpleNamespace(Config=broken_config)
         raise AssertionError(name)
 
-    monkeypatch.setattr("data_platform_lab.storage.s3.import_module", fake_import)
+    monkeypatch.setattr("data_platform_connectors.object_storage.s3.import_module", fake_import)
 
     with pytest.raises(DependencyError, match="Config construction failed") as error:
         S3BlobStore.from_boto3(bucket="platform")

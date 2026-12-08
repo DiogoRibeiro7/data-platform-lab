@@ -12,10 +12,10 @@ from typing import BinaryIO
 from unittest.mock import patch
 
 import pytest
+from data_platform_lakehouse.raw.inventory import read_inventory, reconcile
+from data_platform_lakehouse.raw.inventory_cli import main
+from data_platform_lakehouse.raw.mirror import RawDataError
 
-from data_platform_lab.research.inventory import read_inventory, reconcile
-from data_platform_lab.research.inventory_cli import main
-from data_platform_lab.research.raw import RawDataError
 from data_platform_lab.storage import StoredObject
 
 _COMMIT = "a" * 40
@@ -185,7 +185,7 @@ def test_cli_emits_report_on_incomplete_inventory(
     catalog = _write(tmp_path / "catalog.json", _catalog("first"))
     with (
         patch(
-            "data_platform_lab.research.inventory_cli.open_registry_mirror",
+            "data_platform_lakehouse.raw.inventory_cli.open_registry_mirror",
             return_value=Mirror({}),
         ),
         pytest.raises(SystemExit) as exc,

@@ -16,4 +16,7 @@ from data_platform_core.tables import SourceTable as SourceTable
 from data_platform_core.tables import canonical_sha256 as canonical_sha256
 from data_platform_core.tables import canonical_value as canonical_value
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _core.__name__)
 sys.modules[__name__] = _core

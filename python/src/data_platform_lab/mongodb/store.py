@@ -21,4 +21,7 @@ from data_platform_connectors.document.mongodb.store import sanitise as sanitise
 from data_platform_connectors.document.publication import LEDGER as LEDGER
 from data_platform_connectors.document.publication import Document as Document
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

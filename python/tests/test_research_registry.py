@@ -11,22 +11,19 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from data_platform_core.config.extensions import ExtensionPoint, RegistryError
+from data_platform_lakehouse.archive import catalogue as catalog
+from data_platform_lakehouse.archive import cli, registry
+from data_platform_lakehouse.archive.catalogue import canonical, parse_manifest, sha256
+from data_platform_lakehouse.archive.generic import parse_generic_manifest
+from data_platform_lakehouse.archive.models_v1 import DEFINITIONS, unit
+from data_platform_lakehouse.archive.registry import Definition
+from data_platform_lakehouse.raw import extensions as raw_extensions
+from data_platform_pipelines.archive import adapters_cli
 
 import data_platform_lab
-from data_platform_lab.config.extensions import ExtensionPoint, RegistryError
-from data_platform_lab.research import (
-    adapters_cli,
-    catalog,
-    cli,
-    contracts_cli,
-    raw_contracts_cli,
-    raw_extensions,
-    registry,
-)
-from data_platform_lab.research.catalog import canonical, parse_manifest, sha256
-from data_platform_lab.research.definitions import DEFINITIONS, describe_models, unit
-from data_platform_lab.research.generic_archive import parse_generic_manifest
-from data_platform_lab.research.registry import Definition
+from data_platform_lab.research import contracts_cli, raw_contracts_cli
+from data_platform_lab.research.definitions import describe_models
 
 _PACKAGE = Path(data_platform_lab.__file__).parent
 _EXAMPLE = Definition(
@@ -40,6 +37,8 @@ _ARCHIVE = {
     "data_platform_lab.research.generic_archive",
     "data_platform_lab.research.registry",
 }
+# Every alias module imports the deprecation helper, which needs only the standard library.
+_HELPER = "data_platform_lab._deprecation"
 _FORBIDDEN = {
     "config/extensions.py": {"data_platform_lab"},
     "research/registry.py": {"data_platform_lab.research", "data_platform_lab.curation"},
@@ -68,7 +67,7 @@ def _imports(path: Path) -> set[str]:
         elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
             names.add(node.module)
             names.update(f"{node.module}.{alias.name}" for alias in node.names)
-    return names
+    return {name for name in names if not (name + ".").startswith(_HELPER + ".")}
 
 
 def _run(*arguments: str) -> subprocess.CompletedProcess[str]:
@@ -105,7 +104,8 @@ def test_archive_modules_do_not_import_their_extensions(module: str) -> None:
 def test_first_lookup_registers_what_importing_the_catalogue_used_to() -> None:
     code = """
 import sys
-from data_platform_lab.research.catalog import (
+import data_platform_lab  # the composition root the lab path imported
+from data_platform_lakehouse.archive.catalogue import (
     DatasetPin, ResearchDataError, canonical, parse_manifest, sha256
 )
 assert "data_platform_lab.research.definitions" not in sys.modules

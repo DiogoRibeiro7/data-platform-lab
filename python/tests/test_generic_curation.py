@@ -9,11 +9,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
-from data_platform_lab.curation.generic import CurationError, curate, read_plan
-from data_platform_lab.curation.generic_cli import main
-from data_platform_lab.research.inventory import Inventory, InventoryFile
-from data_platform_lab.research.raw import RawPin, RawResolver
+from data_platform_lakehouse.curation.cli import main
+from data_platform_lakehouse.curation.generic import CurationError, curate, read_plan
+from data_platform_lakehouse.raw.inventory import Inventory, InventoryFile
+from data_platform_lakehouse.raw.mirror import RawPin, RawResolver
 
 
 def _fixture(
@@ -157,7 +156,7 @@ def test_cli_plan_has_no_writes_or_network(
         ),
         encoding="utf-8",
     )
-    with patch("data_platform_lab.curation.generic_cli.open_registry_mirror") as mirror:
+    with patch("data_platform_lakehouse.curation.cli.open_registry_mirror") as mirror:
         main(
             [
                 "--recipe",

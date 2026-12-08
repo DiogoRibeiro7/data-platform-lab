@@ -10,20 +10,20 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from data_platform_pipelines.ons_pay import transform as transform
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.monitoring import transform_audits as audits
+from data_platform_pipelines.ons_pay.monitoring.monitor import (
+    MonitorError,
+    format_prometheus,
+    monitor_ons_pay,
+)
+from data_platform_pipelines.registry import fetch as registry_fetch
 from test_ons_pay_monitor import _check, _now
 from test_ons_pay_transform import _json, _loaded, _transform, _write
 from test_registry_fetch import SECRET
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.ingestion import registry_fetch
-from data_platform_lab.observability import ons_pay_transform_audits as audits
-from data_platform_lab.observability.ons_pay_monitor import (
-    MonitorError,
-    format_prometheus,
-    monitor_ons_pay,
-)
-from data_platform_lab.orchestration import ons_pay_transform as transform
-from data_platform_lab.serving.catalog import VintageKey
 from data_platform_lab.storage import LocalBlobStore
 
 

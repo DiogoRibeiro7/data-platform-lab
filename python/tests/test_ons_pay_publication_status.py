@@ -14,17 +14,20 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
+from data_platform_pipelines.ons_pay import publish_cli, publish_evidence
+from data_platform_pipelines.ons_pay.monitoring import publication_status_cli as status_cli
+from data_platform_pipelines.ons_pay.monitoring.publication_status import (
+    PublicationStatusError,
+    publication_status,
+)
+from data_platform_pipelines.ons_pay.publish_evidence import (
+    PublicationArchive,
+    PublicationEvidenceError,
+)
 from test_ons_pay_publish_baseline import _baseline
 from test_ons_pay_publish_cli import SECRET, _snapshot
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.observability import ons_pay_publication_status_cli as status_cli
-from data_platform_lab.observability.ons_pay_publication_status import (
-    PublicationStatusError,
-    publication_status,
-)
-from data_platform_lab.serving import publish_cli, publish_evidence
-from data_platform_lab.serving.publish_evidence import PublicationArchive, PublicationEvidenceError
 
 NOW = datetime(2026, 11, 9, 12, tzinfo=UTC)
 VINTAGE = {"model_version": 1, "registry_commit": "a" * 40, "source_sha256": "b" * 64}

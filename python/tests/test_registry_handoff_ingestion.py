@@ -11,13 +11,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from data_platform_pipelines.registry.handoff import HandoffError, ingest_handoff, parse_handoff
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.ingestion.registry_handoff import (
-    HandoffError,
-    ingest_handoff,
-    parse_handoff,
-)
 from data_platform_lab.storage import LocalBlobStore, S3BlobStore
 
 DATASET_ID = "fixture-events"

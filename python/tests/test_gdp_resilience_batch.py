@@ -10,16 +10,13 @@ from typing import Any
 from unittest.mock import Mock, patch
 
 import pytest
+from data_platform_pipelines.gdp_resilience import bronze as gdp_resilience_batch
+from data_platform_pipelines.gdp_resilience.bronze import execute_batch, prepare_batch, read_sources
+from data_platform_pipelines.registry import fetch as registry_fetch
+from data_platform_pipelines.registry.fetch import RegistryFetchOptions
+from data_platform_pipelines.registry.handoff import HandoffError
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.ingestion import gdp_resilience_batch, registry_fetch
-from data_platform_lab.ingestion.gdp_resilience_batch import (
-    execute_batch,
-    prepare_batch,
-    read_sources,
-)
-from data_platform_lab.ingestion.registry_fetch import RegistryFetchOptions
-from data_platform_lab.ingestion.registry_handoff import HandoffError
 from data_platform_lab.storage import LocalBlobStore
 
 ROOT = Path(__file__).resolve().parents[2]

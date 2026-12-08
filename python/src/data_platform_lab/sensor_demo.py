@@ -23,11 +23,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from data_platform_lab.manifest import write_manifest
-from data_platform_lab.observability.tracker import (
-    RunTracker,
-    format_run_metadata,
-)
+from data_platform_core.manifest import write_manifest
+from data_platform_core.observability.tracker import RunTracker, format_run_metadata
+
 from data_platform_lab.orchestration.runner import Pipeline, format_result
 
 logger = logging.getLogger(__name__)

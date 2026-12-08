@@ -7,8 +7,8 @@ import os
 from pathlib import Path
 from typing import Any
 
-from data_platform_lab.storage.local import BlobStore, LocalBlobStore
-from data_platform_lab.storage.s3 import S3BlobStore
+from data_platform_connectors.object_storage.local import BlobStore, LocalBlobStore
+from data_platform_connectors.object_storage.s3 import S3BlobStore
 
 _SMOKE_PAYLOAD = b"data-platform-lab-storage-smoke\n"
 

@@ -13,4 +13,7 @@ import data_platform_core.broker.store as _core
 from data_platform_core.broker.store import BrokerMessage as BrokerMessage
 from data_platform_core.broker.store import EventBroker as EventBroker
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _core.__name__)
 sys.modules[__name__] = _core

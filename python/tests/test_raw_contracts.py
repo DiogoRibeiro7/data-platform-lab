@@ -12,10 +12,11 @@ from typing import BinaryIO
 from unittest.mock import patch
 
 import pytest
+from data_platform_access.contracts.raw import read_raw_contract, resolve_raw_contracts
+from data_platform_lakehouse.raw.cli import main
+from data_platform_lakehouse.raw.mirror import RawDataError, RawPin, RawResolver
 
-from data_platform_lab.research.raw import RawDataError, RawPin, RawResolver
-from data_platform_lab.research.raw_cli import main
-from data_platform_lab.research.raw_contracts import read_raw_contract, resolve_raw_contracts
+import data_platform_lab  # noqa: F401 - composition root: registers the lab's raw contract resolver
 
 _COMMIT = "a" * 40
 _BASE = f"https://raw.githubusercontent.com/DiogoRibeiro7/data/{_COMMIT}/datasets/example/"
@@ -174,7 +175,7 @@ def test_cli_batch_offline_and_credential_free(
     mirror = Mirror()
     pin = RawPin(hashlib.sha256(mirror.payload).hexdigest(), len(mirror.payload))
     RawResolver(cache, mirror_factory=lambda: mirror).resolve(pin)
-    with patch("data_platform_lab.research.raw_cli.S3BlobStore.from_boto3") as constructor:
+    with patch("data_platform_lakehouse.raw.cli.S3BlobStore.from_boto3") as constructor:
         main(
             [
                 "--contract",
@@ -203,7 +204,7 @@ def test_cli_invalid_later_contract_does_not_resolve(tmp_path: Path) -> None:
     bad["layer"] = "external"
     b = _write(tmp_path / "bad.json", bad)
     with (
-        patch("data_platform_lab.research.raw_cli.S3BlobStore.from_boto3") as constructor,
+        patch("data_platform_lakehouse.raw.cli.S3BlobStore.from_boto3") as constructor,
         pytest.raises(SystemExit) as exc,
     ):
         main(

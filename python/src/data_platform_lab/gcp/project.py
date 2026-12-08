@@ -27,4 +27,7 @@ from data_platform_connectors.google.project import read_billing as read_billing
 from data_platform_connectors.google.project import read_project as read_project
 from data_platform_connectors.google.settings import GcpProject as GcpProject
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

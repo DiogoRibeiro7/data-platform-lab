@@ -19,4 +19,7 @@ from data_platform_connectors.object_storage.s3 import S3Client as S3Client
 from dataexcept import DependencyError as DependencyError
 from dataexcept import StorageError as StorageError
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

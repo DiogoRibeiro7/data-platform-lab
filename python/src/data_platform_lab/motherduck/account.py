@@ -21,4 +21,7 @@ from data_platform_connectors.analytical.motherduck.account import (
 )
 from data_platform_core.errors import Rejected as Rejected
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

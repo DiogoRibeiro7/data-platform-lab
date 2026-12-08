@@ -15,4 +15,7 @@ from data_platform_connectors.relational.mysql.types import KEY_VARCHAR as KEY_V
 from data_platform_connectors.relational.mysql.types import family as family
 from data_platform_connectors.relational.mysql.types import mysql_type as mysql_type
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

@@ -38,4 +38,7 @@ from data_platform_pipelines.gdp_resilience.gold import load_silver as load_silv
 from data_platform_pipelines.gdp_resilience.gold import prepare_gold as prepare_gold
 from data_platform_pipelines.gdp_resilience.postgres import load_gold as load_gold
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

@@ -13,8 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
-from data_platform_lab.serving.gdp_postgres import (
+from data_platform_pipelines.gdp_resilience.postgres import (
     SCHEMA,
     TABLES,
     PublicationError,
@@ -23,7 +22,7 @@ from data_platform_lab.serving.gdp_postgres import (
     prepare_publication,
     publish,
 )
-from data_platform_lab.serving.gdp_reader import GDPReader
+from data_platform_pipelines.gdp_resilience.reader import GDPReader
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("DPL_GDP_POSTGRES_LIVE") != "1",
@@ -119,10 +118,9 @@ def _independent_clients(app: Any, vintage: str, target: str) -> dict[str, bool]
 
 def test_four_table_publication_is_atomic_and_refuses_drift() -> None:
     import psycopg
+    from data_platform_pipelines.gdp_resilience.reader_api import create_app
     from fastapi.testclient import TestClient
     from psycopg.conninfo import conninfo_to_dict
-
-    from data_platform_lab.serving.gdp_reader_api import create_app
 
     evidence = Path(os.environ["DPL_GDP_TEST_EVIDENCE"])
     gold_root = Path(os.environ["DPL_GDP_TEST_GOLD_ROOT"])

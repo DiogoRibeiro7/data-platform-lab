@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 
 import pytest
+from data_platform_connectors.object_storage.local import LocalBlobStore
 
 from data_platform_lab.serving.economic_dashboard import digest, publish, retrieve
-from data_platform_lab.storage.local import LocalBlobStore
 
 
 def test_publish_replay_and_retrieve(tmp_path: Path) -> None:

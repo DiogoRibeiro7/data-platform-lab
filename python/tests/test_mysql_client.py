@@ -6,11 +6,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
-
-from data_platform_lab.config.environment import default_root
-from data_platform_lab.config.tidb import TidbRole, TidbSettings, resolve_tidb
-from data_platform_lab.mysql import client as client_module
-from data_platform_lab.mysql.client import (
+from data_platform_connectors.relational.mysql import client as client_module
+from data_platform_connectors.relational.mysql.client import (
     MySQLClient,
     MySQLError,
     ReadOnlyViolation,
@@ -21,6 +18,10 @@ from data_platform_lab.mysql.client import (
     quote_identifier,
     sanitise,
 )
+from data_platform_connectors.relational.tidb.settings import TidbRole, TidbSettings, resolve_tidb
+from data_platform_core.config.environment import default_root
+
+import data_platform_lab  # noqa: F401 - composition root: the lab's default TiDB database
 
 SERVER_TEXT = "Access denied for user 'Ab12Cd34Ef56Gh7.root'@'10.0.0.1' (using password: YES)"
 

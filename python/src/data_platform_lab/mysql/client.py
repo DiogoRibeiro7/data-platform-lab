@@ -30,4 +30,7 @@ from data_platform_connectors.relational.mysql.client import quote_identifier as
 from data_platform_connectors.relational.mysql.client import sanitise as sanitise
 from data_platform_connectors.relational.tidb.settings import TidbSettings as TidbSettings
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

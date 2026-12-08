@@ -8,14 +8,14 @@ from typing import Any
 from unittest.mock import Mock, patch
 
 import pytest
+from data_platform_pipelines.ons_pay import refresh as refresh
+from data_platform_pipelines.registry import fetch as registry_fetch
 from test_local_run_guard import _holding_roots, _probe
 from test_ons_pay_refresh_job import _job
 from test_ons_pay_remote_refresh import _args, _source
 from test_registry_fetch import Response
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.ingestion import registry_fetch
-from data_platform_lab.orchestration import ons_pay_refresh as refresh
 from data_platform_lab.storage import BlobStore, LocalBlobStore
 
 

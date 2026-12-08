@@ -24,4 +24,7 @@ from data_platform_lakehouse.raw.inventory import Inventory as Inventory
 from data_platform_lakehouse.raw.inventory import InventoryFile as InventoryFile
 from data_platform_lakehouse.raw.mirror import RawResolver as RawResolver
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _lakehouse.__name__)
 sys.modules[__name__] = _lakehouse

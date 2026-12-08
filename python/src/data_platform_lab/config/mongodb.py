@@ -46,4 +46,7 @@ from data_platform_core.config.errors import ConfigurationError as Configuration
 from data_platform_core.config.hosts import is_loopback as is_loopback
 from data_platform_core.config.secrets import Secret as Secret
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

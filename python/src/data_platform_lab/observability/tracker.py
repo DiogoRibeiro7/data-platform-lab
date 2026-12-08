@@ -18,4 +18,7 @@ from data_platform_core.observability.tracker import generate_run_id as generate
 from data_platform_core.observability.tracker import logger as logger
 from data_platform_core.observability.tracker import metadata_to_dict as metadata_to_dict
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _core.__name__)
 sys.modules[__name__] = _core

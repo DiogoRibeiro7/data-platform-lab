@@ -15,4 +15,7 @@ from data_platform_connectors.parquet import read_parquet_rows as read_parquet_r
 from data_platform_core.tables import PublicationError as PublicationError
 from data_platform_core.tables import Row as Row
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

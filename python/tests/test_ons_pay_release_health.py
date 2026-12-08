@@ -10,19 +10,19 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
-from fastapi.testclient import TestClient
-from test_ons_pay_refresh import PAY_CSV, _source
-
-from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.observability.ons_pay_release_health import (
+from data_platform_pipelines.ons_pay.api import create_app
+from data_platform_pipelines.ons_pay.catalog import CuratedCatalog, VintageKey
+from data_platform_pipelines.ons_pay.monitoring.release_health import (
     ReleaseHealthError,
     assess_ons_pay_release,
     format_release_prometheus,
 )
-from data_platform_lab.orchestration.ons_pay_refresh import RefreshResult, refresh_ons_pay
-from data_platform_lab.serving.api import create_app
-from data_platform_lab.serving.catalog import CuratedCatalog, VintageKey
-from data_platform_lab.serving.release_store import ReleaseError, ReleaseState, ReleaseStore
+from data_platform_pipelines.ons_pay.refresh import RefreshResult, refresh_ons_pay
+from data_platform_pipelines.ons_pay.release_store import ReleaseError, ReleaseState, ReleaseStore
+from fastapi.testclient import TestClient
+from test_ons_pay_refresh import PAY_CSV, _source
+
+from data_platform_lab.cli.main import main as platform_main
 from data_platform_lab.storage import LocalBlobStore
 
 ONE_MORE_MISSING = PAY_CSV.replace("2022-04-01,100,Pounds,£,90,110,,", "2022-04-01,,Pounds,£,,,x,")

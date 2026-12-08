@@ -27,7 +27,10 @@ from data_platform_pipelines.research_refresh.refresh import read_job as read_jo
 from data_platform_pipelines.research_refresh.refresh import refresh as refresh
 from data_platform_pipelines.research_refresh.refresh import verify_refresh as verify_refresh
 
+from data_platform_lab._deprecation import warn_moved
+
 if __name__ == "__main__":
     _pipelines.main()
 else:
+    warn_moved(__name__, _pipelines.__name__)
     sys.modules[__name__] = _pipelines

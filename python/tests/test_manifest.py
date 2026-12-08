@@ -7,8 +7,7 @@ import re
 from pathlib import Path
 
 from conftest import write_csv_text
-
-from data_platform_lab.manifest import (
+from data_platform_core.manifest import (
     MANIFEST_REQUIRED_KEYS,
     generate_run_id,
     read_manifest,

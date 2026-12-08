@@ -6,12 +6,9 @@ from datetime import date
 from typing import Any
 
 import pytest
-from gcp_fakes import ENVIRON, FakeFirestoreClient, FakeFirestoreModule, FakeTransport
-
-from data_platform_lab.config.gcp import resolve_firestore
-from data_platform_lab.documents.publication import LEDGER, DocumentPlan, publish
-from data_platform_lab.gcp.errors import GcpError, GcpPolicyError
-from data_platform_lab.gcp.firestore import (
+from data_platform_connectors.document.publication import LEDGER, DocumentPlan, publish
+from data_platform_connectors.google.errors import GcpError, GcpPolicyError
+from data_platform_connectors.google.firestore import (
     CONTRACTS,
     MAX_DEPTH,
     DocumentRejectedError,
@@ -22,7 +19,9 @@ from data_platform_lab.gcp.firestore import (
     estimated_storage,
     value_size,
 )
-from data_platform_lab.publishing.source import SourceTable
+from data_platform_connectors.google.settings import resolve_firestore
+from data_platform_lakehouse.archive.source import SourceTable
+from gcp_fakes import ENVIRON, FakeFirestoreClient, FakeFirestoreModule, FakeTransport
 
 PARQUET = "0c70515b85fc1d1535afeeae452cc4f67bf649c73b93c942c63453b085e7d1a4"
 

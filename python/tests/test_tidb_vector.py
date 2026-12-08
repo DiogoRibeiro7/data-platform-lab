@@ -5,8 +5,7 @@ from __future__ import annotations
 import math
 
 import pytest
-
-from data_platform_lab.tidb import vector
+from data_platform_connectors.relational.tidb import vector
 
 
 def test_literals_round_trip() -> None:

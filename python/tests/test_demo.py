@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from data_platform_core.manifest import validate_manifest
+from data_platform_core.observability.tracker import metadata_to_dict
+
 from data_platform_lab.demo import run_demo
-from data_platform_lab.manifest import validate_manifest
-from data_platform_lab.observability.tracker import metadata_to_dict
 
 SAMPLE_DIR = Path(__file__).parent.parent.parent / "data" / "sample"
 

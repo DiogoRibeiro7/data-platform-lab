@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from data_platform_lab.validation.rules import (
+from data_platform_core.validation.rules import (
     CheckResult,
     Severity,
     check_allowed_values,
@@ -12,10 +12,7 @@ from data_platform_lab.validation.rules import (
     check_required_columns,
     check_unique,
 )
-from data_platform_lab.validation.runner import (
-    format_report,
-    run_validation,
-)
+from data_platform_core.validation.runner import format_report, run_validation
 
 # ---------------------------------------------------------------------------
 # Shared test data

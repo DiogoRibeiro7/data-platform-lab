@@ -38,4 +38,7 @@ from data_platform_pipelines.orchestration.run_guard import LocalRunBusyError as
 from data_platform_pipelines.orchestration.run_guard import LocalRunGuardError as LocalRunGuardError
 from data_platform_pipelines.orchestration.run_guard import guard_local_roots as guard_local_roots
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

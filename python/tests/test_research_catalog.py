@@ -7,11 +7,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from test_ons_pay_curation import _ingested_fixture
-
-from data_platform_lab.curation.ons_pay import curate_ons_pay
-from data_platform_lab.research.adapters import from_ons
-from data_platform_lab.research.catalog import (
+from data_platform_access.contracts.article import read_contract, resolve_contract
+from data_platform_lakehouse.archive.catalogue import (
     ARTIFACT_PREFIX,
     CATALOG_PREFIX,
     DataCatalog,
@@ -21,9 +18,13 @@ from data_platform_lab.research.catalog import (
     publish_catalogue,
     sha256,
 )
-from data_platform_lab.research.cli import main
-from data_platform_lab.research.contracts import read_contract, resolve_contract
-from data_platform_lab.research.definitions import DEFINITIONS, describe_models
+from data_platform_lakehouse.archive.cli import main
+from data_platform_lakehouse.archive.models_v1 import DEFINITIONS
+from data_platform_pipelines.archive.adapters import from_ons
+from data_platform_pipelines.ons_pay.curation import curate_ons_pay
+from test_ons_pay_curation import _ingested_fixture
+
+from data_platform_lab.research.definitions import describe_models
 from data_platform_lab.storage import LocalBlobStore
 
 pytest.importorskip("duckdb")
@@ -67,7 +68,7 @@ def test_ons_archive_search_pin_and_offline_cache(tmp_path: Path) -> None:
     assert resolved.selected_columns == pin.columns
     offline = DataCatalog(root)
     with patch(
-        "data_platform_lab.research.catalog._read",
+        "data_platform_lakehouse.archive.catalogue._read",
         side_effect=AssertionError("unexpected archive read"),
     ):
         assert offline.load(pin).path == resolved.path
@@ -101,7 +102,7 @@ def test_article_contract_selects_exact_artifact_and_alias(tmp_path: Path) -> No
     resolved = resolve_contract(catalog, read_contract(path))
     assert resolved["contract_sha256"] == sha256(path.read_bytes())
     # The independent CLI consumes exactly the same contract.
-    with patch("data_platform_lab.research.cli._store", return_value=None):
+    with patch("data_platform_lakehouse.archive.cli._store", return_value=None):
         main(["resolve", "--contract", str(path), "--cache-root", str(catalog.cache_root)])
     document["datasets"][0]["parquet_sha256"] = "f" * 64
     path.write_bytes(canonical(document))

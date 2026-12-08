@@ -9,17 +9,8 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-
-from data_platform_lab.curation import gdp_silver_decode as decode
-from data_platform_lab.curation.gdp_silver import (
-    EUROSTAT_COLUMNS,
-    EUROSTAT_KEY,
-    _connect,
-    prepare_silver,
-    verified_files,
-    write_parquet,
-)
-from data_platform_lab.curation.gdp_silver_decode import (
+from data_platform_pipelines.gdp_resilience import decode as decode
+from data_platform_pipelines.gdp_resilience.decode import (
     A10,
     A64,
     CWON,
@@ -29,6 +20,15 @@ from data_platform_lab.curation.gdp_silver_decode import (
     eurostat_rows,
     world_bank_rows,
 )
+from data_platform_pipelines.gdp_resilience.silver import (
+    EUROSTAT_COLUMNS,
+    EUROSTAT_KEY,
+    _connect,
+    prepare_silver,
+    verified_files,
+    write_parquet,
+)
+
 from data_platform_lab.storage import LocalBlobStore
 
 COMMIT = "a" * 40

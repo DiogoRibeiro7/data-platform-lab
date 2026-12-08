@@ -23,27 +23,28 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from data_platform_lab.curation.ons_pay import DATASET_ID, MODEL_VERSION, curate_ons_pay
-from data_platform_lab.ingestion.registry_handoff import ingest_handoff
-from data_platform_lab.serving.catalog import CatalogError, VintageKey, VintageNotFound
-from data_platform_lab.serving.publish_evidence import PublicationArchive
-from data_platform_lab.serving.publish_plan import (
+from data_platform_pipelines.ons_pay.catalog import CatalogError, VintageKey, VintageNotFound
+from data_platform_pipelines.ons_pay.curation import DATASET_ID, MODEL_VERSION, curate_ons_pay
+from data_platform_pipelines.ons_pay.publish_evidence import PublicationArchive
+from data_platform_pipelines.ons_pay.publish_plan import (
     PublishPlan,
     PublishPlanError,
     TableName,
     plan_ons_pay_publishing,
 )
-from data_platform_lab.serving.publish_reconcile import (
+from data_platform_pipelines.ons_pay.publish_reconcile import (
     ReconciliationReport,
     reconcile_mongodb,
     reconcile_postgres,
 )
-from data_platform_lab.serving.publish_sinks import (
+from data_platform_pipelines.ons_pay.publish_sinks import (
     PublishReceipt,
     SinkName,
     publish_mongodb,
     publish_postgres,
 )
+from data_platform_pipelines.registry.handoff import ingest_handoff
+
 from data_platform_lab.storage import LocalBlobStore
 
 _SOURCE_PATH = f"datasets/{DATASET_ID}/raw/gross-median-weekly-pay.csv"

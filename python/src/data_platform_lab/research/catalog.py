@@ -51,4 +51,7 @@ from data_platform_lakehouse.archive.catalogue import sha256 as sha256
 from data_platform_lakehouse.archive.registry import Definition as Definition
 from data_platform_lakehouse.archive.registry import columns as columns
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _lakehouse.__name__)
 sys.modules[__name__] = _lakehouse

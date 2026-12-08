@@ -37,4 +37,7 @@ from data_platform_pipelines.registry.fetch import ingest_registry_fetch as inge
 from data_platform_pipelines.registry.handoff import ingest_handoff as ingest_handoff
 from data_platform_pipelines.registry.handoff import parse_handoff as parse_handoff
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

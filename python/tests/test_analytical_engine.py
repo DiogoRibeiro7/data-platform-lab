@@ -8,9 +8,8 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-
-from data_platform_lab.analytical import engine as engine_module
-from data_platform_lab.analytical.engine import (
+from data_platform_connectors.analytical import engine as engine_module
+from data_platform_connectors.analytical.engine import (
     DEFAULT_POLICY,
     AnalyticalEngine,
     AnalyticalError,
@@ -20,9 +19,12 @@ from data_platform_lab.analytical.engine import (
     quote,
     sanitise,
 )
-from data_platform_lab.analytical.export import ExportError, export_parquet
-from data_platform_lab.config.environment import default_root
-from data_platform_lab.config.motherduck import MotherDuckSettings, resolve_motherduck
+from data_platform_connectors.analytical.motherduck.settings import (
+    MotherDuckSettings,
+    resolve_motherduck,
+)
+from data_platform_core.config.environment import default_root
+from data_platform_lakehouse.parquet.export import ExportError, export_parquet
 
 pytest.importorskip("duckdb")
 

@@ -84,4 +84,7 @@ from data_platform_connectors.document.mongodb.store import guard as guard
 from data_platform_connectors.providers.registry import provider as provider
 from data_platform_core.config.providers import Capability as Capability
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

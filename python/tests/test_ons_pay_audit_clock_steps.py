@@ -20,6 +20,15 @@ from types import ModuleType
 from unittest.mock import Mock, patch
 
 import pytest
+from data_platform_pipelines.ons_pay import curation as curation
+from data_platform_pipelines.ons_pay import refresh as refresh
+from data_platform_pipelines.ons_pay import transform as transform
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.monitoring import job_status as status
+from data_platform_pipelines.ons_pay.monitoring.batch_audit import MonitorError
+from data_platform_pipelines.ons_pay.monitoring.monitor import monitor_ons_pay
+from data_platform_pipelines.ons_pay.monitoring.transform_audits import read_transform_audits
+from data_platform_pipelines.ons_pay.publish_evidence import PublicationArchive
 from test_ons_pay_job_status import _execute, _retime
 from test_ons_pay_monitor import _check
 from test_ons_pay_refresh_job import _job, _write
@@ -28,15 +37,6 @@ from test_registry_fetch import Response
 
 from data_platform_lab import ons_pay_demo as demo
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.curation import ons_pay as curation
-from data_platform_lab.observability import ons_pay_job_status as status
-from data_platform_lab.observability.ons_pay_batch_audit import MonitorError
-from data_platform_lab.observability.ons_pay_monitor import monitor_ons_pay
-from data_platform_lab.observability.ons_pay_transform_audits import read_transform_audits
-from data_platform_lab.orchestration import ons_pay_refresh as refresh
-from data_platform_lab.orchestration import ons_pay_transform as transform
-from data_platform_lab.serving.catalog import VintageKey
-from data_platform_lab.serving.publish_evidence import PublicationArchive
 
 _JUST_BEYOND = timedelta(microseconds=1)
 

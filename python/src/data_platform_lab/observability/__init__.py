@@ -15,8 +15,7 @@ from data_platform_core.observability import (
     generate_run_id,
     metadata_to_dict,
 )
-
-from data_platform_lab.observability import tracker as tracker
+from data_platform_core.observability import tracker as tracker
 
 __all__ = [
     "RunMetadata",

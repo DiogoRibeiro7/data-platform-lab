@@ -6,11 +6,10 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-
-from data_platform_lab.serving import postgres_service as service
-from data_platform_lab.serving.postgres_service import ColumnDefinition
-from data_platform_lab.serving.publish_plan import _NULLABLE_FIELDS, _TABLES
-from data_platform_lab.serving.publish_sinks import _SQL_TYPES, postgres_service_tables
+from data_platform_pipelines.ons_pay.publish_plan import _NULLABLE_FIELDS, _TABLES
+from data_platform_pipelines.ons_pay.publish_sinks import _SQL_TYPES, postgres_service_tables
+from data_platform_pipelines.serving import postgres_service as service
+from data_platform_pipelines.serving.postgres_service import ColumnDefinition
 
 
 def test_service_defaults_equal_the_ons_publisher_definitions() -> None:

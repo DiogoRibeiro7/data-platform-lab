@@ -7,10 +7,12 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-
-from data_platform_lab.config.neon import NeonEnvironmentError, neon_connection_urls
-from data_platform_lab.serving import publish_cli
-from data_platform_lab.serving.postgres_service_cli import main as service_main
+from data_platform_connectors.relational.postgresql.neon import (
+    NeonEnvironmentError,
+    neon_connection_urls,
+)
+from data_platform_pipelines.ons_pay import publish_cli
+from data_platform_pipelines.serving.postgres_service_cli import main as service_main
 
 SECRET = "postgresql://user:private-password@private.example.org/database"
 

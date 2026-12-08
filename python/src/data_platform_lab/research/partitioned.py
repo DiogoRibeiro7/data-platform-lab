@@ -40,4 +40,7 @@ from data_platform_lakehouse.curation.generic import validate_silver_rows as val
 from data_platform_lakehouse.raw.mirror import RawPin as RawPin
 from data_platform_lakehouse.raw.mirror import verify_raw_stream as verify_raw_stream
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _lakehouse.__name__)
 sys.modules[__name__] = _lakehouse

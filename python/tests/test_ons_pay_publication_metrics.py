@@ -13,18 +13,18 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from data_platform_core.observability import textfile
+from data_platform_pipelines.ons_pay.monitoring import publication_status_cli as status_cli
+from data_platform_pipelines.ons_pay.monitoring.publication_status import (
+    format_publication_prometheus,
+    publication_status,
+)
+from data_platform_pipelines.ons_pay.publish_evidence import PublicationArchive
 from test_ons_pay_publication_status import NOW, _args, _record, _status
 from test_ons_pay_publication_status import archived as archived
 from test_ons_pay_publish_cli import SECRET, _snapshot
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.observability import ons_pay_publication_status_cli as status_cli
-from data_platform_lab.observability import textfile
-from data_platform_lab.observability.ons_pay_publication_status import (
-    format_publication_prometheus,
-    publication_status,
-)
-from data_platform_lab.serving.publish_evidence import PublicationArchive
 
 
 def _samples(metrics: str, suffix: str) -> dict[tuple[tuple[str, str], ...], float]:

@@ -8,6 +8,13 @@ from typing import Any
 from unittest.mock import Mock, patch
 
 import pytest
+from data_platform_connectors.object_storage.selection import S3Storage, StorageConfigurationError
+from data_platform_pipelines.ons_pay import refresh_cli as refresh_cli
+from data_platform_pipelines.ons_pay import transform_cli as transform_cli
+from data_platform_pipelines.ons_pay.job_preparation import prepare_refresh_job, save_refresh_job
+from data_platform_pipelines.ons_pay.monitoring.job_status import inspect_ons_pay_job
+from data_platform_pipelines.ons_pay.refresh_job import RefreshJobError, load_refresh_job
+from data_platform_pipelines.registry import fetch as registry_fetch
 from test_ons_pay_refresh import _source as local_source
 from test_ons_pay_refresh_job import _job
 from test_ons_pay_remote_refresh import _source
@@ -15,17 +22,7 @@ from test_registry_fetch import PAYLOAD, SECRET, Response
 from test_storage_s3 import FakeS3Client
 
 from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.ingestion import registry_fetch
-from data_platform_lab.observability.ons_pay_job_status import inspect_ons_pay_job
-from data_platform_lab.orchestration import ons_pay_refresh_cli as refresh_cli
-from data_platform_lab.orchestration import ons_pay_transform_cli as transform_cli
-from data_platform_lab.orchestration.ons_pay_job_preparation import (
-    prepare_refresh_job,
-    save_refresh_job,
-)
-from data_platform_lab.orchestration.ons_pay_refresh_job import RefreshJobError, load_refresh_job
 from data_platform_lab.storage import S3BlobStore
-from data_platform_lab.storage.config import S3Storage, StorageConfigurationError
 
 CONFIG = S3Storage("platform", "http://localhost:3900", "garage", "ons/raw")
 

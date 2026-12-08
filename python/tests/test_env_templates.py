@@ -8,8 +8,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
-from data_platform_lab.config.dotenv import read_dotenv
+from data_platform_core.config.dotenv import read_dotenv
 
 ROOT = Path(__file__).resolve().parents[2]
 SENSITIVE = re.compile(

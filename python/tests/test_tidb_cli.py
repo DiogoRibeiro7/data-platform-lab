@@ -6,17 +6,21 @@ import json
 from pathlib import Path
 
 import pytest
+from data_platform_connectors.cli.tidb import main
+from data_platform_connectors.relational.mysql.client import MySQLError
+from data_platform_connectors.relational.tidb import identities
+from data_platform_connectors.relational.tidb.capabilities import (
+    CapabilityReport,
+    ProbeResult,
+    probe_read_only,
+)
+from data_platform_connectors.relational.tidb.settings import TidbRole, TidbSettings, resolve_tidb
+from data_platform_core.config.dotenv import read_dotenv, set_dotenv_values
+from data_platform_core.config.environment import default_root
+from data_platform_core.config.errors import ConfigurationError
+from data_platform_core.config.providers import Capability
 
 from data_platform_lab.cli.main import _COMMANDS
-from data_platform_lab.config.dotenv import read_dotenv, set_dotenv_values
-from data_platform_lab.config.environment import default_root
-from data_platform_lab.config.errors import ConfigurationError
-from data_platform_lab.config.providers import Capability
-from data_platform_lab.config.tidb import TidbRole, TidbSettings, resolve_tidb
-from data_platform_lab.mysql.client import MySQLError
-from data_platform_lab.tidb import identities
-from data_platform_lab.tidb.capabilities import CapabilityReport, ProbeResult, probe_read_only
-from data_platform_lab.tidb.cli import main
 
 HOST = "gateway01.eu-central-1.prod.aws.tidbcloud.com"
 PREFIX = "Ab12Cd34Ef56Gh7"

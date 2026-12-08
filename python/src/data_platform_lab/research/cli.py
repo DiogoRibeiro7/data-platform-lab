@@ -43,7 +43,10 @@ from data_platform_lakehouse.archive.cli import register_catalog_query as regist
 from data_platform_lakehouse.archive.cli import register_report as register_report
 from data_platform_lakehouse.archive.generic import from_generic as from_generic
 
+from data_platform_lab._deprecation import warn_moved
+
 if __name__ == "__main__":
     _lakehouse.main()
 else:
+    warn_moved(__name__, _lakehouse.__name__)
     sys.modules[__name__] = _lakehouse

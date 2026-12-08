@@ -14,19 +14,22 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 import pytest
-from test_ons_pay_serving import COMMIT_B, PAY_CSV, _curate, _pin
-
-from data_platform_lab.serving.catalog import VintageKey
-from data_platform_lab.serving.publish_cli import main as publish_main
-from data_platform_lab.serving.publish_evidence import PublicationArchive
-from data_platform_lab.serving.publish_gate import (
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.publish_cli import main as publish_main
+from data_platform_pipelines.ons_pay.publish_evidence import PublicationArchive
+from data_platform_pipelines.ons_pay.publish_gate import (
     PublicationAcceptanceError,
     accept_publication,
     publish_and_accept_mongodb,
 )
-from data_platform_lab.serving.publish_plan import PublishPlan, TableName, plan_ons_pay_publishing
-from data_platform_lab.serving.publish_reconcile import reconcile_mongodb
-from data_platform_lab.serving.publish_sinks import PublishSinkError, publish_mongodb
+from data_platform_pipelines.ons_pay.publish_plan import (
+    PublishPlan,
+    TableName,
+    plan_ons_pay_publishing,
+)
+from data_platform_pipelines.ons_pay.publish_reconcile import reconcile_mongodb
+from data_platform_pipelines.ons_pay.publish_sinks import PublishSinkError, publish_mongodb
+from test_ons_pay_serving import COMMIT_B, PAY_CSV, _curate, _pin
 
 if TYPE_CHECKING:
     from pymongo.collection import Collection

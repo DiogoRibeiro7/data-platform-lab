@@ -30,4 +30,7 @@ from data_platform_connectors.document.mongodb.atlas import urllib_transport as 
 from data_platform_connectors.document.mongodb.settings import AtlasApiSettings as AtlasApiSettings
 from data_platform_connectors.document.mongodb.settings import MongoSettings as MongoSettings
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

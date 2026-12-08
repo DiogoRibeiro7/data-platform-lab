@@ -10,10 +10,8 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from test_ons_pay_serving import COMMIT_A, COMMIT_B, _curate, _pin
-
-from data_platform_lab.serving.catalog import VintageKey
-from data_platform_lab.serving.publish_plan import (
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.publish_plan import (
     ProjectedRecord,
     PublishPlan,
     PublishPlanError,
@@ -23,13 +21,14 @@ from data_platform_lab.serving.publish_plan import (
     plan_ons_pay_publishing,
     validate_publishing_plan,
 )
-from data_platform_lab.serving.publish_sinks import (
+from data_platform_pipelines.ons_pay.publish_sinks import (
     PublishSinkError,
     postgres_schema_sql,
     postgres_upsert_sql,
     publish_mongodb,
     publish_postgres,
 )
+from test_ons_pay_serving import COMMIT_A, COMMIT_B, _curate, _pin
 
 
 @pytest.fixture
@@ -479,7 +478,7 @@ def test_publish_does_not_reuse_mutated_source_records_after_validation(
 
     collection = FakeMongoCollection()
     with patch(
-        "data_platform_lab.serving.publish_sinks.validate_publishing_plan",
+        "data_platform_pipelines.ons_pay.publish_sinks.validate_publishing_plan",
         side_effect=validated_then_changed,
     ):
         publish_mongodb(plan, collection)

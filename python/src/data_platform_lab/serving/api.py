@@ -27,4 +27,7 @@ from data_platform_pipelines.ons_pay.postgres_catalog import PublishedVintage as
 from data_platform_pipelines.ons_pay.release_store import ReleaseError as ReleaseError
 from data_platform_pipelines.ons_pay.release_store import ReleaseStore as ReleaseStore
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

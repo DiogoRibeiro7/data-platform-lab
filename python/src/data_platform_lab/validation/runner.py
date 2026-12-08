@@ -15,4 +15,7 @@ from data_platform_core.validation.runner import format_report as format_report
 from data_platform_core.validation.runner import logger as logger
 from data_platform_core.validation.runner import run_validation as run_validation
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _core.__name__)
 sys.modules[__name__] = _core

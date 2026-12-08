@@ -40,4 +40,7 @@ from data_platform_pipelines.gdp_resilience.postgres import schema_sha256 as sch
 from data_platform_pipelines.gdp_resilience.postgres import schema_statements as schema_statements
 from data_platform_pipelines.gdp_resilience.postgres import verify_schema as verify_schema
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

@@ -9,15 +9,15 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-
-from data_platform_lab.cli.main import main as platform_main
-from data_platform_lab.orchestration.ons_pay_refresh import (
+from data_platform_pipelines.ons_pay.catalog import CuratedCatalog
+from data_platform_pipelines.ons_pay.refresh import (
     RefreshError,
     RefreshSource,
     plan_ons_pay_refresh,
     refresh_ons_pay,
 )
-from data_platform_lab.serving.catalog import CuratedCatalog
+
+from data_platform_lab.cli.main import main as platform_main
 from data_platform_lab.storage import LocalBlobStore
 
 DATASET = "ons-gross-median-weekly-pay"

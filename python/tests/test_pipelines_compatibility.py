@@ -54,6 +54,11 @@ from unittest.mock import patch
 
 import pytest
 
+# This module checks the deprecated lab paths themselves, so it imports them on purpose.
+pytestmark = pytest.mark.filterwarnings(
+    "ignore::data_platform_lab._deprecation.LabAliasDeprecationWarning"
+)
+
 # Lab module -> the pipelines module that is now its code, by pipelines change.
 ALIASED = {
     # P6-1

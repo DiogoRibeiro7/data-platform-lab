@@ -22,4 +22,7 @@ from data_platform_core.config.environment import find_environment_root as find_
 from data_platform_core.config.environment import load_settings as load_settings
 from data_platform_core.config.environment import present_names as present_names
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _core.__name__)
 sys.modules[__name__] = _core

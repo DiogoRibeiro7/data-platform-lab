@@ -20,4 +20,7 @@ from data_platform_connectors.relational.postgresql.neon import (
 from data_platform_core.config.dotenv import read_dotenv as read_dotenv
 from data_platform_core.config.errors import ConfigurationError as ConfigurationError
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _connectors.__name__)
 sys.modules[__name__] = _connectors

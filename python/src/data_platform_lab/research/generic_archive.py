@@ -40,4 +40,7 @@ from data_platform_lakehouse.curation.generic import read_plan as read_plan
 from data_platform_lakehouse.curation.generic import validate_silver_rows as validate_silver_rows
 from data_platform_lakehouse.raw.inventory import read_inventory as read_inventory
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _lakehouse.__name__)
 sys.modules[__name__] = _lakehouse

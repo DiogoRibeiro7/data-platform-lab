@@ -12,9 +12,8 @@ from typing import BinaryIO
 from unittest.mock import patch
 
 import pytest
-
-from data_platform_lab.research.raw import RawDataError, RawPin, RawResolver, verify_raw_stream
-from data_platform_lab.research.raw_cli import main
+from data_platform_lakehouse.raw.cli import main
+from data_platform_lakehouse.raw.mirror import RawDataError, RawPin, RawResolver, verify_raw_stream
 
 
 class Mirror:
@@ -124,7 +123,7 @@ def test_cli_cache_hit_without_credentials(
 ) -> None:
     pin = pin_for(b"data")
     RawResolver(tmp_path, mirror_factory=lambda: Mirror(b"data")).resolve(pin)
-    with patch("data_platform_lab.research.raw_cli.S3BlobStore.from_boto3") as constructor:
+    with patch("data_platform_lakehouse.raw.cli.S3BlobStore.from_boto3") as constructor:
         main(
             [
                 "--sha256",

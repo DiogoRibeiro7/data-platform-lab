@@ -36,4 +36,7 @@ from data_platform_pipelines.ons_pay.refresh import plan_ons_pay_refresh as plan
 from data_platform_pipelines.ons_pay.refresh import refresh_ons_pay as refresh_ons_pay
 from data_platform_pipelines.registry.fetch import RegistryFetchOptions as RegistryFetchOptions
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _pipelines.__name__)
 sys.modules[__name__] = _pipelines

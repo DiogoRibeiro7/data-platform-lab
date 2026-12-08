@@ -14,4 +14,7 @@ import data_platform_lakehouse.iceberg.catalog as _lakehouse
 from data_platform_lakehouse.iceberg.catalog import IcebergCatalogConfig as IcebergCatalogConfig
 from data_platform_lakehouse.iceberg.catalog import build_catalog as build_catalog
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _lakehouse.__name__)
 sys.modules[__name__] = _lakehouse

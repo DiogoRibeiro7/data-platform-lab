@@ -11,7 +11,7 @@ The JSON loader names are re-exported here for the existing ``from data_platform
 import load_config`` callers.
 """
 
-from data_platform_lab.config.pipeline import (
+from data_platform_core.config.pipeline import (
     ConfigError,
     load_config,
     merge_config,

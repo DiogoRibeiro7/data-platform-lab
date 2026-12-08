@@ -14,4 +14,7 @@ from data_platform_core.config.extensions import ExtensionPoint as ExtensionPoin
 from data_platform_core.config.extensions import Loader as Loader
 from data_platform_core.config.extensions import RegistryError as RegistryError
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _core.__name__)
 sys.modules[__name__] = _core

@@ -16,4 +16,7 @@ from data_platform_core.config.pipeline import logger as logger
 from data_platform_core.config.pipeline import merge_config as merge_config
 from data_platform_core.config.pipeline import validate_config as validate_config
 
+from data_platform_lab._deprecation import warn_moved
+
+warn_moved(__name__, _core.__name__)
 sys.modules[__name__] = _core
