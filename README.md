@@ -108,6 +108,16 @@ vintage discovery and read-only queries to the same API, with Python and R examp
 For an isolated Neon development branch, follow the
 [ONS-to-Neon operator runbook](docs/neon-ons-pay-runbook.md) before enabling writes.
 
+## Hosted workflows have moved
+
+The workflows that use hosted credentials now run from the private control plane
+([ADR 0008](docs/architecture/adr/0008-credentials-and-hosted-workflows.md)). Their copies here
+are disabled and marked `MOVED` in their headers: `gcp-integration`, `mongodb-atlas`,
+`tidb-verification`, `tidb-publication`, `motherduck`, `registry-ingestion`, `research-refresh`
+and `economic-dashboard-handoff`. In particular, a push to `main` here no longer publishes
+registry ingestion jobs to R2. The documents in `docs/` still describe what each workflow does;
+the copies are removed in the migration's last phase.
+
 ## Configuration and credentials
 
 Provider settings live in git-ignored env files (`.env.r2`, `.env.neon`, `.env.local`)

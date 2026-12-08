@@ -1,5 +1,9 @@
 # Registry ingestion to R2
 
+> **Moved (2026-12-08).** This workflow now runs from the private control plane; the copy in this
+> repository is disabled, and a push to `main` here no longer publishes. The jobs and recipes below
+> are unchanged ([ADR 0008](architecture/adr/0008-credentials-and-hosted-workflows.md)).
+
 The [registry ingestion workflow](../.github/workflows/registry-ingestion.yml) turns pinned registry
 snapshots into typed Silver tables in the private R2 research archive, where articles find them with
 `research-data search --backend r2` and pin them in `article-data.json`. No manual steps are
