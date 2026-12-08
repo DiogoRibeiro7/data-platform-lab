@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "registry_commit": "9cfd276042f36dc6bfa1c1de0235ce5e9eb07344",
+  "recipe": "configs/research-ingest/tennessee-project-star.recipe.json"
+}

@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "tables": [
+    {
+      "dataset_id": "tennessee-project-star.students",
+      "sources": [
+        "datasets/tennessee-project-star/raw/STAR.csv"
+      ],
+      "format": "csv",
+      "columns": [
+        {
+          "name": "rownames",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "gender",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "ethnicity",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "birth",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "stark",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "star1",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "star2",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "star3",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "readk",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "read1",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "read2",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "read3",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "mathk",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "math1",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "math2",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "math3",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "lunchk",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "lunch1",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "lunch2",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "lunch3",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "schoolk",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "school1",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "school2",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "school3",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "degreek",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "degree1",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "degree2",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "degree3",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "ladderk",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "ladder1",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "ladder2",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "ladder3",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "experiencek",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "experience1",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "experience2",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "experience3",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "tethnicityk",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "tethnicity1",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "tethnicity2",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "tethnicity3",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "systemk",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "system1",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "system2",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "system3",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "schoolidk",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "schoolid1",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "schoolid2",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "schoolid3",
+          "type": "INTEGER",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "rownames"
+      ],
+      "expected_rows": 11598
+    }
+  ]
+}
