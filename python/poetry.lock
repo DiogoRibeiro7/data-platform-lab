@@ -1120,7 +1120,7 @@ resolved_reference = "5acef0ce2e748388dfaba737f2c41bae3823c069"
 
 [[package]]
 name = "data-platform-pipelines"
-version = "0.2.0"
+version = "0.3.0"
 description = "Pipelines of the data platform: registry handoffs, GDP resilience, ONS pay curation, publication, monitoring and promotion."
 optional = false
 python-versions = ">=3.11,<3.15"
@@ -1138,16 +1138,23 @@ psycopg = {version = ">=3.2,<4.0", extras = ["binary"], optional = true}
 
 [package.extras]
 analytics = ["duckdb (>=2.0.1,<3.0)"]
+bigquery = ["google-auth (>=2.40,<3.0)", "google-cloud-bigquery (>=3.30,<4.0)", "pyarrow (>=17.0.0)"]
+firestore = ["google-auth (>=2.40,<3.0)", "google-cloud-firestore (>=2.20,<3.0)"]
+gcp = ["google-auth (>=2.40,<3.0)", "google-cloud-bigquery (>=3.30,<4.0)", "google-cloud-firestore (>=2.20,<3.0)", "pyarrow (>=17.0.0)"]
 mongodb = ["pymongo (>=4.10,<5.0)"]
+motherduck = ["duckdb (>=2.0.1,<3.0)", "pyarrow (>=17.0.0)"]
+mysql = ["pymysql (>=1.1,<2.0)"]
+parquet = ["pyarrow (>=17.0.0)"]
 postgresql = ["psycopg[binary] (>=3.2,<4.0)"]
 s3 = ["boto3 (>=1.40,<2.0)"]
 serving = ["duckdb (>=2.0.1,<3.0)", "fastapi (>=0.120,<1.0)", "uvicorn (>=0.38,<1.0)"]
+tidb = ["pymysql (>=1.1,<2.0)"]
 
 [package.source]
 type = "git"
 url = "https://github.com/DiogoRibeiro7/data-platform-pipelines.git"
-reference = "v0.2.0"
-resolved_reference = "38cfd2d344b5cca1016a5882b3c7ddebcab0ff99"
+reference = "v0.3.0"
+resolved_reference = "f78c4a5c2754cf5f076627afaa04cdafdb721daa"
 
 [[package]]
 name = "dataexcept"
@@ -4438,4 +4445,4 @@ tidb = ["pymysql"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.15"
-content-hash = "ab053abc48e5b1f26b05564b905d67c353f47d58870aa66254a3354ff93a190f"
+content-hash = "ff2b3f3c907c719189c1978be0298c24daedbb04a6ee91e3a7ca37dc7f28a6bc"

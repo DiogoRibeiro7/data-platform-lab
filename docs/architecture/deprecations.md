@@ -312,15 +312,20 @@ fixtures, the registrations and the Iceberg catalogue's PyIceberg arguments with
 from the pre-shim code; the part whose bytes depend on the Parquet writers is compared under
 DuckDB 2.0.1 and pyarrow 26.0.1, the lock's versions.
 
-## data-platform-pipelines v0.2.0
+## data-platform-pipelines v0.3.0
 
-The lab now depends on `data-platform-pipelines` at tag `v0.2.0` (commit `38cfd2d`) with the
+The lab now depends on `data-platform-pipelines` at tag `v0.3.0` (commit `f78c4a5`) with the
 `postgresql` and `s3` extras. They name only drivers the lab always installs: psycopg 3 and
 boto3, under the lab's own constraints. DuckDB, FastAPI, uvicorn and PyMongo, the pipelines'
-other drivers, stay behind the lab's own extras (`analytics`, `serving` and `mongodb`), so the
-installed distributions are the same as before, with or without extras; the only addition is
-`data-platform-pipelines` itself. Pipelines 0.2.0 requires the same core, connectors and
-lakehouse tags as the lab (`v0.2.0`). Its modules were copied from lab commit `3c77d31`; at
+other drivers, stay behind the lab's own extras (`analytics`, `serving` and `mongodb`). The lab
+requests none of the extras that 0.3.0 adds for its composed CLI (`mysql`, `tidb`, `motherduck`,
+`bigquery`, `firestore`, `gcp` and `parquet`): PyMySQL and the Google clients stay behind the
+lab's own extras, and pyarrow comes, as before, with the lakehouse. So the installed
+distributions are the same as before, with or without extras; the only addition is
+`data-platform-pipelines` itself. Pipelines 0.3.0 requires the same core, connectors and
+lakehouse tags as the lab (`v0.2.0`). The modules the lab aliases are those of 0.2.0,
+unchanged; 0.3.0 adds only the composed CLI (`data_platform_pipelines.cli.composed`), which the
+lab does not use, and its extras. The modules were copied from lab commit `3c77d31`; at
 `25de60c` the lab copies differed from them only in their imports, in docstring
 cross-references and in the differences listed below.
 
