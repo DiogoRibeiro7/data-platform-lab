@@ -18,6 +18,11 @@ listed in the private control plane.
 Only `Medium-Blog` imports `data_platform_lab`. The registry's own `consumers/` records list 65
 consumer registrations (58 from `Medium-Blog`).
 
+Update (2026-12-09): `Medium-Blog` no longer imports `data_platform_lab`. Its
+`scripts/research_data.py` imports the resolver from data-platform-access and
+data-platform-lakehouse v0.3.0 (its pull request #995), and the lab's alias paths are removed
+([deprecations.md](deprecations.md)).
+
 `Medium-Blog` also has about 60 project fetchers (of about 127) that download straight from
 Eurostat (32), OECD (18), World Bank (7), DBnomics (7), ECB (5), FRED (5) and INE (2), and about 50
 workflows that capture provider data and commit it.
@@ -55,7 +60,8 @@ logical identity registered, retrieval replaced, the existing workflow run and i
 compared, offline execution checked, and no provider contacted.
 
 1. The five `Medium-Blog` projects that already resolve through `data_platform_lab`: the access SDK
-   replaces `scripts/research_data.py` with the same pins.
+   replaces `scripts/research_data.py` with the same pins. Done on 2026-12-09: the script keeps
+   its interface and imports the packages' resolver at v0.3.0, with the same pins.
 2. `Medium-Blog` contracts that point at canonical registry files: the SDK resolves the same
    commit and SHA-256 from the public registry, then from the verified cache.
 3. `city-wage-cost-global`, notebook 02.

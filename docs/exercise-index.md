@@ -99,11 +99,11 @@ Quick lookup for where each exercise lives in the repository.
 |---|-------|---------------|--------------|-----------|----------|
 | 01 | `docs/01-csv-ingestion-pipeline.md` | `python/src/data_platform_lab/ingestion/csv_pipeline.py` | `python/tests/test_csv_pipeline.py` | `javascript/src/ingestion/csv-pipeline.js` | `javascript/tests/csv-pipeline.test.js` |
 | 02 | `docs/02-api-ingestion-pipeline.md` | `python/src/data_platform_lab/ingestion/api_pipeline.py` | `python/tests/test_api_pipeline.py` | `javascript/src/ingestion/api-pipeline.js` | `javascript/tests/api-pipeline.test.js` |
-| 03 | `docs/03-validation-framework.md` | `python/src/data_platform_lab/validation/rules.py` | `python/tests/test_validation.py` | `javascript/src/validation/rules.js` | `javascript/tests/validation.test.js` |
+| 03 | `docs/03-validation-framework.md` | `data_platform_core.validation.rules` (data-platform-core) | `python/tests/test_validation.py` | `javascript/src/validation/rules.js` | `javascript/tests/validation.test.js` |
 | 04 | `docs/04-incremental-etl-pipeline.md` | `python/src/data_platform_lab/transform/incremental_etl.py` | `python/tests/test_incremental_etl.py` | `javascript/src/transform/incremental-etl.js` | `javascript/tests/incremental-etl.test.js` |
 | 05 | `docs/05-snapshot-diff.md` | `python/src/data_platform_lab/transform/snapshot_diff.py` | `python/tests/test_snapshot_diff.py` | `javascript/src/transform/snapshot-diff.js` | `javascript/tests/snapshot-diff.test.js` |
 | 06 | `docs/06-orchestration-runner.md` | `python/src/data_platform_lab/orchestration/runner.py` | `python/tests/test_runner.py` | `javascript/src/orchestration/runner.js` | `javascript/tests/runner.test.js` |
-| 07 | `docs/07-observability.md` | `python/src/data_platform_lab/observability/tracker.py` | `python/tests/test_observability.py` | `javascript/src/observability/tracker.js` | `javascript/tests/observability.test.js` |
+| 07 | `docs/07-observability.md` | `data_platform_core.observability.tracker` (data-platform-core) | `python/tests/test_observability.py` | `javascript/src/observability/tracker.js` | `javascript/tests/observability.test.js` |
 | 08 | `docs/streaming-exercise.md` | `python/src/data_platform_lab/streaming/processor.py` | `python/tests/test_streaming.py` | `javascript/src/streaming/processor.js` | `javascript/tests/streaming.test.js` |
 | 09 | `docs/benchmark-exercise.md` | `python/src/data_platform_lab/benchmark/runner.py` | `python/tests/test_benchmark.py` | `javascript/src/benchmark/runner.js` | `javascript/tests/benchmark.test.js` |
 

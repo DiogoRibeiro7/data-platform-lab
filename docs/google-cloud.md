@@ -10,13 +10,13 @@ The lab uses one existing Google Cloud project (`GOOGLE_CLOUD_PROJECT`, number
 Local DuckDB, PostgreSQL, MongoDB and the other providers work without any of this.
 Nothing outside the `gcp`, `bigquery` and `firestore` commands imports a Google library.
 
-The code:
+The code is in data-platform-connectors (v0.2.0), which the lab installs:
 
-- [`config/gcp.py`](../python/src/data_platform_lab/config/gcp.py): settings and
+- [`google/settings.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.0/src/data_platform_connectors/google/settings.py): settings and
   validation;
-- [`gcp/`](../python/src/data_platform_lab/gcp/): credentials (`auth.py`), billing and
-  project identity (`project.py`), the BigQuery and Firestore adapters, capability probes,
-  sanitised errors and the command line;
+- [`google/`](https://github.com/DiogoRibeiro7/data-platform-connectors/tree/v0.2.0/src/data_platform_connectors/google): credentials (`auth.py`), billing and
+  project identity (`project.py`), the BigQuery and Firestore adapters, capability probes
+  and sanitised errors, with the command line in [`cli/google.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.0/src/data_platform_connectors/cli/google.py);
 - [`gcp-integration.yml`](../.github/workflows/gcp-integration.yml): the GitHub Actions
   workflow.
 
@@ -387,7 +387,7 @@ the target's storage figure must be known.
 
 ### BigQuery
 
-[`gcp/publication.py`](../python/src/data_platform_lab/gcp/publication.py):
+[`google/publication.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.0/src/data_platform_connectors/google/publication.py):
 
 - **Table.** `<name>__<parquet sha256[:12]>` in `data_platform_lab`. New pins make a new
   table; an accepted table is never rewritten.
@@ -419,7 +419,7 @@ the target's storage figure must be known.
 
 ### Firestore
 
-The shared document publication ([`documents/publication.py`](../python/src/data_platform_lab/documents/publication.py))
+The shared document publication ([`document/publication.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.0/src/data_platform_connectors/document/publication.py))
 with `FirestoreAdapter` as writer and a separate adapter as reader:
 
 - collection `<name>__<parquet sha256[:12]>`;
@@ -494,7 +494,7 @@ inactive provider.
 
 ### Cloud Storage adapter
 
-[`gcp/storage.py`](../python/src/data_platform_lab/gcp/storage.py) implements the
+[`google/storage.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.0/src/data_platform_connectors/google/storage.py) implements the
 platform's `BlobStore`, with the same semantics as the S3 adapter:
 
 - keys are validated (no absolute paths or traversal) and namespaced by an optional
@@ -509,7 +509,7 @@ platform's `BlobStore`, with the same semantics as the S3 adapter:
 
 ### Pub/Sub adapter
 
-[`gcp/pubsub.py`](../python/src/data_platform_lab/gcp/pubsub.py) implements the platform's
+[`google/pubsub.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.0/src/data_platform_connectors/google/pubsub.py) implements the platform's
 `EventBroker` over topics and subscriptions that already exist; it never creates either.
 Pub/Sub differs from Kafka:
 

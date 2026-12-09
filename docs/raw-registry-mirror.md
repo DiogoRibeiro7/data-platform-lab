@@ -47,7 +47,7 @@ and remove the affected cache entry explicitly before retrying.
 ```python
 from pathlib import Path
 
-from data_platform_lab.research.raw import RawPin, RawResolver
+from data_platform_lakehouse.raw.mirror import RawPin, RawResolver
 
 # The pin comes from a reviewed canonical registry file record.
 pin = RawPin(sha256=trusted_sha256, size_bytes=trusted_size_bytes)

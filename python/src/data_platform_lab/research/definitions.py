@@ -5,8 +5,8 @@ The v1 definitions and their unit resolver are the frozen table of data-platform
 ``DEFINITIONS``, ``unit`` and ``register``, so the lab and the lakehouse register the same
 objects: the archive registry refuses the same dataset ID with another unit resolver. The
 builders that derived the table from the GDP curation and serving code, and from the ONS
-schemas, are now a drift test (``python/tests/test_lakehouse_compatibility.py``), which
-checks that they still build exactly these definitions. ``columns`` and
+schemas, are a drift test in data-platform-pipelines (``tests/test_archive_definitions.py``),
+which checks that the pipelines' code still builds exactly these definitions. ``columns`` and
 ``describe_models`` stay here, for the lab's adapters and ``models`` report.
 """
 

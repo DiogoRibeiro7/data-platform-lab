@@ -1,6 +1,6 @@
 """Publication pieces stay in their layers: core tables, provider CLIs, installed services.
 
-The table contract lives in ``data_platform_lab.tables`` (standard library only). The
+The table contract lives in ``data_platform_core.tables`` (standard library only). The
 provider CLIs resolve pins and export Parquet through services the ``data-platform-lab``
 entry point installs, so they never import the research catalogue or the Parquet export.
 """

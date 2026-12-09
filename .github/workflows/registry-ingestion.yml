@@ -36,7 +36,6 @@ on:
     paths: &ingestion_paths
       - "configs/research-ingest/**"
       - "python/src/data_platform_lab/config/**"
-      - "python/src/data_platform_lab/curation/generic*.py"
       - "python/src/data_platform_lab/research/**"
       - "python/src/data_platform_lab/storage/**"
       - "python/pyproject.toml"

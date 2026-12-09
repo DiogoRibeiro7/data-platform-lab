@@ -168,7 +168,7 @@ The config system is a shared module used by all three CLIs:
 
 Both provide the same API and enforce the same precedence model. ONS pay
 alerting uses the separate, stricter
-`data_platform_lab.observability.ons_pay_alert_policy` module to prevent
+`data_platform_pipelines.ons_pay.monitoring.alert_policy` module to prevent
 silently ignored quality limits.
 
 ---

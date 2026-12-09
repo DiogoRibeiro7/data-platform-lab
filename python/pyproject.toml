@@ -7,8 +7,6 @@ readme = "README.md"
 license = "MIT"
 packages = [{ include = "data_platform_lab", from = "src" }]
 include = [
-  { path = "src/data_platform_lab/curation/sql/*.sql", format = ["sdist", "wheel"] },
-  { path = "src/data_platform_lab/serving/sql/*.sql", format = ["sdist", "wheel"] },
   { path = "src/data_platform_lab/demo_data/*.csv", format = ["sdist", "wheel"] },
 ]
 
@@ -16,8 +14,8 @@ include = [
 python = ">=3.11,<3.15"
 boto3 = ">=1.40,<2.0"
 confluent-kafka = "2.15.0"
-# Shared contracts extracted from this package; the lab modules listed in
-# docs/architecture/deprecations.md re-export them. The manifest extra is DataExcept.
+# Shared contracts extracted from this package (docs/architecture/deprecations.md). The
+# manifest extra is DataExcept.
 data-platform-core = {git = "https://github.com/DiogoRibeiro7/data-platform-core.git", tag = "v0.2.0", extras = ["manifest"]}
 # Its extras name only drivers the lab always installs (pyarrow also comes with pyiceberg); the
 # optional drivers (duckdb, pymongo, pymysql, google-*) stay the lab's own, behind its extras.
@@ -30,8 +28,8 @@ data-platform-lakehouse = {git = "https://github.com/DiogoRibeiro7/data-platform
 # always installs (psycopg and boto3, with the lab's constraints); DuckDB, FastAPI, uvicorn and
 # PyMongo stay the lab's own optional dependencies, behind its extras.
 data-platform-pipelines = {git = "https://github.com/DiogoRibeiro7/data-platform-pipelines.git", tag = "v0.4.0", extras = ["postgresql", "s3"]}
-# Requires the same core, connectors and lakehouse tags. No extras: the contracts the lab aliases
-# need none, and pyarrow, which access requires, already comes with the lakehouse; pandas,
+# Requires the same core, connectors and lakehouse tags. No extras: the contracts the lab's
+# research-data and raw-data glue runs need none, and pyarrow, which access requires, already comes with the lakehouse; pandas,
 # polars, PyMySQL, DuckDB and PyMongo stay out, or behind the lab's own extras.
 data-platform-access = {git = "https://github.com/DiogoRibeiro7/data-platform-access.git", tag = "v0.3.0"}
 DataExcept = "1.2.0"

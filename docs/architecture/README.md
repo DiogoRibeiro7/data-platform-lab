@@ -25,7 +25,7 @@ Audited commit: `6e7287b` on `main` (2026-12-06), and `DiogoRibeiro7/data` at `c
 | `data-platform-access` | public | `DataClient`: discovery, verified retrieval, cache, routing, federation |
 | `data-platform-pipelines` | public | registry handoffs, ONS pay, GDP resilience, research refresh |
 | `data-platform` | private | hosted workflows, placements, provider identities, runbooks |
-| `data-platform-lab` | public (this) | exercises, demos, benchmarks, compatibility shims during migration |
+| `data-platform-lab` | public (this) | exercises, demos, benchmarks (its compatibility shims were removed on 2026-12-09) |
 
 None of the six new repositories existed on 2026-12-06.
 

@@ -81,7 +81,7 @@ inflation-adjusted; it is not a causal or real-wage interpretation.
 ## Quality and reproducibility
 
 Quality checks are expressed in
-[`ons_pay_quality.sql`](../python/src/data_platform_lab/curation/sql/ons_pay_quality.sql).
+[`ons_pay_quality.sql`](https://github.com/DiogoRibeiro7/data-platform-pipelines/blob/v0.4.0/src/data_platform_pipelines/ons_pay/sql/ons_pay_quality.sql).
 All checks must pass before any Parquet file is published:
 
 - Exact 12-column CSV header; missing or unexpected columns fail.
@@ -93,7 +93,8 @@ All checks must pass before any Parquet file is published:
 - Silver must conserve the source row count. Exported Parquet counts must
   agree with their in-memory tables.
 
-The transform SQL is under `python/src/data_platform_lab/curation/sql/`:
+The transform SQL is in data-platform-pipelines, under
+[`ons_pay/sql/`](https://github.com/DiogoRibeiro7/data-platform-pipelines/tree/v0.4.0/src/data_platform_pipelines/ons_pay/sql):
 
 - `ons_pay_silver.sql` converts types and preserves missingness.
 - `ons_pay_geography_year.sql` produces unweighted area summaries.

@@ -1,25 +1,58 @@
 # Deprecations
 
-Lab modules that now re-export a platform package ([ADR 0004](adr/0004-compatibility-layer.md)).
-Each one keeps working, with no logic of its own and a docstring that names its replacement. New
-code imports the replacement. No path here is removed before Phase 9, and then only after the
-consumers in [consumer-inventory.md](consumer-inventory.md) have been migrated and verified.
+Lab modules that re-exported a platform package ([ADR 0004](adr/0004-compatibility-layer.md)),
+and their removal.
 
-## Current state: the lab imports the packages, and the alias paths warn
+## Current state: the alias paths are removed (2026-12-09)
 
-Since this change, the lab's own code (`python/src`, `scripts/` and the tests) imports the package
-modules directly. Only the tests that check this layer still use the deprecated paths:
-`python/tests/test_*_compatibility.py`, `python/tests/test_lab_alias_deprecation.py`, and the
-`python -m` runs of lab paths. Importing an alias path from any other code raises
-`LabAliasDeprecationWarning`, a `DeprecationWarning` defined in `data_platform_lab._deprecation`.
-It names the path, its replacement and this page, and points at the importing line. Python shows
-it by default when `__main__` imports the path, and pytest lists it in its warnings summary.
-Running an alias path with `python -m` does not warn, and the package and partial re-exports in
-the tables below do not warn. The alias paths are removed in a later Phase 9 step, once the
-private control plane no longer runs lab code and the Medium-Blog projects, which pin the lab at
-`1312d5f`, have moved off them.
+Every deprecated `data_platform_lab` path below is gone. Importing one raises
+`ModuleNotFoundError`; import the replacement named in the tables instead. It is the same module
+the path was an alias of, so its classes, functions and module globals are the objects the old
+path gave. The `data-platform-lab` command keeps every command, and `python -m
+data_platform_lab.cli.main <command>` runs one without the console script. A `python -m` run of an
+old CLI path becomes `data-platform-lab <command>` with the same arguments.
 
-## data-platform-core v0.1.0
+Removed:
+
+- the 151 alias modules in the tables below, and `data_platform_lab._deprecation` with its
+  `LabAliasDeprecationWarning`;
+- the packages `data_platform_lab.validation` and `data_platform_lab.observability`, which only
+  re-exported core once their submodules were aliases;
+- the packages that held only aliases and an empty `__init__` module: `.analytical`, `.curation`,
+  `.documents`, `.gcp`, `.mongodb`, `.motherduck`, `.mysql`, `.publishing` and `.tidb`;
+- the lab's copies of the pipelines SQL (`curation/sql/*.sql` and
+  `serving/sql/0001_curated_dataset_service.sql`), which no lab code loaded and which matched
+  data-platform-pipelines v0.4.0 byte for byte;
+- the seven tests that checked the alias layer (`python/tests/test_*_compatibility.py` and
+  `test_lab_alias_deprecation.py`): 782 tests that compared the alias paths with output frozen
+  from the pre-shim code. The packages test their own modules; the drift test of the v1 model
+  definitions is data-platform-pipelines' `tests/test_archive_definitions.py`.
+
+Kept: the lab modules that were never aliases, among them `config.providers` (the names it takes
+from core and connectors are the objects its providers use), `research.definitions`,
+`research.contracts_cli`, `research.raw_contracts_cli`, `serving.economic_dashboard`, the
+storage, broker, metadata and Iceberg command lines, the ingestion and orchestration exercises,
+and the package roots `data_platform_lab.config` and `.storage` with the names they re-export.
+
+Why it was safe:
+
+- `Medium-Blog`, the only repository that imported lab paths
+  ([consumer-inventory.md](consumer-inventory.md)), imports the resolver from data-platform-access
+  and data-platform-lakehouse v0.3.0 since its pull request #995 (2026-12-09), and its study
+  workflows reproduced their committed outputs through the packages.
+- A code search across the owner's repositories found no other import of a `data_platform_lab`
+  path. The lab's own code and scripts already imported the packages directly; only the tests of
+  the alias layer used the old paths.
+- Research pinned to an earlier lab commit keeps working, because nothing at that commit changes
+  (ADR 0004).
+
+## History: the alias layer, extraction by extraction
+
+The sections below record each extraction as it was made. They describe the lab before the
+removal: no "Lab path" in their tables exists any more, nor do the packages they list as staying
+only because they held aliases.
+
+### data-platform-core v0.1.0
 
 The lab depends on `data-platform-core` at tag `v0.1.0` (commit `aca511f`) with the `manifest`
 extra, which brings DataExcept 1.2.0, the version the lab already pins. Core was extracted from
@@ -67,7 +100,7 @@ Not deprecated by this release, because core does not have them:
   the packages `data_platform_lab.config`, `.metadata`, `.broker` and `.storage`, which also export
   lab connectors. Their names that come from core are core objects.
 
-## data-platform-core v0.2.0
+### data-platform-core v0.2.0
 
 The lab now depends on `data-platform-core` at tag `v0.2.0` (commit `c10ae71`), still with the
 `manifest` extra. Core 0.2.0 adds three modules taken from lab commit `d8ad4d5`. They differ from
@@ -84,7 +117,7 @@ Not deprecated: the package `data_platform_lab.documents`, which also holds the 
 publication code, and the lab's extension-point instances (the research registries and the raw
 contract resolvers), which are lab objects of core's `ExtensionPoint` class.
 
-## data-platform-connectors v0.1.0
+### data-platform-connectors v0.1.0
 
 The lab depends on `data-platform-connectors` at tag `v0.1.0` (commit `f745c2e`) with the `s3`,
 `kafka` and `postgresql` extras, which bring the drivers the lab already pins. Connectors 0.1.0
@@ -132,7 +165,7 @@ loggers. `python/tests/test_connectors_compatibility.py` compares object keys, S
 serialised S3 selection, the storage-role report and the TiDB settings report with output frozen
 from the pre-shim code.
 
-## data-platform-connectors v0.2.0
+### data-platform-connectors v0.2.0
 
 The lab now depends on `data-platform-connectors` at tag `v0.2.0` (commit `7f64358`) with the
 `s3`, `kafka`, `postgresql` and `parquet` extras. The new `parquet` extra names pyarrow, which the
@@ -232,7 +265,7 @@ their subcommands, the configuration CLI's reports and errors, the provider look
 the capability reports, the probe vectors and the default source cache with output frozen from
 the pre-shim code.
 
-## data-platform-lakehouse v0.2.0
+### data-platform-lakehouse v0.2.0
 
 The lab now depends on `data-platform-lakehouse` at tag `v0.2.0` (commit `5acef0c`) with the
 `pyarrow` and `iceberg` extras. They name only drivers the lab always installs: pyarrow, and
@@ -326,7 +359,7 @@ fixtures, the registrations and the Iceberg catalogue's PyIceberg arguments with
 from the pre-shim code; the part whose bytes depend on the Parquet writers is compared under
 DuckDB 2.0.1 and pyarrow 26.0.1, the lock's versions.
 
-## data-platform-pipelines v0.3.0
+### data-platform-pipelines v0.3.0
 
 The lab now depends on `data-platform-pipelines` at tag `v0.3.0` (commit `f78c4a5`) with the
 `postgresql` and `s3` extras. They name only drivers the lab always installs: psycopg 3 and
@@ -497,7 +530,7 @@ over temporary local fixtures with output frozen from the pre-shim code; the par
 depend on the Parquet writers is compared under DuckDB 2.0.1 and pyarrow 26.0.1, the lock's
 versions.
 
-## data-platform-access v0.2.0
+### data-platform-access v0.2.0
 
 The lab now depends on `data-platform-access` at tag `v0.2.0` (commit `fee8b35`) with no extras.
 Access requires the core, connectors (with its `s3` extra) and lakehouse tags the lab already
@@ -564,7 +597,7 @@ refused ones, the `resolve_raw_contracts` reports, the `read_contract` and `reso
 JSON of article contracts, through the archive and offline, and the output of
 `raw-data --contract` and `research-data resolve`, with output frozen from the pre-shim code.
 
-## What changes for callers
+### What changes for callers
 
 - Object identity does not change: a class, enum member or exception imported through either path
   is the same object, so `isinstance`, `except` and `is` comparisons agree.
@@ -581,7 +614,7 @@ JSON of article contracts, through the archive and offline, and the output of
   `python/tests/test_core_compatibility.py` compares them with output frozen from the pre-shim
   code.
 
-## XLSX curation dependency update (2026-12-08)
+### XLSX curation dependency update (2026-12-08)
 
 The lab advances the lakehouse and both dependent packages together:
 

@@ -3,9 +3,10 @@
 The lab uses one existing Atlas cluster (`MONGODB_CLUSTER`) on the Free (M0) tier, with
 database `data_platform_lab` and one database user. It publishes pinned tables from the
 curated archive as validated documents. It also probes what the Free tier offers and
-reports free-tier consumption. The code is in
-[`python/src/data_platform_lab/mongodb/`](../python/src/data_platform_lab/mongodb/) and
-[`documents/`](../python/src/data_platform_lab/documents/).
+reports free-tier consumption. The code is in data-platform-connectors (v0.2.0):
+[`document/mongodb/`](https://github.com/DiogoRibeiro7/data-platform-connectors/tree/v0.2.0/src/data_platform_connectors/document/mongodb),
+[`document/publication.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.0/src/data_platform_connectors/document/publication.py) and
+[`cli/mongodb.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.0/src/data_platform_connectors/cli/mongodb.py).
 
 The local, disposable MongoDB used by the ONS pay serving demo is separate and unchanged:
 see [ons-pay-portable-publishing.md](ons-pay-portable-publishing.md) and the
@@ -126,7 +127,7 @@ Exit codes:
 ## Document contracts and publication
 
 A *document contract* is derived from the pinned table's columns and key (see
-[`documents/contracts.py`](../python/src/data_platform_lab/documents/contracts.py)):
+[`documents/contracts.py`](https://github.com/DiogoRibeiro7/data-platform-core/blob/v0.2.0/src/data_platform_core/documents/contracts.py) in data-platform-core):
 
 - `_id` is the JSON array of the key values, for example `["AUT",1995]`. It is stable,
   unique and reversible, so a replay replaces documents rather than duplicating them.
@@ -141,7 +142,7 @@ A *document contract* is derived from the pinned table's columns and key (see
 - The collection is created with a `$jsonSchema` validator, `validationLevel: strict` and
   `validationAction: error`.
 
-Publication (see [`documents/publication.py`](../python/src/data_platform_lab/documents/publication.py))
+Publication (see [`document/publication.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.0/src/data_platform_connectors/document/publication.py))
 works in four steps:
 
 1. **Content-addressed collection.** Data goes to `<table>__<parquet sha256[:12]>`, so a new
