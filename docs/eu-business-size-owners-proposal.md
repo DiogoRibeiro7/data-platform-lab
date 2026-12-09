@@ -66,8 +66,7 @@ These are implementation requirements, **not available commands or tables**.
 1. Done: the control plane published the job (9 December 2026, run 48395147541). The hosted curation
    manifest `97b93058…c29f` and all nine Parquet SHA-256 values equal the local preview, and the publish
    step requires the published catalogue to equal the preview `e5db6adc…cc03`.
-2. Done: the registry records medium-research-lab as a consumer of both datasets (registry PR 410).
-   Registering data-platform-lab follows in the registry branch
-   `consumers/data-platform-lab-eu-business-size-owners`.
-3. Pending review: the study's `article-data.json` pins the published catalogue and Parquet SHA-256
-   values (medium-research-lab branch `study/concentration-owner-class-platform-run`).
+2. Done: the registry records medium-research-lab (registry PR 410) and data-platform-lab (registry
+   PR 413) as consumers of both datasets.
+3. Done: the study's `article-data.json` pins the published catalogue and Parquet SHA-256 values
+   (medium-research-lab PR 40).
