@@ -417,6 +417,12 @@ The [S&P 500 buybacks and CEO pay proposal](docs/sp500-buybacks-ceo-pay-proposal
 intended contract for three small annual series transcribed from web pages. It is blocked on
 reuse terms, a downloadable upstream file and a trusted handoff.
 
+The [NoSQL course teaching datasets proposal](docs/nosql-teaching-datasets-proposal.md) records
+fifteen datasets (about 370 MB: NYSE prices, Enron, FoodMart, Crunchbase and others) that left
+`nosql-databases-labs` because no lab used them. The bytes stay pinned at a commit of that
+repository and the [source inventory](configs/nosql-teaching-datasets-sources.json) holds every
+file's size and SHA-256. It is blocked on settling the licences and adding canonical datasets.
+
 ## DuckDB/Parquet analytical layer
 
 The first curated consumer uses the approved ONS gross median weekly pay
