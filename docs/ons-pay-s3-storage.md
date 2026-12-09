@@ -114,7 +114,7 @@ retry flags control source HTTPS requests; S3 operations use the existing adapte
 and SDK behavior. Ingestion and transformation read a raw object into memory for
 checksum checks; the separate load verifier uses bounded streaming reads.
 
-The Python configuration `S3Storage` in `data_platform_lab.storage.config` validates
+The Python configuration `S3Storage` in `data_platform_connectors.object_storage.selection` validates
 and serializes locations without connecting. Its `open()` method constructs the
 existing adapter. `prepare_refresh_job` accepts `object_store=S3Storage(...)` with
 `object_root=None`; parsed S3 jobs return those same fields. Core refresh and

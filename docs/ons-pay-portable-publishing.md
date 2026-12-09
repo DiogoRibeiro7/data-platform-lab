@@ -745,14 +745,14 @@ poetry run mypy src/
 ## Read-after-write sink reconciliation
 
 The provider-independent module
-`data_platform_lab.serving.publish_reconcile` adds **read-only checks**
+`data_platform_pipelines.ons_pay.publish_reconcile` adds **read-only checks**
 that verify an entire exact-vintage population after optional publication.
 It does not rely on the publisher's success receipt as evidence of stored
 content. Each function accepts an existing, caller-owned database handle;
 no connection, credential, table, index or external write is created.
 
 ```python
-from data_platform_lab.serving.publish_reconcile import (
+from data_platform_pipelines.ons_pay.publish_reconcile import (
     reconcile_mongodb,
     reconcile_postgres,
 )
@@ -838,7 +838,7 @@ document-store account is required.
 
 ### Explicit publication acceptance gate
 
-`data_platform_lab.serving.publish_gate` provides an **opt-in, fail-closed
+`data_platform_pipelines.ons_pay.publish_gate` provides an **opt-in, fail-closed
 acceptance boundary** after a publisher returns a `PublishReceipt` and a
 read-back produces a `ReconciliationReport`. A successful write receipt alone,
 or even an unrelated passing reconciliation, is not sufficient. Acceptance
@@ -856,9 +856,9 @@ requires all of these to agree:
 For explicit, separate steps:
 
 ```python
-from data_platform_lab.serving.publish_gate import accept_publication
-from data_platform_lab.serving.publish_reconcile import reconcile_postgres
-from data_platform_lab.serving.publish_sinks import publish_postgres
+from data_platform_pipelines.ons_pay.publish_gate import accept_publication
+from data_platform_pipelines.ons_pay.publish_reconcile import reconcile_postgres
+from data_platform_pipelines.ons_pay.publish_sinks import publish_postgres
 
 # plan is the existing verified relational PublishPlan.
 # connection is caller-owned and already connected (autocommit=False).
@@ -872,7 +872,7 @@ Or use a convenience wrapper that writes, reads back and returns **only** an
 `AcceptedPublication` on success:
 
 ```python
-from data_platform_lab.serving.publish_gate import (
+from data_platform_pipelines.ons_pay.publish_gate import (
     publish_and_accept_mongodb,
     publish_and_accept_postgres,
 )
@@ -917,7 +917,7 @@ row budget.
 ## Explicit opt-in publishing adapters
 
 The Python module
-`data_platform_lab.serving.publish_sinks` can **apply** an existing plan
+`data_platform_pipelines.ons_pay.publish_sinks` can **apply** an existing plan
 to either PostgreSQL (including providers based on PostgreSQL) or a
 MongoDB-compatible collection. The operator CLI above uses these adapters
 only with `--apply`. Importing the module opens no connections; writes occur only when
@@ -950,9 +950,9 @@ from pathlib import Path
 
 import psycopg
 
-from data_platform_lab.serving.catalog import VintageKey
-from data_platform_lab.serving.publish_plan import plan_ons_pay_publishing
-from data_platform_lab.serving.publish_sinks import publish_postgres
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.publish_plan import plan_ons_pay_publishing
+from data_platform_pipelines.ons_pay.publish_sinks import publish_postgres
 
 vintage = VintageKey(
     model_version=1,
@@ -987,9 +987,9 @@ from pathlib import Path
 
 from pymongo import MongoClient
 
-from data_platform_lab.serving.catalog import VintageKey
-from data_platform_lab.serving.publish_plan import plan_ons_pay_publishing
-from data_platform_lab.serving.publish_sinks import publish_mongodb
+from data_platform_pipelines.ons_pay.catalog import VintageKey
+from data_platform_pipelines.ons_pay.publish_plan import plan_ons_pay_publishing
+from data_platform_pipelines.ons_pay.publish_sinks import publish_mongodb
 
 plan = plan_ons_pay_publishing(
     data_root=Path("../data"),

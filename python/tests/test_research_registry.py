@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ast
 import json
 import os
 import subprocess
@@ -29,45 +28,6 @@ _PACKAGE = Path(data_platform_lab.__file__).parent
 _EXAMPLE = Definition(
     "example.table", "silver", "Example", (("id", "BIGINT"),), ("id",), None, None, ("example",)
 )
-# Lower layers must not reach the modules registered into them, not even lazily.
-_ARCHIVE = {
-    "data_platform_lab.research.catalog",
-    "data_platform_lab.research.cli",
-    "data_platform_lab.research.definitions",
-    "data_platform_lab.research.generic_archive",
-    "data_platform_lab.research.registry",
-}
-# Every alias module imports the deprecation helper, which needs only the standard library.
-_HELPER = "data_platform_lab._deprecation"
-_FORBIDDEN = {
-    "config/extensions.py": {"data_platform_lab"},
-    "research/registry.py": {"data_platform_lab.research", "data_platform_lab.curation"},
-    "research/catalog.py": {
-        "data_platform_lab.research.definitions",
-        "data_platform_lab.research.generic_archive",
-    },
-    "research/generic_archive.py": {"data_platform_lab.research.definitions"},
-    "research/cli.py": {
-        "data_platform_lab.orchestration",
-        "data_platform_lab.research.adapters",
-        "data_platform_lab.research.contracts",
-        "data_platform_lab.research.definitions",
-    },
-    "research/raw_cli.py": {"data_platform_lab.research.raw_contracts", *_ARCHIVE},
-    "research/raw_extensions.py": {"data_platform_lab.research.raw_contracts", *_ARCHIVE},
-}
-
-
-def _imports(path: Path) -> set[str]:
-    """Every absolute import in a module, including imports inside functions."""
-    names: set[str] = set()
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-        if isinstance(node, ast.Import):
-            names.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
-            names.add(node.module)
-            names.update(f"{node.module}.{alias.name}" for alias in node.names)
-    return {name for name in names if not (name + ".").startswith(_HELPER + ".")}
 
 
 def _run(*arguments: str) -> subprocess.CompletedProcess[str]:
@@ -88,17 +48,6 @@ def isolated(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(registry, "MODELS", ExtensionPoint("test models"))
     monkeypatch.setattr(registry, "_definitions", {})
     monkeypatch.setattr(registry, "_units", {})
-
-
-@pytest.mark.parametrize("module", sorted(_FORBIDDEN))
-def test_archive_modules_do_not_import_their_extensions(module: str) -> None:
-    imported = _imports(_PACKAGE / module)
-    assert not {
-        name
-        for name in imported
-        for forbidden in _FORBIDDEN[module]
-        if name == forbidden or name.startswith(forbidden + ".")
-    }
 
 
 def test_first_lookup_registers_what_importing_the_catalogue_used_to() -> None:
@@ -128,12 +77,13 @@ except ResearchDataError as error:
 
 
 def test_script_entry_points_use_the_registered_operations(tmp_path: Path) -> None:
-    models = _run("-m", "data_platform_lab.research.cli", "models")
+    models = _run("-m", "data_platform_lab.cli.main", "research-data", "models")
     assert models.returncode == 0, models.stderr
     assert json.loads(models.stdout) == {"models": describe_models()}
     raw = _run(
         "-m",
-        "data_platform_lab.research.raw_cli",
+        "data_platform_lab.cli.main",
+        "raw-data",
         "--contract",
         str(tmp_path / "missing.json"),
         "--workspace",

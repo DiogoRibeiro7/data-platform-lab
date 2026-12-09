@@ -102,7 +102,7 @@ full-refresh evidence; transformation does not reset that clock. See
 [transformation monitoring](ons-pay-monitoring.md#monitor-offline-transformations).
 
 For Python callers, `plan_ons_pay_transform` and `transform_ons_pay` are in
-`data_platform_lab.orchestration.ons_pay_transform`. They return immutable
+`data_platform_pipelines.ons_pay.transform`. They return immutable
 `TransformPlan` and `TransformResult` records. `TransformError.receipt_path` identifies
 a published failure audit when available; `TransformBusyError` represents contention.
 Single-receipt `ons-pay-curate` usage remains supported.

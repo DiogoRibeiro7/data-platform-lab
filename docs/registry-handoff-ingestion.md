@@ -156,7 +156,7 @@ bodies are not printed. `--fetch` and `--registry-root` are mutually exclusive;
 fetch identity, limit and dry-run flags cannot silently alter a local load.
 
 The Python API exposes `RegistryFetchOptions`, `plan_registry_fetch` and
-`ingest_registry_fetch` in `data_platform_lab.ingestion.registry_fetch`.
+`ingest_registry_fetch` in `data_platform_pipelines.registry.fetch`.
 It accepts the existing `BlobStore` interface and returns the same `IngestionResult`
 as local ingestion. No provider credentials or new runtime dependencies are required.
 
