@@ -1,10 +1,11 @@
 # EU fiscal and cycle panel: canonical source proposal
 
-Status: **job added, awaiting hosted publication**. The three registry datasets are on the registry's
-`main`, and the [ingestion job](../configs/research-ingest/eu-fiscal-cycle.job.json) pins them at the
-catalogue commit `0feb04e816f65dcb19d7b861a451e0d0ef6242a9`. This page defines the consumer contract for
-a country-year panel of general government ratios next to growth, inflation, unemployment and debt.
-No table is available until the control plane publishes the job and its read-back passes.
+Status: **published**. The three registry datasets are on the registry's `main`, and the
+[ingestion job](../configs/research-ingest/eu-fiscal-cycle.job.json) pins them at the catalogue commit
+`0feb04e816f65dcb19d7b861a451e0d0ef6242a9`. The control plane published the job on 9 December 2026
+from its `main` at `aec16ab`, and the lagged-policy-correlations study reads the tables through its
+article-data contract. This page defines the consumer contract for a country-year panel of general
+government ratios next to growth, inflation, unemployment and debt.
 
 ## Why keep it
 
@@ -76,8 +77,12 @@ archive publications), produced curation manifest
 preview identities from the locked engine, not evidence of hosted publication. Consumers pin the
 identities that hosted search returns after publication.
 
-## Remaining handoff
+## Handoff
 
-1. Publish the job from the control plane and keep its acceptance record.
-2. Register the platform as a consumer of the three datasets in the registry.
-3. Commit the study's `article-data.json` with the published catalogue and Parquet SHA-256 values.
+1. Done: the control plane published the job (9 December 2026). The hosted curation manifest and all
+   five Parquet SHA-256 values equal the local preview, and the publish step requires the published
+   catalogue to equal the preview.
+2. Done: the registry records data-platform-lab and medium-research-lab as consumers of the three
+   datasets (registry PR 407).
+3. Done: the study's `article-data.json` pins the published catalogue and Parquet SHA-256 values
+   (medium-research-lab PR 33).
