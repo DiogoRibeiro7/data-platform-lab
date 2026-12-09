@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "tables": [
+    {
+      "dataset_id": "historical-economics.wealth_top10",
+      "sources": [
+        "datasets/alfani-schifano-wealth-top10/derived/wealth_top10_observations.csv"
+      ],
+      "format": "csv",
+      "columns": [
+        {
+          "name": "webmapper_code",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "webmapper_numeric_code",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "ccode",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "country_name",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "start_year",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "end_year",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "year",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "wealth_top10_percent",
+          "type": "DOUBLE",
+          "nullable": false
+        },
+        {
+          "name": "source_row",
+          "type": "INTEGER",
+          "nullable": false
+        }
+      ],
+      "grain": [
+        "ccode",
+        "year"
+      ],
+      "expected_rows": 240
+    }
+  ]
+}
