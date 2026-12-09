@@ -31,7 +31,7 @@
       "registry_record": "external/nosql-labs-airbnb-data",
       "source_dir": "data/airbnb_data",
       "description": "Synthetic Lisbon and Porto listings that use Inside Airbnb's column names",
-      "provenance": "Synthetic (generated names such as 'Beautiful Lisbon Flat 1' and hosts 'Lisbon_Host_0'); generator not recorded",
+      "provenance": "Synthetic (generated names such as 'Beautiful Lisbon Flat 1' and hosts 'Lisbon_Host_0'), generator not recorded",
       "licence": "unverified (generator and author not recorded)",
       "file_count": 2,
       "size_bytes": 89109
@@ -61,7 +61,7 @@
       "registry_record": "external/nosql-labs-food-express",
       "source_dir": "data/food_express",
       "description": "Synthetic restaurant and order documents for CRUD modelling demos",
-      "provenance": "Synthetic, per the course data README; author and generator not recorded",
+      "provenance": "Synthetic, per the course data README, author and generator not recorded",
       "licence": "unverified (author not recorded)",
       "file_count": 2,
       "size_bytes": 44746
@@ -101,7 +101,7 @@
       "registry_record": "external/nosql-labs-movies-kaggle",
       "source_dir": "data/movies_kaggle",
       "description": "Movie ratings sample (userId, movieId, rating, timestamp)",
-      "provenance": "Kaggle movie ratings; the fields and first rows look like the MovieLens 'small' ratings (not confirmed)",
+      "provenance": "Kaggle movie ratings, whose fields and first rows look like the MovieLens 'small' ratings (not confirmed)",
       "licence": "unverified",
       "file_count": 2,
       "size_bytes": 10338552
@@ -111,7 +111,7 @@
       "registry_record": "external/nosql-labs-nyse",
       "source_dir": "data/nyse",
       "description": "NYSE daily prices, split-adjusted prices, fundamentals and securities as JSONL, with loaders",
-      "provenance": "Kaggle 'New York Stock Exchange' dataset converted to JSON Lines (file names match; not compared byte for byte)",
+      "provenance": "Kaggle 'New York Stock Exchange' dataset converted to JSON Lines (file names match, not compared byte for byte)",
       "licence": "unverified",
       "file_count": 9,
       "size_bytes": 209434288
@@ -121,7 +121,7 @@
       "registry_record": "external/nosql-labs-practice-data",
       "source_dir": "data/practice_data",
       "description": "Generated practice collections (orders, mixed documents, a large file)",
-      "provenance": "Generated; author and generator not recorded",
+      "provenance": "Generated, author and generator not recorded",
       "licence": "unverified (author not recorded)",
       "file_count": 3,
       "size_bytes": 16831434
@@ -131,7 +131,7 @@
       "registry_record": "external/nosql-labs-sample-databases",
       "source_dir": "data/sample_databases",
       "description": "Northwind, Chinook, IMDB and Airbnb conversions, with the Northwind schema-design notes (LaTeX/PDF)",
-      "provenance": "Converted from the public sample databases; design notes by the course author",
+      "provenance": "Converted from the public sample databases, design notes by the course author",
       "licence": "unverified for the source databases",
       "file_count": 43,
       "size_bytes": 3139213
@@ -151,7 +151,7 @@
       "registry_record": "external/nosql-labs-world-db",
       "source_dir": "data/world-db",
       "description": "MySQL World sample database with CSV/JSON conversions",
-      "provenance": "MySQL World sample database (Oracle); conversion script by the course",
+      "provenance": "MySQL World sample database (Oracle), conversion script by the course",
       "licence": "unverified",
       "file_count": 8,
       "size_bytes": 1337353

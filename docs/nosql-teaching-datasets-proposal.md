@@ -1,7 +1,7 @@
 # NoSQL course teaching datasets: platform proposal
 
 Status: **registered in the data registry as external records, with a private copy in its R2
-bucket; not canonical datasets**.
+bucket, not as canonical datasets**.
 This proposal records fifteen datasets that left
 [`DiogoRibeiro7/nosql-databases-labs`](https://github.com/DiogoRibeiro7/nosql-databases-labs)
 in December 2026 because no lab, exercise or setup script of the course used them. They are kept
@@ -40,19 +40,19 @@ git checkout 406a8b1078c24a5891fb5e6ef8253a2b9f481697 -- data/foodmart
 | --- | --- | --- | --- | --- | --- |
 | [`nosql-labs-dbenvyload`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-dbenvyload) | `data/DBEnvyLoad` | 6 | 49.7 MB | Origin not recorded | unverified |
 | [`nosql-labs-graphtest`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-graphtest) | `data/GraphTest` | 2 | 10 kB | Origin not recorded | unverified |
-| [`nosql-labs-airbnb-data`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-airbnb-data) | `data/airbnb_data` | 2 | 89 kB | Synthetic (generated names such as 'Beautiful Lisbon Flat 1' and hosts 'Lisbon_Host_0'); generator not recorded | unverified (generator and author not recorded) |
+| [`nosql-labs-airbnb-data`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-airbnb-data) | `data/airbnb_data` | 2 | 89 kB | Synthetic (generated names such as 'Beautiful Lisbon Flat 1' and hosts 'Lisbon_Host_0'), generator not recorded | unverified (generator and author not recorded) |
 | [`nosql-labs-crunchbase`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-crunchbase) | `data/crunchbase` | 2 | 3.8 MB | Crunchbase company records, apparently the sample distributed with MongoDB courses (not confirmed) | unverified |
 | [`nosql-labs-enron`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-enron) | `data/enron` | 2 | 3.0 MB | Enron email corpus made public by FERC, apparently the copy distributed with MongoDB courses (not confirmed) | unverified |
-| [`nosql-labs-food-express`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-food-express) | `data/food_express` | 2 | 45 kB | Synthetic, per the course data README; author and generator not recorded | unverified (author not recorded) |
+| [`nosql-labs-food-express`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-food-express) | `data/food_express` | 2 | 45 kB | Synthetic, per the course data README, author and generator not recorded | unverified (author not recorded) |
 | [`nosql-labs-foodmart`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-foodmart) | `data/foodmart` | 45 | 66.0 MB | FoodMart sample database (shipped with Microsoft SQL Server Analysis Services and Pentaho Mondrian), conversion not recorded | unverified |
 | [`nosql-labs-medical-database`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-medical-database) | `data/medical_database` | 12 | 8.2 MB | Course author (Diogo Ribeiro), synthetic, with its generator script | MIT (its README and the course repository's LICENSE) |
 | [`nosql-labs-mongomart`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-mongomart) | `data/mongomart` | 4 | 14 kB | MongoDB University MongoMart application sample (not confirmed) | unverified |
-| [`nosql-labs-movies-kaggle`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-movies-kaggle) | `data/movies_kaggle` | 2 | 10.3 MB | Kaggle movie ratings; the fields and first rows look like the MovieLens 'small' ratings (not confirmed) | unverified |
-| [`nosql-labs-nyse`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-nyse) | `data/nyse` | 9 | 209.4 MB | Kaggle 'New York Stock Exchange' dataset converted to JSON Lines (file names match; not compared byte for byte) | unverified |
-| [`nosql-labs-practice-data`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-practice-data) | `data/practice_data` | 3 | 16.8 MB | Generated; author and generator not recorded | unverified (author not recorded) |
-| [`nosql-labs-sample-databases`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-sample-databases) | `data/sample_databases` | 43 | 3.1 MB | Converted from the public sample databases; design notes by the course author | unverified for the source databases |
+| [`nosql-labs-movies-kaggle`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-movies-kaggle) | `data/movies_kaggle` | 2 | 10.3 MB | Kaggle movie ratings, whose fields and first rows look like the MovieLens 'small' ratings (not confirmed) | unverified |
+| [`nosql-labs-nyse`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-nyse) | `data/nyse` | 9 | 209.4 MB | Kaggle 'New York Stock Exchange' dataset converted to JSON Lines (file names match, not compared byte for byte) | unverified |
+| [`nosql-labs-practice-data`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-practice-data) | `data/practice_data` | 3 | 16.8 MB | Generated, author and generator not recorded | unverified (author not recorded) |
+| [`nosql-labs-sample-databases`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-sample-databases) | `data/sample_databases` | 43 | 3.1 MB | Converted from the public sample databases, design notes by the course author | unverified for the source databases |
 | [`nosql-labs-wine-quality`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-wine-quality) | `data/wine_quality` | 4 | 1.7 MB | UCI Machine Learning Repository, Cortez et al. (2009), per winequality.names | unverified (cite Cortez et al. 2009 as winequality.names asks) |
-| [`nosql-labs-world-db`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-world-db) | `data/world-db` | 8 | 1.3 MB | MySQL World sample database (Oracle); conversion script by the course | unverified |
+| [`nosql-labs-world-db`](https://github.com/DiogoRibeiro7/data/tree/main/external/nosql-labs-world-db) | `data/world-db` | 8 | 1.3 MB | MySQL World sample database (Oracle), conversion script by the course | unverified |
 
 "Unverified" means the course repository never recorded a licence. Each record's `resolution`
 block says what is missing and when to reopen it. Settle the licence before a dataset becomes a
