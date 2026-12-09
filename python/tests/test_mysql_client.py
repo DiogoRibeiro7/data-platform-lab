@@ -240,7 +240,7 @@ def test_timeouts_and_init_command() -> None:
 def _reader_settings(tmp_path: Path) -> TidbSettings:
     (tmp_path / ".env.example").write_text("", encoding="utf-8")
     (tmp_path / ".env.tidb").write_text(
-        "TIDB_HOST=gateway01.eu-central-1.prod.aws.tidbcloud.com\n"
+        "TIDB_HOST=gateway01.example-region-1.prod.aws.tidbcloud.com\n"
         "TIDB_READER_USER=Ab12Cd34Ef56Gh7.dpl_reader\nTIDB_READER_PASSWORD=ReaderSecret1\n",
         encoding="utf-8",
     )
