@@ -420,8 +420,9 @@ reuse terms, a downloadable upstream file and a trusted handoff.
 The [NoSQL course teaching datasets proposal](docs/nosql-teaching-datasets-proposal.md) records
 fifteen datasets (about 370 MB: NYSE prices, Enron, FoodMart, Crunchbase and others) that left
 `nosql-databases-labs` because no lab used them. The bytes stay pinned at a commit of that
-repository and the [source inventory](configs/nosql-teaching-datasets-sources.json) holds every
-file's size and SHA-256. It is blocked on settling the licences and adding canonical datasets.
+repository, the [source inventory](configs/nosql-teaching-datasets-sources.json) holds every
+file's URL, size and SHA-256, and each folder is an external record in the data registry with a
+private copy in its R2 bucket. Canonical datasets wait for their licences.
 
 ## DuckDB/Parquet analytical layer
 

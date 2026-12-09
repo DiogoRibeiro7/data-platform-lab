@@ -1,905 +1,1184 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "source_repository": "DiogoRibeiro7/nosql-databases-labs",
   "source_commit": "406a8b1078c24a5891fb5e6ef8253a2b9f481697",
-  "status": "pinned in the source repository; not yet a canonical registry dataset",
-  "raw_url_template": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/{source_commit}/{source_path}",
+  "registry_repository": "DiogoRibeiro7/data",
+  "status": "registered in the data registry as external records, with a private copy in its R2 bucket (restricted/)",
   "total_size_bytes": 373670081,
   "datasets": [
     {
       "dataset_id": "nosql-labs-dbenvyload",
+      "registry_record": "external/nosql-labs-dbenvyload",
       "source_dir": "data/DBEnvyLoad",
       "description": "Load-testing collections (customers, orders, products) as mongodump BSON",
-      "provenance": "Unknown origin",
+      "provenance": "Origin not recorded",
       "licence": "unverified",
       "file_count": 6,
-      "size_bytes": 49729282,
-      "objects": [
-        {
-          "source_path": "data/DBEnvyLoad/DBEnvyLoad_customers.bson",
-          "sha256": "bfe07cda72ba568f82ad2e1fb5a311be7e734a8c886887a17db1f2fab89a1723",
-          "size_bytes": 28116697
-        },
-        {
-          "source_path": "data/DBEnvyLoad/DBEnvyLoad_customers.metadata.json",
-          "sha256": "cad30577a4d57df2c17a01f20363c9d69c63df82a4cec2d2b8bea7850c3680d6",
-          "size_bytes": 110
-        },
-        {
-          "source_path": "data/DBEnvyLoad/DBEnvyLoad_orders.bson",
-          "sha256": "32111175c8049955f24549711fc24c58d1d3b49f4e04eac89ce1b7063996760e",
-          "size_bytes": 2809117
-        },
-        {
-          "source_path": "data/DBEnvyLoad/DBEnvyLoad_orders.metadata.json",
-          "sha256": "0262cf2a2f01ad725e28575af176cab12d455fbbc72f0434935c1847b170cbbf",
-          "size_bytes": 107
-        },
-        {
-          "source_path": "data/DBEnvyLoad/DBEnvyLoad_products.bson",
-          "sha256": "1beb97147cf7fac88f95231436363d344d6737c6da2840f9429dc1cdf917360f",
-          "size_bytes": 18803142
-        },
-        {
-          "source_path": "data/DBEnvyLoad/DBEnvyLoad_products.metadata.json",
-          "sha256": "042c355c6a90f403d00e4440c83cf9908d90567948a3aa66ebdae72599a7a24f",
-          "size_bytes": 109
-        }
-      ]
+      "size_bytes": 49729282
     },
     {
       "dataset_id": "nosql-labs-graphtest",
+      "registry_record": "external/nosql-labs-graphtest",
       "source_dir": "data/GraphTest",
       "description": "Small graph test collection as mongodump BSON",
-      "provenance": "Unknown origin",
+      "provenance": "Origin not recorded",
       "licence": "unverified",
       "file_count": 2,
-      "size_bytes": 10397,
-      "objects": [
-        {
-          "source_path": "data/GraphTest/GraphTest_smallGTest.bson",
-          "sha256": "d573f72079175882c57006604ef1ad1bbc67d5e2844f332dc0b6b487074f3203",
-          "size_bytes": 10287
-        },
-        {
-          "source_path": "data/GraphTest/GraphTest_smallGTest.metadata.json",
-          "sha256": "162a7f114fbbbdc48f50e4a3f6b0b8b154128dac3b1a45ed2b0d9657dafb8517",
-          "size_bytes": 110
-        }
-      ]
+      "size_bytes": 10397
     },
     {
       "dataset_id": "nosql-labs-airbnb-data",
+      "registry_record": "external/nosql-labs-airbnb-data",
       "source_dir": "data/airbnb_data",
-      "description": "Curated Lisbon and Porto listing snapshots",
-      "provenance": "Derived from Inside Airbnb listings",
-      "licence": "unverified (Inside Airbnb publishes under CC BY 4.0; check the snapshot's origin)",
+      "description": "Synthetic Lisbon and Porto listings that use Inside Airbnb's column names",
+      "provenance": "Synthetic (generated names such as 'Beautiful Lisbon Flat 1' and hosts 'Lisbon_Host_0'); generator not recorded",
+      "licence": "unverified (generator and author not recorded)",
       "file_count": 2,
-      "size_bytes": 89109,
-      "objects": [
-        {
-          "source_path": "data/airbnb_data/sample_lisbon_listings.json",
-          "sha256": "319d6080a8f09fa46473caf9253834d99b349d420c1720224b3ccb53d121a61b",
-          "size_bytes": 44677
-        },
-        {
-          "source_path": "data/airbnb_data/sample_porto_listings.json",
-          "sha256": "d8a01f05aa030352a075d4d07bbd1c220b10469b965796893e2138502183969d",
-          "size_bytes": 44432
-        }
-      ]
+      "size_bytes": 89109
     },
     {
       "dataset_id": "nosql-labs-crunchbase",
+      "registry_record": "external/nosql-labs-crunchbase",
       "source_dir": "data/crunchbase",
       "description": "Startup and company records as mongodump BSON",
-      "provenance": "Crunchbase sample long distributed with MongoDB courses",
+      "provenance": "Crunchbase company records, apparently the sample distributed with MongoDB courses (not confirmed)",
       "licence": "unverified",
       "file_count": 2,
-      "size_bytes": 3778871,
-      "objects": [
-        {
-          "source_path": "data/crunchbase/crunchbase_database.bson",
-          "sha256": "20ed29cd328d07f6c0b2be19ace4fc5f83b90c7b1184ee8394ec9443ea6ed388",
-          "size_bytes": 3778762
-        },
-        {
-          "source_path": "data/crunchbase/crunchbase_database.metadata.json",
-          "sha256": "a6c382d5302d3aa3831ab6130000e3de621034b04f403bb93f8a6109c6d2f1bb",
-          "size_bytes": 109
-        }
-      ]
+      "size_bytes": 3778871
     },
     {
       "dataset_id": "nosql-labs-enron",
+      "registry_record": "external/nosql-labs-enron",
       "source_dir": "data/enron",
       "description": "Enron email messages as mongodump BSON",
-      "provenance": "Enron email corpus as released by FERC, MongoDB course copy",
+      "provenance": "Enron email corpus made public by FERC, apparently the copy distributed with MongoDB courses (not confirmed)",
       "licence": "unverified",
       "file_count": 2,
-      "size_bytes": 2951683,
-      "objects": [
-        {
-          "source_path": "data/enron/enron_messages.bson",
-          "sha256": "96c974b18a7ce2604f18455e22571b43958cdd86afad025bb62801ce427a254f",
-          "size_bytes": 2951579
-        },
-        {
-          "source_path": "data/enron/enron_messages.metadata.json",
-          "sha256": "cf3eec770864df5d909727f45bcfcce6ea161fe0235294bc053491a27cfb506d",
-          "size_bytes": 104
-        }
-      ]
+      "size_bytes": 2951683
     },
     {
       "dataset_id": "nosql-labs-food-express",
+      "registry_record": "external/nosql-labs-food-express",
       "source_dir": "data/food_express",
       "description": "Synthetic restaurant and order documents for CRUD modelling demos",
-      "provenance": "Course author (synthetic)",
-      "licence": "course material",
+      "provenance": "Synthetic, per the course data README; author and generator not recorded",
+      "licence": "unverified (author not recorded)",
       "file_count": 2,
-      "size_bytes": 44746,
-      "objects": [
-        {
-          "source_path": "data/food_express/foodexpress_db.orders.json",
-          "sha256": "43074b524b484aa3ff7b565703f9f9c54fecedc2de8415e006be860b91d9b17a",
-          "size_bytes": 22294
-        },
-        {
-          "source_path": "data/food_express/foodexpress_db.restaurants.json",
-          "sha256": "a91f71763dfb180853d1c405c1183ab6c7287905fab1fde37c9840b0780f14dd",
-          "size_bytes": 22452
-        }
-      ]
+      "size_bytes": 44746
     },
     {
       "dataset_id": "nosql-labs-foodmart",
+      "registry_record": "external/nosql-labs-foodmart",
       "source_dir": "data/foodmart",
       "description": "Retail food-mart sales and inventory as mongodump BSON",
-      "provenance": "FoodMart sample database (Pentaho/Mondrian)",
+      "provenance": "FoodMart sample database (shipped with Microsoft SQL Server Analysis Services and Pentaho Mondrian), conversion not recorded",
       "licence": "unverified",
       "file_count": 45,
-      "size_bytes": 66034510,
-      "objects": [
-        {
-          "source_path": "data/foodmart/account.bson",
-          "sha256": "572dbcc795f5313c614806aac6a8e004f828b00b5471ba9b75075749f30c77a6",
-          "size_bytes": 1732
-        },
-        {
-          "source_path": "data/foodmart/account.metadata.json",
-          "sha256": "4e446ff50da7d7ba3b076cd47b0dceb4018d6537644ed332f9a77fcd5fa791e5",
-          "size_bytes": 98
-        },
-        {
-          "source_path": "data/foodmart/category.bson",
-          "sha256": "f076d9150185389624f53e85a75784aedcb00df23420a9a5eb3ce0e1dde6c213",
-          "size_bytes": 376
-        },
-        {
-          "source_path": "data/foodmart/category.metadata.json",
-          "sha256": "80f4b46a802a065cd70f6ec8e2dca0666ef9e813860b368728d63b615ea30c05",
-          "size_bytes": 99
-        },
-        {
-          "source_path": "data/foodmart/currency.bson",
-          "sha256": "b81fd7924a621056ce8c820cd754e2c6be63310650923c53e08f60adc7e88ab7",
-          "size_bytes": 7776
-        },
-        {
-          "source_path": "data/foodmart/currency.metadata.json",
-          "sha256": "29d4b0e1867e50f7d158f42443086e711feb25561bf43c30b4bccecff4680ea1",
-          "size_bytes": 99
-        },
-        {
-          "source_path": "data/foodmart/customer.bson",
-          "sha256": "15f470045bc87be184e35ca7e5ed9e44a3c46668e903fa8b0e73cc27c4818301",
-          "size_bytes": 7595765
-        },
-        {
-          "source_path": "data/foodmart/customer.metadata.json",
-          "sha256": "54b54a89f768e36d0095c162355e28986f3bbec1d6b450a02d71593b09aa8b9f",
-          "size_bytes": 99
-        },
-        {
-          "source_path": "data/foodmart/days.bson",
-          "sha256": "e63c9635078725f6dbb767425f327f12900b3aa6c1d5eb0995044a53f446c32d",
-          "size_bytes": 400
-        },
-        {
-          "source_path": "data/foodmart/days.metadata.json",
-          "sha256": "5f02f102229dba1204c3f7ef8544dac5a30510e5e3fe7f8130ae1c630093e111",
-          "size_bytes": 95
-        },
-        {
-          "source_path": "data/foodmart/department.bson",
-          "sha256": "7ab6d0f71fcb369bdbb9e60a1fa0006d0cc91ba065864297c6b3aa849ab5c2c5",
-          "size_bytes": 1147
-        },
-        {
-          "source_path": "data/foodmart/department.metadata.json",
-          "sha256": "4f34ce79403e5b6b7138c0684512fbd773838d97ddf4c7ae2ec57dc6b21123ea",
-          "size_bytes": 101
-        },
-        {
-          "source_path": "data/foodmart/employee.bson",
-          "sha256": "75293796943f4e6678d0563aca3e417640a343bcfd6098a5acaa878247cd439d",
-          "size_bytes": 501479
-        },
-        {
-          "source_path": "data/foodmart/employee.metadata.json",
-          "sha256": "2d8e7d76f3de25150c6c54397dcc92e8a50c2456b1ccf9035d71ee5c28d94188",
-          "size_bytes": 99
-        },
-        {
-          "source_path": "data/foodmart/employee_closure.bson",
-          "sha256": "36708592949faf19c027e73c4e5e48e9731dabdab75900d559f7e0152201459b",
-          "size_bytes": 603036
-        },
-        {
-          "source_path": "data/foodmart/employee_closure.metadata.json",
-          "sha256": "62aa413358b0125a6949bc4645673da1845b47e65e80990b6ac090fb39eb79ac",
-          "size_bytes": 107
-        },
-        {
-          "source_path": "data/foodmart/expense_fact.bson",
-          "sha256": "2626d8b2212e9f1ea88cf4a0d2b8ea576c5704ed12163d97bc4e4eed966dde75",
-          "size_bytes": 374400
-        },
-        {
-          "source_path": "data/foodmart/expense_fact.metadata.json",
-          "sha256": "80ef0cd901b65fec331dbaf4ea7268092d4406fd284600f83805163a62f6b022",
-          "size_bytes": 103
-        },
-        {
-          "source_path": "data/foodmart/inventory_fact.bson",
-          "sha256": "f88c2861b5c3b00fb30b958cc6a0011058a170e03f9e1c0b50b3628c55750715",
-          "size_bytes": 2701776
-        },
-        {
-          "source_path": "data/foodmart/inventory_fact.metadata.json",
-          "sha256": "a92c9cd3102a89f1bd5ee2dcf476ed2a464b93cb0b1ea6d709b864a732b5e48b",
-          "size_bytes": 105
-        },
-        {
-          "source_path": "data/foodmart/position.bson",
-          "sha256": "34be1cb153c357d869088bfd1e2179647bb7405644aa30d75fb98ff98d2870b8",
-          "size_bytes": 3300
-        },
-        {
-          "source_path": "data/foodmart/position.metadata.json",
-          "sha256": "9fef5822362215badf3b1fd65f21ef147e62a88614f25c1ccc46440661a2aae4",
-          "size_bytes": 99
-        },
-        {
-          "source_path": "data/foodmart/product.bson",
-          "sha256": "eb8bebc627a1e5f2936f2504dcfe9a6fac078625ab01d7c611c4455e784e1a99",
-          "size_bytes": 541205
-        },
-        {
-          "source_path": "data/foodmart/product.metadata.json",
-          "sha256": "ccbcc2f916c4a58640ce7a6d039a9e33c60044969cb5639f58a2a5e8d48b8ca3",
-          "size_bytes": 98
-        },
-        {
-          "source_path": "data/foodmart/product_class.bson",
-          "sha256": "aeb319ac12dfa062fa082b0cf96c36f45a09edae0fa3d1c4cb59db504843f8a9",
-          "size_bytes": 20001
-        },
-        {
-          "source_path": "data/foodmart/product_class.metadata.json",
-          "sha256": "fa3cf28195818acde3fec75c7363ae9e3ab7c644c88ba55f46ba173a7e38320a",
-          "size_bytes": 104
-        },
-        {
-          "source_path": "data/foodmart/promotion.bson",
-          "sha256": "2bbc87381e619b683c1cf69b65c7658f4edf04a6bfe5c80dcd97d9ca0a1bfc32",
-          "size_bytes": 362089
-        },
-        {
-          "source_path": "data/foodmart/promotion.metadata.json",
-          "sha256": "4c6c49091cf44a2e5ea97f9b272f819465d528c9ebb5dbc1398ab4b597f99992",
-          "size_bytes": 100
-        },
-        {
-          "source_path": "data/foodmart/region.bson",
-          "sha256": "a2bd9e8fbb961ac63a085c2b68d982035544701664a925f12b1c52f7958ef61f",
-          "size_bytes": 22783
-        },
-        {
-          "source_path": "data/foodmart/region.metadata.json",
-          "sha256": "c5f7b6c65177395bd9f1395759b98425c21f447951d60a9af751ca1e35ca7ef3",
-          "size_bytes": 97
-        },
-        {
-          "source_path": "data/foodmart/reserve_employee.bson",
-          "sha256": "87c65ccf2b5f5ed8909633c06183329cbc2c658785c2509241db4bb29a039b05",
-          "size_bytes": 41413
-        },
-        {
-          "source_path": "data/foodmart/reserve_employee.metadata.json",
-          "sha256": "d660ffb3cf5b1debd8b0f3f701cb7e8db6146e52c6c02cae50747810aba706a3",
-          "size_bytes": 107
-        },
-        {
-          "source_path": "data/foodmart/salary.bson",
-          "sha256": "d7eaa10c7c248ee066de27d2471dbc76335f9d66db377a7b566efff75bad3486",
-          "size_bytes": 4207896
-        },
-        {
-          "source_path": "data/foodmart/salary.metadata.json",
-          "sha256": "c5f5ba0001ff1cbee215cfa66d0910be8b1d81e69d4d4fafddecec20817b731f",
-          "size_bytes": 97
-        },
-        {
-          "source_path": "data/foodmart/sales_fact.bson",
-          "sha256": "ac92533185d0f90672db931f44a65cedae1b887b0e10eb75fd3055c26b437e9f",
-          "size_bytes": 48819320
-        },
-        {
-          "source_path": "data/foodmart/sales_fact.metadata.json",
-          "sha256": "35fdd55cbdfb79e42acc2527fc826fff5fc5dc1f2f1e77fe2e6ab457aef681b1",
-          "size_bytes": 101
-        },
-        {
-          "source_path": "data/foodmart/store.bson",
-          "sha256": "f57ebddf55c6cb82bbd7f22c7b9e0fee814dc1e8632c1b257ce5320584b63213",
-          "size_bytes": 13380
-        },
-        {
-          "source_path": "data/foodmart/store.metadata.json",
-          "sha256": "e3a5b3671a3a87e67ba7ade9706aaa91fa303141c152db52158e5701f93ee3b0",
-          "size_bytes": 96
-        },
-        {
-          "source_path": "data/foodmart/system.indexes.bson",
-          "sha256": "27e0f0863217c7fcf1f9102761d385d3e13a021560475f47e15c9d82548d90fa",
-          "size_bytes": 1618
-        },
-        {
-          "source_path": "data/foodmart/time_by_day.bson",
-          "sha256": "12724f77dfdd829049f68fbb68ec709720c9a069a3789546bdb382f5f3e56083",
-          "size_bytes": 201695
-        },
-        {
-          "source_path": "data/foodmart/time_by_day.metadata.json",
-          "sha256": "02d2b30648f26bc4d320e36566af8cd9f01cce8e13c6414f4a9ee010d34ba497",
-          "size_bytes": 102
-        },
-        {
-          "source_path": "data/foodmart/warehouse.bson",
-          "sha256": "82988986a64c126f69790f1f06913bbda2fbeb35b5c33738c72c2a6a5fef2a62",
-          "size_bytes": 9217
-        },
-        {
-          "source_path": "data/foodmart/warehouse.metadata.json",
-          "sha256": "6e63eb51cb8cfa481dc82d3c892a8a8e29f08714cd5f251adb600f3f5c8c664f",
-          "size_bytes": 100
-        },
-        {
-          "source_path": "data/foodmart/warehouse_class.bson",
-          "sha256": "cd679120a569d6c72710cb92b98b37f0871915b47ce293209dc2fde2597b7dc2",
-          "size_bytes": 494
-        },
-        {
-          "source_path": "data/foodmart/warehouse_class.metadata.json",
-          "sha256": "e39896299a4fd304ef7f534c1befccca312cad8e41e18ddcbc739f6610a9e965",
-          "size_bytes": 106
-        }
-      ]
+      "size_bytes": 66034510
     },
     {
       "dataset_id": "nosql-labs-medical-database",
+      "registry_record": "external/nosql-labs-medical-database",
       "source_dir": "data/medical_database",
       "description": "Synthetic patient, visit and lab-result generator with exercises",
-      "provenance": "Course author (synthetic, see its README)",
-      "licence": "MIT (per its README)",
+      "provenance": "Course author (Diogo Ribeiro), synthetic, with its generator script",
+      "licence": "MIT (its README and the course repository's LICENSE)",
       "file_count": 12,
-      "size_bytes": 8234051,
-      "objects": [
-        {
-          "source_path": "data/medical_database/EXERCISES.md",
-          "sha256": "d65b5332c400e6e520368c9b3b671f864122fa41e8e5de54a33688366a481dd4",
-          "size_bytes": 9301
-        },
-        {
-          "source_path": "data/medical_database/README.md",
-          "sha256": "ac9ab7f4c0c12af50e8eeffdc302859ab8c2241919d5ec5ffd4cd0dfef22bef2",
-          "size_bytes": 10700
-        },
-        {
-          "source_path": "data/medical_database/docker-compose.yml",
-          "sha256": "471ffd8d77cbcc043a3e9c29d3cfacf2a0ef763fa6f21dfcb17b55cedfccaad3",
-          "size_bytes": 1109
-        },
-        {
-          "source_path": "data/medical_database/generate_medical_database.py",
-          "sha256": "9485a5927f4b363c84f83fc84fd4e1ffb2685e2c89afd53bbe8aa11b9d1a9e8d",
-          "size_bytes": 26495
-        },
-        {
-          "source_path": "data/medical_database/medical_database/lab_results.json",
-          "sha256": "d00d100bd0de2f737907095fe3de993b0963d652b2639a191fb0cd7209807c75",
-          "size_bytes": 1061396
-        },
-        {
-          "source_path": "data/medical_database/medical_database/mongodb_schema.js",
-          "sha256": "f612ae45063ce37de8ace24b4ab73ba337d9a7388bf1254404c4160d6fd4d524",
-          "size_bytes": 1984
-        },
-        {
-          "source_path": "data/medical_database/medical_database/patients.json",
-          "sha256": "0fcd10e364138fcb8dc7241b03120c133d1d4e37109a978cef785bfce784a8fd",
-          "size_bytes": 2226037
-        },
-        {
-          "source_path": "data/medical_database/medical_database/visits.json",
-          "sha256": "38557863e004803a7dfb6dbb132d5c7f901f775eaa7ca4666be86f0b26e4d46f",
-          "size_bytes": 4871308
-        },
-        {
-          "source_path": "data/medical_database/medical_mongodb_analytics.py",
-          "sha256": "b5bf9d858bb0dc0fbda2eb5828db20d01788fb7c8bc018825cb408b731810ee1",
-          "size_bytes": 14347
-        },
-        {
-          "source_path": "data/medical_database/requirements.txt",
-          "sha256": "e502f7b14df7ffaad8cc1e47f6544016ca568cfb0f00fe8de6b087b00fc1dcae",
-          "size_bytes": 617
-        },
-        {
-          "source_path": "data/medical_database/setup_medical_db.bat",
-          "sha256": "b10783c65be51b635b2cbd5f97c0d75c564d607b80d544051a2807763dbabd84",
-          "size_bytes": 5191
-        },
-        {
-          "source_path": "data/medical_database/setup_medical_db.sh",
-          "sha256": "89d8be7f76843b21c26a2aca4b2aa59aaa1c5d0d20f6030aa571803cd8989981",
-          "size_bytes": 5566
-        }
-      ]
+      "size_bytes": 8234051
     },
     {
       "dataset_id": "nosql-labs-mongomart",
+      "registry_record": "external/nosql-labs-mongomart",
       "source_dir": "data/mongomart",
       "description": "MongoMart e-commerce cart and item collections as mongodump BSON",
-      "provenance": "MongoDB University MongoMart sample",
+      "provenance": "MongoDB University MongoMart application sample (not confirmed)",
       "licence": "unverified",
       "file_count": 4,
-      "size_bytes": 13621,
-      "objects": [
-        {
-          "source_path": "data/mongomart/mongomart_cart.bson",
-          "sha256": "6907930d8177940b18e5942d4a3dfadfbfe102ff877a160b3e70e847d573c383",
-          "size_bytes": 2774
-        },
-        {
-          "source_path": "data/mongomart/mongomart_cart.metadata.json",
-          "sha256": "1460e11310cab2600fa9a416877133b2be80bc8764327a8a135a9b38c9bcd6f3",
-          "size_bytes": 104
-        },
-        {
-          "source_path": "data/mongomart/mongomart_item.bson",
-          "sha256": "be8ed8134b91ae663c00623d48bf572b4e491e9d19d2823cd9a6fb9126c03572",
-          "size_bytes": 10639
-        },
-        {
-          "source_path": "data/mongomart/mongomart_item.metadata.json",
-          "sha256": "22cf744fa836099eec30b77c5c6daa7be679c1eb10a8cd4aa8b025646432cf1d",
-          "size_bytes": 104
-        }
-      ]
+      "size_bytes": 13621
     },
     {
       "dataset_id": "nosql-labs-movies-kaggle",
+      "registry_record": "external/nosql-labs-movies-kaggle",
       "source_dir": "data/movies_kaggle",
-      "description": "Movie ratings sample",
-      "provenance": "Kaggle movie ratings",
+      "description": "Movie ratings sample (userId, movieId, rating, timestamp)",
+      "provenance": "Kaggle movie ratings; the fields and first rows look like the MovieLens 'small' ratings (not confirmed)",
       "licence": "unverified",
       "file_count": 2,
-      "size_bytes": 10338552,
-      "objects": [
-        {
-          "source_path": "data/movies_kaggle/README.md",
-          "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "size_bytes": 1
-        },
-        {
-          "source_path": "data/movies_kaggle/ratings_smalls.json",
-          "sha256": "1df8a6fc385931366f60d2a068dbf1c4eda334400cb6cd381d977bb00ab1edf6",
-          "size_bytes": 10338551
-        }
-      ]
+      "size_bytes": 10338552
     },
     {
       "dataset_id": "nosql-labs-nyse",
+      "registry_record": "external/nosql-labs-nyse",
       "source_dir": "data/nyse",
       "description": "NYSE daily prices, split-adjusted prices, fundamentals and securities as JSONL, with loaders",
-      "provenance": "Kaggle 'New York Stock Exchange' dataset",
+      "provenance": "Kaggle 'New York Stock Exchange' dataset converted to JSON Lines (file names match; not compared byte for byte)",
       "licence": "unverified",
       "file_count": 9,
-      "size_bytes": 209434288,
-      "objects": [
-        {
-          "source_path": "data/nyse/README.md",
-          "sha256": "35ed9626b062f8578d0791c18775cc58f4af11453c5078135b9c9a68b2e73a82",
-          "size_bytes": 6319
-        },
-        {
-          "source_path": "data/nyse/fundamentals.jsonl",
-          "sha256": "9a1d0a30a696af96653805eaebb9f4977a4ee4003da97617c01b5906e4464535",
-          "size_bytes": 4478035
-        },
-        {
-          "source_path": "data/nyse/load_stocks_to_mongo.mjs",
-          "sha256": "50010ae1a854a5a94f359c6f66f3f224f3d0dce06f4e49241d0e6f017150b163",
-          "size_bytes": 10174
-        },
-        {
-          "source_path": "data/nyse/load_stocks_to_mongo.py",
-          "sha256": "d45f2f99c62f9216440d2e4970cc4c31c12a674b79dc5ec7727caeaee4c65c17",
-          "size_bytes": 12104
-        },
-        {
-          "source_path": "data/nyse/manifest.json",
-          "sha256": "02eae27888d2dd97b3835d53a05af65dc5e81225a1719d596d2435ff9804cce0",
-          "size_bytes": 931
-        },
-        {
-          "source_path": "data/nyse/package.json",
-          "sha256": "f875876488b7b8b5e7dfb3a1f80ded15c4005d6ad758f8c805ae6b4667514bc8",
-          "size_bytes": 210
-        },
-        {
-          "source_path": "data/nyse/prices-split-adjusted.jsonl",
-          "sha256": "7663a4f978505515cd7abe7996c1e8e1f7c2686f0811fdf342218e8741bbee17",
-          "size_bytes": 102911347
-        },
-        {
-          "source_path": "data/nyse/prices.jsonl",
-          "sha256": "e9af686c5befad2bdc3acc171e91de251e7877563340d3ffbf50bb21db5dbe4d",
-          "size_bytes": 101891882
-        },
-        {
-          "source_path": "data/nyse/securities.jsonl",
-          "sha256": "5507d07b83e5faa2474648d68132980752e52d0fbe33dd9087cbbeaee97a0d25",
-          "size_bytes": 123286
-        }
-      ]
+      "size_bytes": 209434288
     },
     {
       "dataset_id": "nosql-labs-practice-data",
+      "registry_record": "external/nosql-labs-practice-data",
       "source_dir": "data/practice_data",
       "description": "Generated practice collections (orders, mixed documents, a large file)",
-      "provenance": "Course author (generated)",
-      "licence": "course material",
+      "provenance": "Generated; author and generator not recorded",
+      "licence": "unverified (author not recorded)",
       "file_count": 3,
-      "size_bytes": 16831434,
-      "objects": [
-        {
-          "source_path": "data/practice_data/massive-data.json",
-          "sha256": "c52ad153dad2e49acbbd555d38f1c6993ec81894ab1a776b103df9dcdb1892bd",
-          "size_bytes": 16688004
-        },
-        {
-          "source_path": "data/practice_data/practice-data.json",
-          "sha256": "7a2964d5bb8efa2d06c8b6efc396a460613e2479bbcf319e4aef2f8dba16adce",
-          "size_bytes": 136244
-        },
-        {
-          "source_path": "data/practice_data/practice-orders.json",
-          "sha256": "3c930a6ebf66e487e43b6f0aa54da807c294bd3d4cb718925a1ea9b96a51109e",
-          "size_bytes": 7186
-        }
-      ]
+      "size_bytes": 16831434
     },
     {
       "dataset_id": "nosql-labs-sample-databases",
+      "registry_record": "external/nosql-labs-sample-databases",
       "source_dir": "data/sample_databases",
       "description": "Northwind, Chinook, IMDB and Airbnb conversions, with the Northwind schema-design notes (LaTeX/PDF)",
       "provenance": "Converted from the public sample databases; design notes by the course author",
       "licence": "unverified for the source databases",
       "file_count": 43,
-      "size_bytes": 3139213,
-      "objects": [
-        {
-          "source_path": "data/sample_databases/airbnb/sample_listings.json",
-          "sha256": "10881848446df82c14430dc1e04dffbca916dbf5648c6593e9765170862d3c6c",
-          "size_bytes": 40007
-        },
-        {
-          "source_path": "data/sample_databases/chinook/album.json",
-          "sha256": "7301adea22f54a9d6d859e8902d69a73a0269c157f335606e9982c2e7d6c2a86",
-          "size_bytes": 29595
-        },
-        {
-          "source_path": "data/sample_databases/chinook/artist.json",
-          "sha256": "e592af5e69c32fdf0ab6c59fbb0d502fac94333d512b978495206017f8788aff",
-          "size_bytes": 17555
-        },
-        {
-          "source_path": "data/sample_databases/chinook/customer.json",
-          "sha256": "9a8fc6a28fc825d28123ae615aa73e05e7d6063136e2d6651a4450d122a04a73",
-          "size_bytes": 20377
-        },
-        {
-          "source_path": "data/sample_databases/chinook/employee.json",
-          "sha256": "88bce7f899ee23ac9c8865c9b6a91d731cf91401a1fa45ebb9760f990ee92e41",
-          "size_bytes": 3487
-        },
-        {
-          "source_path": "data/sample_databases/chinook/genre.json",
-          "sha256": "ef4c77dbd816c08440f932392c8f874781e66ea8f5bde9291491b29c7031914f",
-          "size_bytes": 1245
-        },
-        {
-          "source_path": "data/sample_databases/chinook/invoice.json",
-          "sha256": "90e885eb01dc744716d8cf5e2a875cabd39c7638ac2328eff299880eaebe18c4",
-          "size_bytes": 112737
-        },
-        {
-          "source_path": "data/sample_databases/chinook/invoiceline.json",
-          "sha256": "2d656a5d96c71df9ec7139d2b0ae19e5cfe7fddcf90808871cdb8feef52d1bc2",
-          "size_bytes": 255184
-        },
-        {
-          "source_path": "data/sample_databases/chinook/mediatype.json",
-          "sha256": "1f0f76e00285b389414593bf7f64824ec3606f20abf588273237f073e881ca63",
-          "size_bytes": 326
-        },
-        {
-          "source_path": "data/sample_databases/chinook/playlist.json",
-          "sha256": "c8444a0f09fcf8583d2eb6b16cd7e8483a58d87d07517180fb752a3bafe927cf",
-          "size_bytes": 1007
-        },
-        {
-          "source_path": "data/sample_databases/chinook/playlisttrack.json",
-          "sha256": "00693900026addc4e64f63e1f28d2a3eed4c50fcd05bebebc77bd99dc81a2816",
-          "size_bytes": 416005
-        },
-        {
-          "source_path": "data/sample_databases/chinook/track.json",
-          "sha256": "c484dc10061dc376be8d2056daaa87432810df20e63bf79e34408bc23e2b74cd",
-          "size_bytes": 785175
-        },
-        {
-          "source_path": "data/sample_databases/imdb/movies.json",
-          "sha256": "17efe6ff88572b12fd0f4f1b2a06715f9f66ced8870af93b3b6841a80819b1fe",
-          "size_bytes": 120480
-        },
-        {
-          "source_path": "data/sample_databases/imdb/ratings.json",
-          "sha256": "9b498d1e659fce1d35585a8d81841208a4a7cd1a92a4b72136c6939bfefbc42d",
-          "size_bytes": 41412
-        },
-        {
-          "source_path": "data/sample_databases/mongodb_schemas/airbnb_schema.js",
-          "sha256": "5633a4381b3c8da77ad37e2e32ba59bb3e6f41725c5ffe55ab364a924bdf46a9",
-          "size_bytes": 855
-        },
-        {
-          "source_path": "data/sample_databases/mongodb_schemas/chinook_schema.js",
-          "sha256": "b29e97ab0f45c61386ef95d3a1c067329db251da40f27d9dd77e4d6677b6bebf",
-          "size_bytes": 634
-        },
-        {
-          "source_path": "data/sample_databases/mongodb_schemas/imdb_schema.js",
-          "sha256": "cacf746b9102a92f375f7cc92242dc7413df2c5423148f0c235d2d9befc866e0",
-          "size_bytes": 589
-        },
-        {
-          "source_path": "data/sample_databases/mongodb_schemas/northwind_schema.js",
-          "sha256": "6b49772833ffff04096f0a41bd4c52b2c23feb976cca554e39325cb556a6515e",
-          "size_bytes": 870
-        },
-        {
-          "source_path": "data/sample_databases/northwind/categories.csv",
-          "sha256": "5b87b82033828a14a05296e6671175b3131995ca53c85a4813bd90a1f052f64f",
-          "size_bytes": 2437
-        },
-        {
-          "source_path": "data/sample_databases/northwind/categories.json",
-          "sha256": "b6baa0b66bf6e0676332a9b3e41086284179de736e2fc3307792f1f513bb6da4",
-          "size_bytes": 3085
-        },
-        {
-          "source_path": "data/sample_databases/northwind/customers.csv",
-          "sha256": "44be747753e374218df147a247e2a10b31bafe54942a769df392ff0ced66aaef",
-          "size_bytes": 11816
-        },
-        {
-          "source_path": "data/sample_databases/northwind/customers.json",
-          "sha256": "2759e91a51087f42fc640727cec2667f00cb27f36ec9829f6463f27a37ff8bd0",
-          "size_bytes": 30411
-        },
-        {
-          "source_path": "data/sample_databases/northwind/employee_territories.csv",
-          "sha256": "4379b96795c0313c0ce201456374dce68e59c3591ce2beb60503c3d48b5842ab",
-          "size_bytes": 415
-        },
-        {
-          "source_path": "data/sample_databases/northwind/employee_territories.json",
-          "sha256": "0726111a1086dce223bb108188956e4dc74627f1c36fce19cb246dad8861337d",
-          "size_bytes": 2587
-        },
-        {
-          "source_path": "data/sample_databases/northwind/employees.csv",
-          "sha256": "e256815f5880dd04a179bf72257f3c41419fac9eb952e44f8b7d57d13d62f2da",
-          "size_bytes": 5963
-        },
-        {
-          "source_path": "data/sample_databases/northwind/employees.json",
-          "sha256": "95305ed277faafe7eec65723abd08e8cd8999bb23dfd6b4a1d9d9bc817d97932",
-          "size_bytes": 8781
-        },
-        {
-          "source_path": "data/sample_databases/northwind/order_details.csv",
-          "sha256": "a95f3f1697f6e8d9a7683e5fe6bbb934b9262adb9d58e0c727bac532a0ee725b",
-          "size_bytes": 44378
-        },
-        {
-          "source_path": "data/sample_databases/northwind/order_details.json",
-          "sha256": "166527d7a90ed07bef8ab0f11ce9c2c7de9fb3cf6ca66ceb8534fb997fdc84aa",
-          "size_bytes": 236893
-        },
-        {
-          "source_path": "data/sample_databases/northwind/orders.csv",
-          "sha256": "2d6862a3b12d1c4d50d23f8178e457449042bf9239d48d5b95907ac73b51ce58",
-          "size_bytes": 132357
-        },
-        {
-          "source_path": "data/sample_databases/northwind/orders.json",
-          "sha256": "78df61a979e04c9458835d21513fd620f1a439848bded7c3e68ebd55c4f07d38",
-          "size_bytes": 361479
-        },
-        {
-          "source_path": "data/sample_databases/northwind/products.csv",
-          "sha256": "bc377ab1fac01d6e99cb659d30d4bce10d77c23d8c97242c2dd5e649d2f5a4ea",
-          "size_bytes": 4475
-        },
-        {
-          "source_path": "data/sample_databases/northwind/products.json",
-          "sha256": "1a8f894fe3227c1a5900045067d7846a535c8711e8c56114a2743dfc652cb3ca",
-          "size_bytes": 20093
-        },
-        {
-          "source_path": "data/sample_databases/northwind/regions.csv",
-          "sha256": "8de75c6245808ca3bd2aaf1c093acad2aae09d8574c632be1f6fd13e830e6cb0",
-          "size_bytes": 69
-        },
-        {
-          "source_path": "data/sample_databases/northwind/regions.json",
-          "sha256": "5bacdcef5c096652c3207bbb324cd1976dfc844c34a6be5511ef68f45b333ff4",
-          "size_bytes": 248
-        },
-        {
-          "source_path": "data/sample_databases/northwind/shippers.csv",
-          "sha256": "bd33d3d1c925831fc08b6f61104e3a1e6a645ba4a086d9065cbd4fd60b579aee",
-          "size_bytes": 126
-        },
-        {
-          "source_path": "data/sample_databases/northwind/shippers.json",
-          "sha256": "1148b601eccb37e522d8f7ef81fe0dc48e38d1648bc835a8966c0847c8f07d08",
-          "size_bytes": 283
-        },
-        {
-          "source_path": "data/sample_databases/northwind/suppliers.csv",
-          "sha256": "ee3c4925a5e66efa84266ad512252ad6a07afb5d84aa7c5457a63eb4760d8180",
-          "size_bytes": 4220
-        },
-        {
-          "source_path": "data/sample_databases/northwind/suppliers.json",
-          "sha256": "492dc06f1dc98c8352c278d87e426324a131a306618d87b5f4d26c7e34823ebd",
-          "size_bytes": 10471
-        },
-        {
-          "source_path": "data/sample_databases/northwind/territories.csv",
-          "sha256": "23eec34677ee4d864a5093f73b9919817095d5ed17cd06a76d52187e5872a8fd",
-          "size_bytes": 965
-        },
-        {
-          "source_path": "data/sample_databases/northwind/territories.json",
-          "sha256": "0e0050eda3bcc1a28a51c054224dd763a2a30d95f2f3b55d0c87a877658af68f",
-          "size_bytes": 4782
-        },
-        {
-          "source_path": "data/sample_databases/northwind_mongodb_schema_design.pdf",
-          "sha256": "5c34225560de643520bd120b50c7ee3bb5c9f8c8569d736272c4dfac83498035",
-          "size_bytes": 338754
-        },
-        {
-          "source_path": "data/sample_databases/northwind_mongodb_schema_design.tex",
-          "sha256": "c60760296d3d07f14e3ddbadbdff4184c68d836539809c45c2419b775d041359",
-          "size_bytes": 38366
-        },
-        {
-          "source_path": "data/sample_databases/northwind_to_mongodb.py",
-          "sha256": "98e3692778b5f5ad1618d34d8f77c8ffe59daee2613f0c5cee796a1a1ad23ef5",
-          "size_bytes": 28219
-        }
-      ]
+      "size_bytes": 3139213
     },
     {
       "dataset_id": "nosql-labs-wine-quality",
+      "registry_record": "external/nosql-labs-wine-quality",
       "source_dir": "data/wine_quality",
       "description": "Red and white wine physicochemical tests with quality scores",
-      "provenance": "UCI Machine Learning Repository, Cortez et al. (2009)",
+      "provenance": "UCI Machine Learning Repository, Cortez et al. (2009), per winequality.names",
       "licence": "unverified (cite Cortez et al. 2009 as winequality.names asks)",
       "file_count": 4,
-      "size_bytes": 1702971,
-      "objects": [
-        {
-          "source_path": "data/wine_quality/README.md",
-          "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "size_bytes": 1
-        },
-        {
-          "source_path": "data/wine_quality/winequality-red.json",
-          "sha256": "627b96aff8c24ff176880cf97a28ad6d654d80610cf7fc852675c990885bd9da",
-          "size_bytes": 416623
-        },
-        {
-          "source_path": "data/wine_quality/winequality-white.json",
-          "sha256": "e6cbece70d4e831365598581a378131a534d233d168e04e7b4c476afd69b2bf9",
-          "size_bytes": 1283042
-        },
-        {
-          "source_path": "data/wine_quality/winequality.names",
-          "sha256": "15d215e73b39105952380fd487e4ce1bf5a6b83a425abb285c2ec55193d3ca92",
-          "size_bytes": 3305
-        }
-      ]
+      "size_bytes": 1702971
     },
     {
       "dataset_id": "nosql-labs-world-db",
+      "registry_record": "external/nosql-labs-world-db",
       "source_dir": "data/world-db",
       "description": "MySQL World sample database with CSV/JSON conversions",
-      "provenance": "MySQL World sample database (Oracle)",
+      "provenance": "MySQL World sample database (Oracle); conversion script by the course",
       "licence": "unverified",
       "file_count": 8,
-      "size_bytes": 1337353,
-      "objects": [
-        {
-          "source_path": "data/world-db/output_world/city.csv",
-          "sha256": "65f1f280b2a463c523ca9d1085b6760c1da21e1f886150e7c1f8db880d6398f1",
-          "size_bytes": 144525
-        },
-        {
-          "source_path": "data/world-db/output_world/city.json",
-          "sha256": "273199c028becb16236326e9db27d68181bb2cde6d9dd757b95d8c934a7c62ab",
-          "size_bytes": 527913
-        },
-        {
-          "source_path": "data/world-db/output_world/country.csv",
-          "sha256": "abacb3575d7792e387c6df80dd4ca005dbf5c509d815cff6519aa7945fd50c6a",
-          "size_bytes": 31106
-        },
-        {
-          "source_path": "data/world-db/output_world/country.json",
-          "sha256": "375d91b41f8540589259b35030760444c2594d1e2d91f08f47b0b484dd14d956",
-          "size_bytes": 98644
-        },
-        {
-          "source_path": "data/world-db/output_world/countrylanguage.csv",
-          "sha256": "a412191104bbdd6217998c64621b42da37ad6f6ddd322c2ea56141300ae74613",
-          "size_bytes": 18293
-        },
-        {
-          "source_path": "data/world-db/output_world/countrylanguage.json",
-          "sha256": "249fa031490d18469f8df0523fe594eb619b8a29126bcf914f5b2b8a7be447f2",
-          "size_bytes": 105828
-        },
-        {
-          "source_path": "data/world-db/world.sql",
-          "sha256": "dc96faace01d61c3d571c45f0fa55a5c9dd26baa2a700f05a6fd74f382482b7b",
-          "size_bytes": 398629
-        },
-        {
-          "source_path": "data/world-db/world_sql_to_csv_json.py",
-          "sha256": "3c1520e618929cff6f5fd8386532964570804b99b0a7e2fd1d86ac3aca2ba465",
-          "size_bytes": 12415
-        }
-      ]
+      "size_bytes": 1337353
+    }
+  ],
+  "files": [
+    {
+      "dataset_id": "nosql-labs-dbenvyload",
+      "path": "data/DBEnvyLoad/DBEnvyLoad_customers.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/DBEnvyLoad/DBEnvyLoad_customers.bson",
+      "bytes": 28116697,
+      "sha256": "bfe07cda72ba568f82ad2e1fb5a311be7e734a8c886887a17db1f2fab89a1723"
+    },
+    {
+      "dataset_id": "nosql-labs-dbenvyload",
+      "path": "data/DBEnvyLoad/DBEnvyLoad_customers.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/DBEnvyLoad/DBEnvyLoad_customers.metadata.json",
+      "bytes": 110,
+      "sha256": "cad30577a4d57df2c17a01f20363c9d69c63df82a4cec2d2b8bea7850c3680d6"
+    },
+    {
+      "dataset_id": "nosql-labs-dbenvyload",
+      "path": "data/DBEnvyLoad/DBEnvyLoad_orders.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/DBEnvyLoad/DBEnvyLoad_orders.bson",
+      "bytes": 2809117,
+      "sha256": "32111175c8049955f24549711fc24c58d1d3b49f4e04eac89ce1b7063996760e"
+    },
+    {
+      "dataset_id": "nosql-labs-dbenvyload",
+      "path": "data/DBEnvyLoad/DBEnvyLoad_orders.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/DBEnvyLoad/DBEnvyLoad_orders.metadata.json",
+      "bytes": 107,
+      "sha256": "0262cf2a2f01ad725e28575af176cab12d455fbbc72f0434935c1847b170cbbf"
+    },
+    {
+      "dataset_id": "nosql-labs-dbenvyload",
+      "path": "data/DBEnvyLoad/DBEnvyLoad_products.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/DBEnvyLoad/DBEnvyLoad_products.bson",
+      "bytes": 18803142,
+      "sha256": "1beb97147cf7fac88f95231436363d344d6737c6da2840f9429dc1cdf917360f"
+    },
+    {
+      "dataset_id": "nosql-labs-dbenvyload",
+      "path": "data/DBEnvyLoad/DBEnvyLoad_products.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/DBEnvyLoad/DBEnvyLoad_products.metadata.json",
+      "bytes": 109,
+      "sha256": "042c355c6a90f403d00e4440c83cf9908d90567948a3aa66ebdae72599a7a24f"
+    },
+    {
+      "dataset_id": "nosql-labs-graphtest",
+      "path": "data/GraphTest/GraphTest_smallGTest.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/GraphTest/GraphTest_smallGTest.bson",
+      "bytes": 10287,
+      "sha256": "d573f72079175882c57006604ef1ad1bbc67d5e2844f332dc0b6b487074f3203"
+    },
+    {
+      "dataset_id": "nosql-labs-graphtest",
+      "path": "data/GraphTest/GraphTest_smallGTest.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/GraphTest/GraphTest_smallGTest.metadata.json",
+      "bytes": 110,
+      "sha256": "162a7f114fbbbdc48f50e4a3f6b0b8b154128dac3b1a45ed2b0d9657dafb8517"
+    },
+    {
+      "dataset_id": "nosql-labs-airbnb-data",
+      "path": "data/airbnb_data/sample_lisbon_listings.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/airbnb_data/sample_lisbon_listings.json",
+      "bytes": 44677,
+      "sha256": "319d6080a8f09fa46473caf9253834d99b349d420c1720224b3ccb53d121a61b"
+    },
+    {
+      "dataset_id": "nosql-labs-airbnb-data",
+      "path": "data/airbnb_data/sample_porto_listings.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/airbnb_data/sample_porto_listings.json",
+      "bytes": 44432,
+      "sha256": "d8a01f05aa030352a075d4d07bbd1c220b10469b965796893e2138502183969d"
+    },
+    {
+      "dataset_id": "nosql-labs-crunchbase",
+      "path": "data/crunchbase/crunchbase_database.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/crunchbase/crunchbase_database.bson",
+      "bytes": 3778762,
+      "sha256": "20ed29cd328d07f6c0b2be19ace4fc5f83b90c7b1184ee8394ec9443ea6ed388"
+    },
+    {
+      "dataset_id": "nosql-labs-crunchbase",
+      "path": "data/crunchbase/crunchbase_database.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/crunchbase/crunchbase_database.metadata.json",
+      "bytes": 109,
+      "sha256": "a6c382d5302d3aa3831ab6130000e3de621034b04f403bb93f8a6109c6d2f1bb"
+    },
+    {
+      "dataset_id": "nosql-labs-enron",
+      "path": "data/enron/enron_messages.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/enron/enron_messages.bson",
+      "bytes": 2951579,
+      "sha256": "96c974b18a7ce2604f18455e22571b43958cdd86afad025bb62801ce427a254f"
+    },
+    {
+      "dataset_id": "nosql-labs-enron",
+      "path": "data/enron/enron_messages.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/enron/enron_messages.metadata.json",
+      "bytes": 104,
+      "sha256": "cf3eec770864df5d909727f45bcfcce6ea161fe0235294bc053491a27cfb506d"
+    },
+    {
+      "dataset_id": "nosql-labs-food-express",
+      "path": "data/food_express/foodexpress_db.orders.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/food_express/foodexpress_db.orders.json",
+      "bytes": 22294,
+      "sha256": "43074b524b484aa3ff7b565703f9f9c54fecedc2de8415e006be860b91d9b17a"
+    },
+    {
+      "dataset_id": "nosql-labs-food-express",
+      "path": "data/food_express/foodexpress_db.restaurants.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/food_express/foodexpress_db.restaurants.json",
+      "bytes": 22452,
+      "sha256": "a91f71763dfb180853d1c405c1183ab6c7287905fab1fde37c9840b0780f14dd"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/account.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/account.bson",
+      "bytes": 1732,
+      "sha256": "572dbcc795f5313c614806aac6a8e004f828b00b5471ba9b75075749f30c77a6"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/account.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/account.metadata.json",
+      "bytes": 98,
+      "sha256": "4e446ff50da7d7ba3b076cd47b0dceb4018d6537644ed332f9a77fcd5fa791e5"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/category.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/category.bson",
+      "bytes": 376,
+      "sha256": "f076d9150185389624f53e85a75784aedcb00df23420a9a5eb3ce0e1dde6c213"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/category.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/category.metadata.json",
+      "bytes": 99,
+      "sha256": "80f4b46a802a065cd70f6ec8e2dca0666ef9e813860b368728d63b615ea30c05"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/currency.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/currency.bson",
+      "bytes": 7776,
+      "sha256": "b81fd7924a621056ce8c820cd754e2c6be63310650923c53e08f60adc7e88ab7"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/currency.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/currency.metadata.json",
+      "bytes": 99,
+      "sha256": "29d4b0e1867e50f7d158f42443086e711feb25561bf43c30b4bccecff4680ea1"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/customer.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/customer.bson",
+      "bytes": 7595765,
+      "sha256": "15f470045bc87be184e35ca7e5ed9e44a3c46668e903fa8b0e73cc27c4818301"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/customer.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/customer.metadata.json",
+      "bytes": 99,
+      "sha256": "54b54a89f768e36d0095c162355e28986f3bbec1d6b450a02d71593b09aa8b9f"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/days.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/days.bson",
+      "bytes": 400,
+      "sha256": "e63c9635078725f6dbb767425f327f12900b3aa6c1d5eb0995044a53f446c32d"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/days.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/days.metadata.json",
+      "bytes": 95,
+      "sha256": "5f02f102229dba1204c3f7ef8544dac5a30510e5e3fe7f8130ae1c630093e111"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/department.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/department.bson",
+      "bytes": 1147,
+      "sha256": "7ab6d0f71fcb369bdbb9e60a1fa0006d0cc91ba065864297c6b3aa849ab5c2c5"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/department.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/department.metadata.json",
+      "bytes": 101,
+      "sha256": "4f34ce79403e5b6b7138c0684512fbd773838d97ddf4c7ae2ec57dc6b21123ea"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/employee.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/employee.bson",
+      "bytes": 501479,
+      "sha256": "75293796943f4e6678d0563aca3e417640a343bcfd6098a5acaa878247cd439d"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/employee.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/employee.metadata.json",
+      "bytes": 99,
+      "sha256": "2d8e7d76f3de25150c6c54397dcc92e8a50c2456b1ccf9035d71ee5c28d94188"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/employee_closure.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/employee_closure.bson",
+      "bytes": 603036,
+      "sha256": "36708592949faf19c027e73c4e5e48e9731dabdab75900d559f7e0152201459b"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/employee_closure.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/employee_closure.metadata.json",
+      "bytes": 107,
+      "sha256": "62aa413358b0125a6949bc4645673da1845b47e65e80990b6ac090fb39eb79ac"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/expense_fact.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/expense_fact.bson",
+      "bytes": 374400,
+      "sha256": "2626d8b2212e9f1ea88cf4a0d2b8ea576c5704ed12163d97bc4e4eed966dde75"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/expense_fact.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/expense_fact.metadata.json",
+      "bytes": 103,
+      "sha256": "80ef0cd901b65fec331dbaf4ea7268092d4406fd284600f83805163a62f6b022"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/inventory_fact.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/inventory_fact.bson",
+      "bytes": 2701776,
+      "sha256": "f88c2861b5c3b00fb30b958cc6a0011058a170e03f9e1c0b50b3628c55750715"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/inventory_fact.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/inventory_fact.metadata.json",
+      "bytes": 105,
+      "sha256": "a92c9cd3102a89f1bd5ee2dcf476ed2a464b93cb0b1ea6d709b864a732b5e48b"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/position.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/position.bson",
+      "bytes": 3300,
+      "sha256": "34be1cb153c357d869088bfd1e2179647bb7405644aa30d75fb98ff98d2870b8"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/position.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/position.metadata.json",
+      "bytes": 99,
+      "sha256": "9fef5822362215badf3b1fd65f21ef147e62a88614f25c1ccc46440661a2aae4"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/product.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/product.bson",
+      "bytes": 541205,
+      "sha256": "eb8bebc627a1e5f2936f2504dcfe9a6fac078625ab01d7c611c4455e784e1a99"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/product.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/product.metadata.json",
+      "bytes": 98,
+      "sha256": "ccbcc2f916c4a58640ce7a6d039a9e33c60044969cb5639f58a2a5e8d48b8ca3"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/product_class.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/product_class.bson",
+      "bytes": 20001,
+      "sha256": "aeb319ac12dfa062fa082b0cf96c36f45a09edae0fa3d1c4cb59db504843f8a9"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/product_class.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/product_class.metadata.json",
+      "bytes": 104,
+      "sha256": "fa3cf28195818acde3fec75c7363ae9e3ab7c644c88ba55f46ba173a7e38320a"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/promotion.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/promotion.bson",
+      "bytes": 362089,
+      "sha256": "2bbc87381e619b683c1cf69b65c7658f4edf04a6bfe5c80dcd97d9ca0a1bfc32"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/promotion.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/promotion.metadata.json",
+      "bytes": 100,
+      "sha256": "4c6c49091cf44a2e5ea97f9b272f819465d528c9ebb5dbc1398ab4b597f99992"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/region.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/region.bson",
+      "bytes": 22783,
+      "sha256": "a2bd9e8fbb961ac63a085c2b68d982035544701664a925f12b1c52f7958ef61f"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/region.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/region.metadata.json",
+      "bytes": 97,
+      "sha256": "c5f7b6c65177395bd9f1395759b98425c21f447951d60a9af751ca1e35ca7ef3"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/reserve_employee.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/reserve_employee.bson",
+      "bytes": 41413,
+      "sha256": "87c65ccf2b5f5ed8909633c06183329cbc2c658785c2509241db4bb29a039b05"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/reserve_employee.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/reserve_employee.metadata.json",
+      "bytes": 107,
+      "sha256": "d660ffb3cf5b1debd8b0f3f701cb7e8db6146e52c6c02cae50747810aba706a3"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/salary.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/salary.bson",
+      "bytes": 4207896,
+      "sha256": "d7eaa10c7c248ee066de27d2471dbc76335f9d66db377a7b566efff75bad3486"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/salary.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/salary.metadata.json",
+      "bytes": 97,
+      "sha256": "c5f5ba0001ff1cbee215cfa66d0910be8b1d81e69d4d4fafddecec20817b731f"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/sales_fact.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/sales_fact.bson",
+      "bytes": 48819320,
+      "sha256": "ac92533185d0f90672db931f44a65cedae1b887b0e10eb75fd3055c26b437e9f"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/sales_fact.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/sales_fact.metadata.json",
+      "bytes": 101,
+      "sha256": "35fdd55cbdfb79e42acc2527fc826fff5fc5dc1f2f1e77fe2e6ab457aef681b1"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/store.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/store.bson",
+      "bytes": 13380,
+      "sha256": "f57ebddf55c6cb82bbd7f22c7b9e0fee814dc1e8632c1b257ce5320584b63213"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/store.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/store.metadata.json",
+      "bytes": 96,
+      "sha256": "e3a5b3671a3a87e67ba7ade9706aaa91fa303141c152db52158e5701f93ee3b0"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/system.indexes.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/system.indexes.bson",
+      "bytes": 1618,
+      "sha256": "27e0f0863217c7fcf1f9102761d385d3e13a021560475f47e15c9d82548d90fa"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/time_by_day.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/time_by_day.bson",
+      "bytes": 201695,
+      "sha256": "12724f77dfdd829049f68fbb68ec709720c9a069a3789546bdb382f5f3e56083"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/time_by_day.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/time_by_day.metadata.json",
+      "bytes": 102,
+      "sha256": "02d2b30648f26bc4d320e36566af8cd9f01cce8e13c6414f4a9ee010d34ba497"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/warehouse.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/warehouse.bson",
+      "bytes": 9217,
+      "sha256": "82988986a64c126f69790f1f06913bbda2fbeb35b5c33738c72c2a6a5fef2a62"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/warehouse.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/warehouse.metadata.json",
+      "bytes": 100,
+      "sha256": "6e63eb51cb8cfa481dc82d3c892a8a8e29f08714cd5f251adb600f3f5c8c664f"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/warehouse_class.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/warehouse_class.bson",
+      "bytes": 494,
+      "sha256": "cd679120a569d6c72710cb92b98b37f0871915b47ce293209dc2fde2597b7dc2"
+    },
+    {
+      "dataset_id": "nosql-labs-foodmart",
+      "path": "data/foodmart/warehouse_class.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/foodmart/warehouse_class.metadata.json",
+      "bytes": 106,
+      "sha256": "e39896299a4fd304ef7f534c1befccca312cad8e41e18ddcbc739f6610a9e965"
+    },
+    {
+      "dataset_id": "nosql-labs-medical-database",
+      "path": "data/medical_database/EXERCISES.md",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/medical_database/EXERCISES.md",
+      "bytes": 9301,
+      "sha256": "d65b5332c400e6e520368c9b3b671f864122fa41e8e5de54a33688366a481dd4"
+    },
+    {
+      "dataset_id": "nosql-labs-medical-database",
+      "path": "data/medical_database/README.md",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/medical_database/README.md",
+      "bytes": 10700,
+      "sha256": "ac9ab7f4c0c12af50e8eeffdc302859ab8c2241919d5ec5ffd4cd0dfef22bef2"
+    },
+    {
+      "dataset_id": "nosql-labs-medical-database",
+      "path": "data/medical_database/docker-compose.yml",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/medical_database/docker-compose.yml",
+      "bytes": 1109,
+      "sha256": "471ffd8d77cbcc043a3e9c29d3cfacf2a0ef763fa6f21dfcb17b55cedfccaad3"
+    },
+    {
+      "dataset_id": "nosql-labs-medical-database",
+      "path": "data/medical_database/generate_medical_database.py",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/medical_database/generate_medical_database.py",
+      "bytes": 26495,
+      "sha256": "9485a5927f4b363c84f83fc84fd4e1ffb2685e2c89afd53bbe8aa11b9d1a9e8d"
+    },
+    {
+      "dataset_id": "nosql-labs-medical-database",
+      "path": "data/medical_database/medical_database/lab_results.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/medical_database/medical_database/lab_results.json",
+      "bytes": 1061396,
+      "sha256": "d00d100bd0de2f737907095fe3de993b0963d652b2639a191fb0cd7209807c75"
+    },
+    {
+      "dataset_id": "nosql-labs-medical-database",
+      "path": "data/medical_database/medical_database/mongodb_schema.js",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/medical_database/medical_database/mongodb_schema.js",
+      "bytes": 1984,
+      "sha256": "f612ae45063ce37de8ace24b4ab73ba337d9a7388bf1254404c4160d6fd4d524"
+    },
+    {
+      "dataset_id": "nosql-labs-medical-database",
+      "path": "data/medical_database/medical_database/patients.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/medical_database/medical_database/patients.json",
+      "bytes": 2226037,
+      "sha256": "0fcd10e364138fcb8dc7241b03120c133d1d4e37109a978cef785bfce784a8fd"
+    },
+    {
+      "dataset_id": "nosql-labs-medical-database",
+      "path": "data/medical_database/medical_database/visits.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/medical_database/medical_database/visits.json",
+      "bytes": 4871308,
+      "sha256": "38557863e004803a7dfb6dbb132d5c7f901f775eaa7ca4666be86f0b26e4d46f"
+    },
+    {
+      "dataset_id": "nosql-labs-medical-database",
+      "path": "data/medical_database/medical_mongodb_analytics.py",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/medical_database/medical_mongodb_analytics.py",
+      "bytes": 14347,
+      "sha256": "b5bf9d858bb0dc0fbda2eb5828db20d01788fb7c8bc018825cb408b731810ee1"
+    },
+    {
+      "dataset_id": "nosql-labs-medical-database",
+      "path": "data/medical_database/requirements.txt",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/medical_database/requirements.txt",
+      "bytes": 617,
+      "sha256": "e502f7b14df7ffaad8cc1e47f6544016ca568cfb0f00fe8de6b087b00fc1dcae"
+    },
+    {
+      "dataset_id": "nosql-labs-medical-database",
+      "path": "data/medical_database/setup_medical_db.bat",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/medical_database/setup_medical_db.bat",
+      "bytes": 5191,
+      "sha256": "b10783c65be51b635b2cbd5f97c0d75c564d607b80d544051a2807763dbabd84"
+    },
+    {
+      "dataset_id": "nosql-labs-medical-database",
+      "path": "data/medical_database/setup_medical_db.sh",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/medical_database/setup_medical_db.sh",
+      "bytes": 5566,
+      "sha256": "89d8be7f76843b21c26a2aca4b2aa59aaa1c5d0d20f6030aa571803cd8989981"
+    },
+    {
+      "dataset_id": "nosql-labs-mongomart",
+      "path": "data/mongomart/mongomart_cart.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/mongomart/mongomart_cart.bson",
+      "bytes": 2774,
+      "sha256": "6907930d8177940b18e5942d4a3dfadfbfe102ff877a160b3e70e847d573c383"
+    },
+    {
+      "dataset_id": "nosql-labs-mongomart",
+      "path": "data/mongomart/mongomart_cart.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/mongomart/mongomart_cart.metadata.json",
+      "bytes": 104,
+      "sha256": "1460e11310cab2600fa9a416877133b2be80bc8764327a8a135a9b38c9bcd6f3"
+    },
+    {
+      "dataset_id": "nosql-labs-mongomart",
+      "path": "data/mongomart/mongomart_item.bson",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/mongomart/mongomart_item.bson",
+      "bytes": 10639,
+      "sha256": "be8ed8134b91ae663c00623d48bf572b4e491e9d19d2823cd9a6fb9126c03572"
+    },
+    {
+      "dataset_id": "nosql-labs-mongomart",
+      "path": "data/mongomart/mongomart_item.metadata.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/mongomart/mongomart_item.metadata.json",
+      "bytes": 104,
+      "sha256": "22cf744fa836099eec30b77c5c6daa7be679c1eb10a8cd4aa8b025646432cf1d"
+    },
+    {
+      "dataset_id": "nosql-labs-movies-kaggle",
+      "path": "data/movies_kaggle/README.md",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/movies_kaggle/README.md",
+      "bytes": 1,
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    {
+      "dataset_id": "nosql-labs-movies-kaggle",
+      "path": "data/movies_kaggle/ratings_smalls.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/movies_kaggle/ratings_smalls.json",
+      "bytes": 10338551,
+      "sha256": "1df8a6fc385931366f60d2a068dbf1c4eda334400cb6cd381d977bb00ab1edf6"
+    },
+    {
+      "dataset_id": "nosql-labs-nyse",
+      "path": "data/nyse/README.md",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/nyse/README.md",
+      "bytes": 6319,
+      "sha256": "35ed9626b062f8578d0791c18775cc58f4af11453c5078135b9c9a68b2e73a82"
+    },
+    {
+      "dataset_id": "nosql-labs-nyse",
+      "path": "data/nyse/fundamentals.jsonl",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/nyse/fundamentals.jsonl",
+      "bytes": 4478035,
+      "sha256": "9a1d0a30a696af96653805eaebb9f4977a4ee4003da97617c01b5906e4464535"
+    },
+    {
+      "dataset_id": "nosql-labs-nyse",
+      "path": "data/nyse/load_stocks_to_mongo.mjs",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/nyse/load_stocks_to_mongo.mjs",
+      "bytes": 10174,
+      "sha256": "50010ae1a854a5a94f359c6f66f3f224f3d0dce06f4e49241d0e6f017150b163"
+    },
+    {
+      "dataset_id": "nosql-labs-nyse",
+      "path": "data/nyse/load_stocks_to_mongo.py",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/nyse/load_stocks_to_mongo.py",
+      "bytes": 12104,
+      "sha256": "d45f2f99c62f9216440d2e4970cc4c31c12a674b79dc5ec7727caeaee4c65c17"
+    },
+    {
+      "dataset_id": "nosql-labs-nyse",
+      "path": "data/nyse/manifest.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/nyse/manifest.json",
+      "bytes": 931,
+      "sha256": "02eae27888d2dd97b3835d53a05af65dc5e81225a1719d596d2435ff9804cce0"
+    },
+    {
+      "dataset_id": "nosql-labs-nyse",
+      "path": "data/nyse/package.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/nyse/package.json",
+      "bytes": 210,
+      "sha256": "f875876488b7b8b5e7dfb3a1f80ded15c4005d6ad758f8c805ae6b4667514bc8"
+    },
+    {
+      "dataset_id": "nosql-labs-nyse",
+      "path": "data/nyse/prices-split-adjusted.jsonl",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/nyse/prices-split-adjusted.jsonl",
+      "bytes": 102911347,
+      "sha256": "7663a4f978505515cd7abe7996c1e8e1f7c2686f0811fdf342218e8741bbee17"
+    },
+    {
+      "dataset_id": "nosql-labs-nyse",
+      "path": "data/nyse/prices.jsonl",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/nyse/prices.jsonl",
+      "bytes": 101891882,
+      "sha256": "e9af686c5befad2bdc3acc171e91de251e7877563340d3ffbf50bb21db5dbe4d"
+    },
+    {
+      "dataset_id": "nosql-labs-nyse",
+      "path": "data/nyse/securities.jsonl",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/nyse/securities.jsonl",
+      "bytes": 123286,
+      "sha256": "5507d07b83e5faa2474648d68132980752e52d0fbe33dd9087cbbeaee97a0d25"
+    },
+    {
+      "dataset_id": "nosql-labs-practice-data",
+      "path": "data/practice_data/massive-data.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/practice_data/massive-data.json",
+      "bytes": 16688004,
+      "sha256": "c52ad153dad2e49acbbd555d38f1c6993ec81894ab1a776b103df9dcdb1892bd"
+    },
+    {
+      "dataset_id": "nosql-labs-practice-data",
+      "path": "data/practice_data/practice-data.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/practice_data/practice-data.json",
+      "bytes": 136244,
+      "sha256": "7a2964d5bb8efa2d06c8b6efc396a460613e2479bbcf319e4aef2f8dba16adce"
+    },
+    {
+      "dataset_id": "nosql-labs-practice-data",
+      "path": "data/practice_data/practice-orders.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/practice_data/practice-orders.json",
+      "bytes": 7186,
+      "sha256": "3c930a6ebf66e487e43b6f0aa54da807c294bd3d4cb718925a1ea9b96a51109e"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/airbnb/sample_listings.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/airbnb/sample_listings.json",
+      "bytes": 40007,
+      "sha256": "10881848446df82c14430dc1e04dffbca916dbf5648c6593e9765170862d3c6c"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/chinook/album.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/chinook/album.json",
+      "bytes": 29595,
+      "sha256": "7301adea22f54a9d6d859e8902d69a73a0269c157f335606e9982c2e7d6c2a86"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/chinook/artist.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/chinook/artist.json",
+      "bytes": 17555,
+      "sha256": "e592af5e69c32fdf0ab6c59fbb0d502fac94333d512b978495206017f8788aff"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/chinook/customer.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/chinook/customer.json",
+      "bytes": 20377,
+      "sha256": "9a8fc6a28fc825d28123ae615aa73e05e7d6063136e2d6651a4450d122a04a73"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/chinook/employee.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/chinook/employee.json",
+      "bytes": 3487,
+      "sha256": "88bce7f899ee23ac9c8865c9b6a91d731cf91401a1fa45ebb9760f990ee92e41"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/chinook/genre.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/chinook/genre.json",
+      "bytes": 1245,
+      "sha256": "ef4c77dbd816c08440f932392c8f874781e66ea8f5bde9291491b29c7031914f"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/chinook/invoice.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/chinook/invoice.json",
+      "bytes": 112737,
+      "sha256": "90e885eb01dc744716d8cf5e2a875cabd39c7638ac2328eff299880eaebe18c4"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/chinook/invoiceline.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/chinook/invoiceline.json",
+      "bytes": 255184,
+      "sha256": "2d656a5d96c71df9ec7139d2b0ae19e5cfe7fddcf90808871cdb8feef52d1bc2"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/chinook/mediatype.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/chinook/mediatype.json",
+      "bytes": 326,
+      "sha256": "1f0f76e00285b389414593bf7f64824ec3606f20abf588273237f073e881ca63"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/chinook/playlist.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/chinook/playlist.json",
+      "bytes": 1007,
+      "sha256": "c8444a0f09fcf8583d2eb6b16cd7e8483a58d87d07517180fb752a3bafe927cf"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/chinook/playlisttrack.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/chinook/playlisttrack.json",
+      "bytes": 416005,
+      "sha256": "00693900026addc4e64f63e1f28d2a3eed4c50fcd05bebebc77bd99dc81a2816"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/chinook/track.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/chinook/track.json",
+      "bytes": 785175,
+      "sha256": "c484dc10061dc376be8d2056daaa87432810df20e63bf79e34408bc23e2b74cd"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/imdb/movies.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/imdb/movies.json",
+      "bytes": 120480,
+      "sha256": "17efe6ff88572b12fd0f4f1b2a06715f9f66ced8870af93b3b6841a80819b1fe"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/imdb/ratings.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/imdb/ratings.json",
+      "bytes": 41412,
+      "sha256": "9b498d1e659fce1d35585a8d81841208a4a7cd1a92a4b72136c6939bfefbc42d"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/mongodb_schemas/airbnb_schema.js",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/mongodb_schemas/airbnb_schema.js",
+      "bytes": 855,
+      "sha256": "5633a4381b3c8da77ad37e2e32ba59bb3e6f41725c5ffe55ab364a924bdf46a9"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/mongodb_schemas/chinook_schema.js",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/mongodb_schemas/chinook_schema.js",
+      "bytes": 634,
+      "sha256": "b29e97ab0f45c61386ef95d3a1c067329db251da40f27d9dd77e4d6677b6bebf"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/mongodb_schemas/imdb_schema.js",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/mongodb_schemas/imdb_schema.js",
+      "bytes": 589,
+      "sha256": "cacf746b9102a92f375f7cc92242dc7413df2c5423148f0c235d2d9befc866e0"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/mongodb_schemas/northwind_schema.js",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/mongodb_schemas/northwind_schema.js",
+      "bytes": 870,
+      "sha256": "6b49772833ffff04096f0a41bd4c52b2c23feb976cca554e39325cb556a6515e"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/categories.csv",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/categories.csv",
+      "bytes": 2437,
+      "sha256": "5b87b82033828a14a05296e6671175b3131995ca53c85a4813bd90a1f052f64f"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/categories.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/categories.json",
+      "bytes": 3085,
+      "sha256": "b6baa0b66bf6e0676332a9b3e41086284179de736e2fc3307792f1f513bb6da4"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/customers.csv",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/customers.csv",
+      "bytes": 11816,
+      "sha256": "44be747753e374218df147a247e2a10b31bafe54942a769df392ff0ced66aaef"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/customers.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/customers.json",
+      "bytes": 30411,
+      "sha256": "2759e91a51087f42fc640727cec2667f00cb27f36ec9829f6463f27a37ff8bd0"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/employee_territories.csv",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/employee_territories.csv",
+      "bytes": 415,
+      "sha256": "4379b96795c0313c0ce201456374dce68e59c3591ce2beb60503c3d48b5842ab"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/employee_territories.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/employee_territories.json",
+      "bytes": 2587,
+      "sha256": "0726111a1086dce223bb108188956e4dc74627f1c36fce19cb246dad8861337d"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/employees.csv",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/employees.csv",
+      "bytes": 5963,
+      "sha256": "e256815f5880dd04a179bf72257f3c41419fac9eb952e44f8b7d57d13d62f2da"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/employees.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/employees.json",
+      "bytes": 8781,
+      "sha256": "95305ed277faafe7eec65723abd08e8cd8999bb23dfd6b4a1d9d9bc817d97932"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/order_details.csv",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/order_details.csv",
+      "bytes": 44378,
+      "sha256": "a95f3f1697f6e8d9a7683e5fe6bbb934b9262adb9d58e0c727bac532a0ee725b"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/order_details.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/order_details.json",
+      "bytes": 236893,
+      "sha256": "166527d7a90ed07bef8ab0f11ce9c2c7de9fb3cf6ca66ceb8534fb997fdc84aa"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/orders.csv",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/orders.csv",
+      "bytes": 132357,
+      "sha256": "2d6862a3b12d1c4d50d23f8178e457449042bf9239d48d5b95907ac73b51ce58"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/orders.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/orders.json",
+      "bytes": 361479,
+      "sha256": "78df61a979e04c9458835d21513fd620f1a439848bded7c3e68ebd55c4f07d38"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/products.csv",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/products.csv",
+      "bytes": 4475,
+      "sha256": "bc377ab1fac01d6e99cb659d30d4bce10d77c23d8c97242c2dd5e649d2f5a4ea"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/products.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/products.json",
+      "bytes": 20093,
+      "sha256": "1a8f894fe3227c1a5900045067d7846a535c8711e8c56114a2743dfc652cb3ca"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/regions.csv",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/regions.csv",
+      "bytes": 69,
+      "sha256": "8de75c6245808ca3bd2aaf1c093acad2aae09d8574c632be1f6fd13e830e6cb0"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/regions.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/regions.json",
+      "bytes": 248,
+      "sha256": "5bacdcef5c096652c3207bbb324cd1976dfc844c34a6be5511ef68f45b333ff4"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/shippers.csv",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/shippers.csv",
+      "bytes": 126,
+      "sha256": "bd33d3d1c925831fc08b6f61104e3a1e6a645ba4a086d9065cbd4fd60b579aee"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/shippers.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/shippers.json",
+      "bytes": 283,
+      "sha256": "1148b601eccb37e522d8f7ef81fe0dc48e38d1648bc835a8966c0847c8f07d08"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/suppliers.csv",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/suppliers.csv",
+      "bytes": 4220,
+      "sha256": "ee3c4925a5e66efa84266ad512252ad6a07afb5d84aa7c5457a63eb4760d8180"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/suppliers.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/suppliers.json",
+      "bytes": 10471,
+      "sha256": "492dc06f1dc98c8352c278d87e426324a131a306618d87b5f4d26c7e34823ebd"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/territories.csv",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/territories.csv",
+      "bytes": 965,
+      "sha256": "23eec34677ee4d864a5093f73b9919817095d5ed17cd06a76d52187e5872a8fd"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind/territories.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind/territories.json",
+      "bytes": 4782,
+      "sha256": "0e0050eda3bcc1a28a51c054224dd763a2a30d95f2f3b55d0c87a877658af68f"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind_mongodb_schema_design.pdf",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind_mongodb_schema_design.pdf",
+      "bytes": 338754,
+      "sha256": "5c34225560de643520bd120b50c7ee3bb5c9f8c8569d736272c4dfac83498035"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind_mongodb_schema_design.tex",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind_mongodb_schema_design.tex",
+      "bytes": 38366,
+      "sha256": "c60760296d3d07f14e3ddbadbdff4184c68d836539809c45c2419b775d041359"
+    },
+    {
+      "dataset_id": "nosql-labs-sample-databases",
+      "path": "data/sample_databases/northwind_to_mongodb.py",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/sample_databases/northwind_to_mongodb.py",
+      "bytes": 28219,
+      "sha256": "98e3692778b5f5ad1618d34d8f77c8ffe59daee2613f0c5cee796a1a1ad23ef5"
+    },
+    {
+      "dataset_id": "nosql-labs-wine-quality",
+      "path": "data/wine_quality/README.md",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/wine_quality/README.md",
+      "bytes": 1,
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    {
+      "dataset_id": "nosql-labs-wine-quality",
+      "path": "data/wine_quality/winequality-red.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/wine_quality/winequality-red.json",
+      "bytes": 416623,
+      "sha256": "627b96aff8c24ff176880cf97a28ad6d654d80610cf7fc852675c990885bd9da"
+    },
+    {
+      "dataset_id": "nosql-labs-wine-quality",
+      "path": "data/wine_quality/winequality-white.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/wine_quality/winequality-white.json",
+      "bytes": 1283042,
+      "sha256": "e6cbece70d4e831365598581a378131a534d233d168e04e7b4c476afd69b2bf9"
+    },
+    {
+      "dataset_id": "nosql-labs-wine-quality",
+      "path": "data/wine_quality/winequality.names",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/wine_quality/winequality.names",
+      "bytes": 3305,
+      "sha256": "15d215e73b39105952380fd487e4ce1bf5a6b83a425abb285c2ec55193d3ca92"
+    },
+    {
+      "dataset_id": "nosql-labs-world-db",
+      "path": "data/world-db/output_world/city.csv",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/world-db/output_world/city.csv",
+      "bytes": 144525,
+      "sha256": "65f1f280b2a463c523ca9d1085b6760c1da21e1f886150e7c1f8db880d6398f1"
+    },
+    {
+      "dataset_id": "nosql-labs-world-db",
+      "path": "data/world-db/output_world/city.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/world-db/output_world/city.json",
+      "bytes": 527913,
+      "sha256": "273199c028becb16236326e9db27d68181bb2cde6d9dd757b95d8c934a7c62ab"
+    },
+    {
+      "dataset_id": "nosql-labs-world-db",
+      "path": "data/world-db/output_world/country.csv",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/world-db/output_world/country.csv",
+      "bytes": 31106,
+      "sha256": "abacb3575d7792e387c6df80dd4ca005dbf5c509d815cff6519aa7945fd50c6a"
+    },
+    {
+      "dataset_id": "nosql-labs-world-db",
+      "path": "data/world-db/output_world/country.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/world-db/output_world/country.json",
+      "bytes": 98644,
+      "sha256": "375d91b41f8540589259b35030760444c2594d1e2d91f08f47b0b484dd14d956"
+    },
+    {
+      "dataset_id": "nosql-labs-world-db",
+      "path": "data/world-db/output_world/countrylanguage.csv",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/world-db/output_world/countrylanguage.csv",
+      "bytes": 18293,
+      "sha256": "a412191104bbdd6217998c64621b42da37ad6f6ddd322c2ea56141300ae74613"
+    },
+    {
+      "dataset_id": "nosql-labs-world-db",
+      "path": "data/world-db/output_world/countrylanguage.json",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/world-db/output_world/countrylanguage.json",
+      "bytes": 105828,
+      "sha256": "249fa031490d18469f8df0523fe594eb619b8a29126bcf914f5b2b8a7be447f2"
+    },
+    {
+      "dataset_id": "nosql-labs-world-db",
+      "path": "data/world-db/world.sql",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/world-db/world.sql",
+      "bytes": 398629,
+      "sha256": "dc96faace01d61c3d571c45f0fa55a5c9dd26baa2a700f05a6fd74f382482b7b"
+    },
+    {
+      "dataset_id": "nosql-labs-world-db",
+      "path": "data/world-db/world_sql_to_csv_json.py",
+      "url": "https://raw.githubusercontent.com/DiogoRibeiro7/nosql-databases-labs/406a8b1078c24a5891fb5e6ef8253a2b9f481697/data/world-db/world_sql_to_csv_json.py",
+      "bytes": 12415,
+      "sha256": "3c1520e618929cff6f5fd8386532964570804b99b0a7e2fd1d86ac3aca2ba465"
     }
   ]
 }
