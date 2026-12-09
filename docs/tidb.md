@@ -25,7 +25,7 @@ TiDB Cloud console.
 
 | Fact | Value |
 | --- | --- |
-| Region | AWS `eu-central-1` (Frankfurt) |
+| Region | an AWS region, recorded only in the private deployment inventory |
 | Version | `8.0.11-TiDB-v8.5.3-serverless` |
 | Database | `data_platform_lab` |
 | TLS | TLS 1.3, certificate and host name verified against the system trust store |
