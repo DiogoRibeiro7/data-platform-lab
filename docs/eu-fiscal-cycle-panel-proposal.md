@@ -1,10 +1,10 @@
 # EU fiscal and cycle panel: canonical source proposal
 
-Status: **blocked on a trusted handoff**. One input is a new registry snapshot on the branch
-`data/eurostat-unemployment-gross-debt-2026-12-08` (commit `7dc0f38`), not yet merged. The other two
-are canonical datasets on the registry's `main`. This proposal defines the intended consumer contract
-for a country-year panel of general government ratios next to growth, inflation, unemployment and debt.
-It does not enable ingestion, curation, PostgreSQL publication or serving.
+Status: **job added, awaiting hosted publication**. The three registry datasets are on the registry's
+`main`, and the [ingestion job](../configs/research-ingest/eu-fiscal-cycle.job.json) pins them at the
+catalogue commit `0feb04e816f65dcb19d7b861a451e0d0ef6242a9`. This page defines the consumer contract for
+a country-year panel of general government ratios next to growth, inflation, unemployment and debt.
+No table is available until the control plane publishes the job and its read-back passes.
 
 ## Why keep it
 
@@ -19,7 +19,7 @@ EU-LFS are revised every year, so a pinned panel is the only way to reproduce a 
 
 | Property | Selected value |
 | --- | --- |
-| Registry datasets | `eurostat-government-spending-gdp-2026-11-28`, `eurostat-debt-adjustment-incidence-2026-12-01` (HICP file only) and `eurostat-unemployment-gross-debt-2026-12-08` (branch commit `7dc0f38`) |
+| Registry datasets | `eurostat-government-spending-gdp-2026-11-28`, `eurostat-debt-adjustment-incidence-2026-12-01` (HICP file only) and `eurostat-unemployment-gross-debt-2026-12-08`, all at registry commit `0feb04e` |
 | General government ratios | `gov_10a_main`, S13, percent of GDP: TE, TR, B9, P51G, D62PAY (also P3, D1PAY, P2, D41PAY, B1G in the same file) |
 | Growth | `nama_10_gdp`, B1GQ, chain-linked volumes, percentage change on the previous year |
 | Prices | `prc_hicp_aind`, CP00, annual average rate of change and index |
@@ -41,19 +41,43 @@ Source characteristics the platform must preserve rather than repair:
 - Every fiscal ratio has GDP in its denominator. Keep nominal GDP (`CP_MEUR`) next to the ratios so that
   euro amounts and real growth of spending can be derived without a second source.
 
-## Intended contract
+## Contract
 
-Silver tables: `gov_ratio` keyed by `geo`, `year`, `na_item`; `gdp_growth` keyed by `geo`, `year`;
-`hicp_annual` keyed by `geo`, `year`, `unit`; `lfs_unemployment` keyed by `geo`, `year`; `gov_debt`
-keyed by `geo`, `year`. Each row carries the value and its status flag. Gold views: the ten-indicator
-country-year panel used by the study (levels), its changes (first differences of ratios, debt and
-unemployment, rates kept as they are), real expenditure growth (change in the log expenditure ratio plus
-log real growth), the same panel with year means removed, and a break-year mask for unemployment
-changes.
+Five generic Silver tables in the `eu-fiscal-cycle` namespace, one per canonical file, read with the
+reviewed `jsonstat` adapter. Each keeps every dimension of its source as a column, then `value` and the
+Eurostat `status` flag, one row per cell that has a value or a flag. Nothing is filtered, renamed,
+converted or imputed.
 
-## Handoff requested
+| Table | Source file | Natural grain | Rows |
+| --- | --- | --- | ---: |
+| `eu-fiscal-cycle.gov_10a_main` | `eurostat-government-spending-gdp-2026-11-28/raw/fiscal.json` | freq, unit, sector, na_item, geo, time | 9,203 |
+| `eu-fiscal-cycle.nama_10_gdp` | `eurostat-government-spending-gdp-2026-11-28/raw/growth.json` | freq, unit, na_item, geo, time | 809 |
+| `eu-fiscal-cycle.prc_hicp_aind` | `eurostat-debt-adjustment-incidence-2026-12-01/raw/prc_hicp_aind.json` | freq, unit, coicop, geo, time | 2,436 |
+| `eu-fiscal-cycle.lfsa_urgan` | `eurostat-unemployment-gross-debt-2026-12-08/raw/lfsa_urgan.json` | freq, unit, sex, age, citizen, geo, time | 797 |
+| `eu-fiscal-cycle.gov_10dd_edpt1` | `eurostat-unemployment-gross-debt-2026-12-08/raw/gov_10dd_edpt1.json` | freq, unit, sector, na_item, geo, time | 832 |
 
-1. Merge the registry snapshot, then hand off the three datasets at their commits, ingest the raw files
-   without modification and build the silver tables.
-2. Register the platform as a consumer of the three datasets.
-3. Publish an `article-data-v1` contract for the study so the lab can resolve the inputs offline.
+The source characteristics above stay visible in these tables: the `b` break flags of `lfsa_urgan`,
+Denmark's and Malta's gaps and Bulgaria's 1996-1997 debt ratio are stored as published. The HICP file
+has 45 geographies and two units (annual average rate and index), so consumers select CP00, the rate and
+the member states themselves. The Engel job's `eu-engel-basic-needs.prc_hicp_aind` is a different file
+(food, rent and energy indices) and is not reused here.
+
+The gold views proposed earlier (changes, real expenditure growth, year-demeaned panel, break mask) are
+statistical transformations for one study. Following the [reuse policy](research-data-reuse.md), they
+stay in the research companion and are not warehouse tables.
+
+## Local preview
+
+The PR preview path, run locally on 9 December 2026 (registry worktree at `0feb04e`, inputs from
+`scripts/registry_ingest_inputs.py`, offline `generic-curate`, `archive-generic` preview and two local
+archive publications), produced curation manifest
+`3010d043d932298fdb725924c996a3cd02904c0607519d3c7bc26360efa30368` and archive catalogue
+`c6ba6c2c1909290ea1cd6f0413e507ee79932d706ae909bc67d878766e24b6b0`, identical on replay. These are
+preview identities from the locked engine, not evidence of hosted publication. Consumers pin the
+identities that hosted search returns after publication.
+
+## Remaining handoff
+
+1. Publish the job from the control plane and keep its acceptance record.
+2. Register the platform as a consumer of the three datasets in the registry.
+3. Commit the study's `article-data.json` with the published catalogue and Parquet SHA-256 values.
