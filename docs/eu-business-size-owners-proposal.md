@@ -1,14 +1,14 @@
 # EU business statistics by size class, self-employment by industry and banking concentration: platform proposal
 
-Status: **job added, Gold proposed**. The recipe
+Status: **published, Gold proposed**. The recipe
 `configs/research-ingest/eu-business-size-owners.recipe.json` curates the eight Eurostat responses of the
 canonical dataset `eurostat-business-size-self-employment-2026-12-09` and the ECB response of
 `ecb-banking-concentration-2026-12-09` into nine Silver tables under the `eu-business-size-owners`
-namespace. The job `configs/research-ingest/eu-business-size-owners.job.json` pins registry `main` at
-`ce3b7ef`, the merge of DiogoRibeiro7/data#404, whose catalogue lists both datasets (the regeneration run
-after that merge found nothing to change). A local offline run of the workflow's inventory, curation and
-archive preview steps at that commit produced all nine tables. Publication to R2 and the read-back are
-the control plane's job and are not claimed here. The Gold panel below is a proposal.
+namespace. The [ingestion job](../configs/research-ingest/eu-business-size-owners.job.json) pins registry
+`main` at `ce3b7ef13c641df0fcdd5c2447df0e64c6801325`, the merge of DiogoRibeiro7/data#404. The control
+plane published the job on 9 December 2026 from its `main` at `81797f2`, and the
+concentration-owner-class study reads the tables through its article-data contract. The Gold panel below
+is a proposal.
 
 ## Why keep it
 
@@ -57,6 +57,17 @@ These are implementation requirements, **not available commands or tables**.
 
 | Layer | Proposed contract |
 | --- | --- |
-| Silver | One typed table per response: dimension codes as text, `time` as integer, `value` as double, `status` as text, and the SDMX-CSV columns as published. Enabled by the recipe above once the job is added. |
+| Silver | One typed table per response: dimension codes as text, `time` as integer, `value` as double, `status` as text, and the SDMX-CSV columns as published. Published (see the status above). |
 | Gold | A member state × NACE section × year panel (2008-2020 and from 2021 kept apart) with the large-firm share of persons employed and turnover, micro-enterprises, self-employed with and without employees, employment and population, each with its source flags. |
 | Vintage | Dataset ID, registry commit, file hashes and retrieval date. A new Eurostat or ECB release is a new canonical dataset, never an overwrite. |
+
+## Handoff
+
+1. Done: the control plane published the job (9 December 2026, run 48395147541). The hosted curation
+   manifest `97b93058…c29f` and all nine Parquet SHA-256 values equal the local preview, and the publish
+   step requires the published catalogue to equal the preview `e5db6adc…cc03`.
+2. Done: the registry records medium-research-lab as a consumer of both datasets (registry PR 410).
+   Registering data-platform-lab follows in the registry branch
+   `consumers/data-platform-lab-eu-business-size-owners`.
+3. Pending review: the study's `article-data.json` pins the published catalogue and Parquet SHA-256
+   values (medium-research-lab branch `study/concentration-owner-class-platform-run`).
