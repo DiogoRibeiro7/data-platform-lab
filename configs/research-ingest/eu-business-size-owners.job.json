@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "registry_commit": "ce3b7ef13c641df0fcdd5c2447df0e64c6801325",
+  "recipe": "configs/research-ingest/eu-business-size-owners.recipe.json"
+}

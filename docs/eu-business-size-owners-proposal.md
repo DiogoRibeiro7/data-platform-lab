@@ -1,14 +1,14 @@
 # EU business statistics by size class, self-employment by industry and banking concentration: platform proposal
 
-Status: **recipe written, job pending**. The recipe
+Status: **job added, Gold proposed**. The recipe
 `configs/research-ingest/eu-business-size-owners.recipe.json` curates the eight Eurostat responses of the
 canonical dataset `eurostat-business-size-self-employment-2026-12-09` and the ECB response of
 `ecb-banking-concentration-2026-12-09` into nine Silver tables under the `eu-business-size-owners`
-namespace. Both datasets are on the registry branch `data/eurostat-business-size-self-employment` and not
-yet on `main`, so no job file is added here. Once the registry pull request is merged and the catalogue is
-regenerated on `main`, add `configs/research-ingest/eu-business-size-owners.job.json` pinned to that
-regenerated commit, as [registry ingestion](registry-ingestion.md) requires. The Gold panel below is a
-proposal.
+namespace. The job `configs/research-ingest/eu-business-size-owners.job.json` pins registry `main` at
+`ce3b7ef`, the merge of DiogoRibeiro7/data#404, whose catalogue lists both datasets (the regeneration run
+after that merge found nothing to change). A local offline run of the workflow's inventory, curation and
+archive preview steps at that commit produced all nine tables. Publication to R2 and the read-back are
+the control plane's job and are not claimed here. The Gold panel below is a proposal.
 
 ## Why keep it
 
