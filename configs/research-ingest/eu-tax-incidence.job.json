@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "registry_commit": "0c5ae37bbcaf4c647687e981531585b7f0f88da9",
+  "recipe": "configs/research-ingest/eu-tax-incidence.recipe.json"
+}

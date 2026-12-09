@@ -77,7 +77,7 @@ and failure progress. Unknown schema/model versions are rejected. Unrelated
 pipelines and unfinished temporary audit files are ignored.
 
 The Python API `inspect_ons_pay_job` in
-`data_platform_lab.observability.ons_pay_job_status` accepts `job_path`, optional
+`data_platform_pipelines.ons_pay.monitoring.job_status` accepts `job_path`, optional
 `max_success_age_hours` and an optional timezone-aware `now`. It returns an immutable
 `JobStatusReport` with `to_dict()` for JSON output, or raises `JobStatusError` when
 status cannot be established. It performs the same read-only inspection as the CLI.

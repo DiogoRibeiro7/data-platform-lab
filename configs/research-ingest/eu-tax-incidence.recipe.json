@@ -1,0 +1,499 @@
+{
+  "schema_version": 1,
+  "tables": [
+    {
+      "dataset_id": "eu-tax-incidence.lc_lci_r2_q",
+      "sources": [
+        "datasets/eurostat-payroll-contribution-shift-2026-12-08/raw/lc_lci_r2_q.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "s_adj",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "nace_r2",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "lcstruct",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "s_adj",
+        "unit",
+        "nace_r2",
+        "lcstruct",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 74676
+    },
+    {
+      "dataset_id": "eu-tax-incidence.lc_lci_lev",
+      "sources": [
+        "datasets/eurostat-payroll-contribution-shift-2026-12-08/raw/lc_lci_lev.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "lcstruct",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "nace_r2",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "lcstruct",
+        "nace_r2",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 26876
+    },
+    {
+      "dataset_id": "eu-tax-incidence.prc_hicp_midx",
+      "sources": [
+        "datasets/eurostat-hicp-constant-tax-2026-12-08/raw/prc_hicp_midx_1.json",
+        "datasets/eurostat-hicp-constant-tax-2026-12-08/raw/prc_hicp_midx_2.json",
+        "datasets/eurostat-hicp-constant-tax-2026-12-08/raw/prc_hicp_midx_3.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "coicop",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "coicop",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 610151
+    },
+    {
+      "dataset_id": "eu-tax-incidence.prc_hicp_cind",
+      "sources": [
+        "datasets/eurostat-hicp-constant-tax-2026-12-08/raw/prc_hicp_cind_1.json",
+        "datasets/eurostat-hicp-constant-tax-2026-12-08/raw/prc_hicp_cind_2.json",
+        "datasets/eurostat-hicp-constant-tax-2026-12-08/raw/prc_hicp_cind_3.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "coicop",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "coicop",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 475727
+    },
+    {
+      "dataset_id": "eu-tax-incidence.prc_hicp_inw",
+      "sources": [
+        "datasets/eurostat-hicp-constant-tax-2026-12-08/raw/prc_hicp_inw.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "coicop",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "coicop",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 54902
+    },
+    {
+      "dataset_id": "eu-tax-incidence.oecd_cit_statutory",
+      "sources": [
+        "datasets/oecd-corporate-tax-employer-ssc-2026-12-09/raw/cit_combined_statutory_eu27.csv"
+      ],
+      "format": "sdmx-csv",
+      "columns": [
+        {
+          "name": "STRUCTURE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "STRUCTURE_ID",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "STRUCTURE_NAME",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "ACTION",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "REF_AREA",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "FREQ",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "MEASURE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "TARGETING",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "UNIT_MEASURE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "SECTOR",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "DIV_TREATMENT",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "RATE_STRUCTURE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "TAX_BASE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "TIME_PERIOD",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "OBS_VALUE",
+          "type": "DOUBLE",
+          "nullable": false
+        },
+        {
+          "name": "OBS_STATUS",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "UNIT_MULT",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "DECIMALS",
+          "type": "INTEGER",
+          "nullable": false
+        }
+      ],
+      "grain": [
+        "REF_AREA",
+        "FREQ",
+        "MEASURE",
+        "TARGETING",
+        "UNIT_MEASURE",
+        "SECTOR",
+        "DIV_TREATMENT",
+        "RATE_STRUCTURE",
+        "TAX_BASE",
+        "TIME_PERIOD"
+      ],
+      "expected_rows": 702
+    },
+    {
+      "dataset_id": "eu-tax-incidence.oecd_employer_ssc_aw100",
+      "sources": [
+        "datasets/oecd-corporate-tax-employer-ssc-2026-12-09/raw/employer_ssc_rate_aw100_single_eu.csv"
+      ],
+      "format": "sdmx-csv",
+      "columns": [
+        {
+          "name": "STRUCTURE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "STRUCTURE_ID",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "STRUCTURE_NAME",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "ACTION",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "REF_AREA",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "MEASURE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "UNIT_MEASURE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "HOUSEHOLD_TYPE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "INCOME_PRINCIPAL",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "INCOME_SPOUSE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "FREQ",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "TIME_PERIOD",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "OBS_VALUE",
+          "type": "DOUBLE",
+          "nullable": false
+        },
+        {
+          "name": "DECIMALS",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "UNIT_MULT",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "OBS_STATUS",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "CIVIL_STATUS",
+          "type": "VARCHAR",
+          "nullable": false
+        }
+      ],
+      "grain": [
+        "REF_AREA",
+        "MEASURE",
+        "UNIT_MEASURE",
+        "HOUSEHOLD_TYPE",
+        "INCOME_PRINCIPAL",
+        "INCOME_SPOUSE",
+        "FREQ",
+        "CIVIL_STATUS",
+        "TIME_PERIOD"
+      ],
+      "expected_rows": 572
+    }
+  ]
+}

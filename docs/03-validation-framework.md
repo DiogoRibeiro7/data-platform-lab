@@ -70,7 +70,7 @@ Status logic:
 ### Python
 
 ```python
-from data_platform_lab.validation import (
+from data_platform_core.validation import (
     Severity,
     check_required_columns,
     check_no_nulls,

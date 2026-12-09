@@ -25,3 +25,9 @@ workflows must keep working throughout the migration, and pinned research must s
 - Business logic exists in exactly one place at any time.
 - Research projects pinned to historical lab commits keep working, because nothing at those commits
   changes.
+
+## Outcome (2026-12-09)
+
+The shims were removed in Phase 9, after `Medium-Blog`, the only consumer that imported lab
+paths, moved to the packages. [deprecations.md](../deprecations.md) lists what was removed and
+the replacement of every removed path. The `data-platform-lab` CLI keeps every command.

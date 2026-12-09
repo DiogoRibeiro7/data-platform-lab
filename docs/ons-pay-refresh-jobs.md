@@ -252,7 +252,7 @@ raw loads and other approved datasets. Coordinate standalone ingestion,
 curation and other external writers separately from refresh jobs.
 
 The Python API `load_refresh_job` in
-`data_platform_lab.orchestration.ons_pay_refresh_job` returns an immutable
+`data_platform_pipelines.ons_pay.refresh_job` returns an immutable
 configuration with resolved paths and existing refresh source objects. It reads
 only the job; call `plan_ons_pay_refresh` to validate its handoffs or
 `refresh_ons_pay` with its sources, destinations, freshness policy and
@@ -261,7 +261,7 @@ lineage. The default returns the existing `RefreshResult`; `load_only=True` retu
 `LoadResult` containing `LoadedSource` entries, with ingestion fields only.
 
 For programmatic preparation, `prepare_refresh_job` in
-`data_platform_lab.orchestration.ons_pay_job_preparation` accepts the same source
+`data_platform_pipelines.ons_pay.job_preparation` accepts the same source
 objects, destinations, freshness policy and load mode plus the intended job `path`.
 It returns immutable `PreparedRefreshJob` bytes without writing. Pass that result
 to `save_refresh_job` to publish it exclusively. Mixed checkout/HTTPS lists preserve

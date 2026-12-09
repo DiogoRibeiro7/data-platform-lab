@@ -1,0 +1,666 @@
+{
+  "schema_version": 1,
+  "tables": [
+    {
+      "dataset_id": "eu-business-size-owners.sbs_sc_ind_r2",
+      "sources": [
+        "datasets/eurostat-business-size-self-employment-2026-12-09/raw/sbs_sc_ind_r2.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "nace_r2",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "indic_sb",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "size_emp",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "nace_r2",
+        "indic_sb",
+        "size_emp",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 239257
+    },
+    {
+      "dataset_id": "eu-business-size-owners.sbs_sc_con_r2",
+      "sources": [
+        "datasets/eurostat-business-size-self-employment-2026-12-09/raw/sbs_sc_con_r2.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "nace_r2",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "indic_sb",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "size_emp",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "nace_r2",
+        "indic_sb",
+        "size_emp",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 25005
+    },
+    {
+      "dataset_id": "eu-business-size-owners.sbs_sc_dt_r2",
+      "sources": [
+        "datasets/eurostat-business-size-self-employment-2026-12-09/raw/sbs_sc_dt_r2.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "nace_r2",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "indic_sb",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "size_emp",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "nace_r2",
+        "indic_sb",
+        "size_emp",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 29456
+    },
+    {
+      "dataset_id": "eu-business-size-owners.sbs_sc_1b_se_r2",
+      "sources": [
+        "datasets/eurostat-business-size-self-employment-2026-12-09/raw/sbs_sc_1b_se_r2.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "nace_r2",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "indic_sb",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "size_emp",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "nace_r2",
+        "indic_sb",
+        "size_emp",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 250134
+    },
+    {
+      "dataset_id": "eu-business-size-owners.sbs_sc_ovw",
+      "sources": [
+        "datasets/eurostat-business-size-self-employment-2026-12-09/raw/sbs_sc_ovw.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "indic_sbs",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "nace_r2",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "size_emp",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "indic_sbs",
+        "nace_r2",
+        "size_emp",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 212961
+    },
+    {
+      "dataset_id": "eu-business-size-owners.lfsa_esgan2",
+      "sources": [
+        "datasets/eurostat-business-size-self-employment-2026-12-09/raw/lfsa_esgan2.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "sex",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "age",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "wstatus",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "nace_r2",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "sex",
+        "age",
+        "wstatus",
+        "nace_r2",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 29274
+    },
+    {
+      "dataset_id": "eu-business-size-owners.lfsa_egan2",
+      "sources": [
+        "datasets/eurostat-business-size-self-employment-2026-12-09/raw/lfsa_egan2.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "sex",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "age",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "nace_r2",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "sex",
+        "age",
+        "nace_r2",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 10903
+    },
+    {
+      "dataset_id": "eu-business-size-owners.demo_pjanbroad",
+      "sources": [
+        "datasets/eurostat-business-size-self-employment-2026-12-09/raw/demo_pjanbroad.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "age",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "sex",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "age",
+        "sex",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 486
+    },
+    {
+      "dataset_id": "eu-business-size-owners.ecb_ssi_concentration",
+      "sources": [
+        "datasets/ecb-banking-concentration-2026-12-09/raw/ssi_concentration.csv"
+      ],
+      "format": "sdmx-csv",
+      "columns": [
+        {
+          "name": "KEY",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "FREQ",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "REF_AREA",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "REF_SECTOR",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "SSI_INDICATOR",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "DATA_TYPE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "COUNT_AREA",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "CURRENCY_TRANS",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "SERIES_DENOM",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "TIME_PERIOD",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "OBS_VALUE",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "OBS_STATUS",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "OBS_CONF",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "OBS_PRE_BREAK",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "OBS_COM",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "TIME_FORMAT",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "BREAKS",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "COLLECTION",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "COMPILING_ORG",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "DISS_ORG",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "DOM_SER_IDS",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "PUBL_ECB",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "PUBL_MU",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "PUBL_PUBLIC",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "COMPILATION",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "COVERAGE",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "DECIMALS",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "NAT_TITLE",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "SOURCE_AGENCY",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "TITLE",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "TITLE_COMPL",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "UNIT",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "UNIT_MULT",
+          "type": "INTEGER",
+          "nullable": false
+        }
+      ],
+      "grain": [
+        "KEY",
+        "TIME_PERIOD"
+      ],
+      "expected_rows": 1310
+    }
+  ]
+}

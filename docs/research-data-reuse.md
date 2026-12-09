@@ -124,8 +124,8 @@ Only the explicitly selected archive is contacted on a cache miss.
 from pathlib import Path
 
 import duckdb
-from data_platform_lab.research.catalog import DataCatalog
-from data_platform_lab.research.contracts import read_contract
+from data_platform_lakehouse.archive.catalogue import DataCatalog
+from data_platform_access.contracts.article import read_contract
 
 catalog = DataCatalog(Path.home() / ".cache/data-platform-lab/research")
 contract = read_contract(Path("article-data.json"))

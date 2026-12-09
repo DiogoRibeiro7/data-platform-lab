@@ -122,7 +122,7 @@ and [curated monitoring](ons-pay-monitoring.md) for Silver/Gold quality and heal
 This check does not change either history or release state.
 
 The Python API `verify_ons_pay_load` in
-`data_platform_lab.observability.ons_pay_load_verification` accepts `load_audit`,
+`data_platform_pipelines.ons_pay.monitoring.load_verification` accepts `load_audit`,
 exactly one of `object_root` or `object_store=S3Storage(...)`, optional
 `expected_load_sha256`, `max_source_age_days`, byte limits
 and a timezone-aware `now`. It returns `LoadVerificationReport` with `to_dict()`,
