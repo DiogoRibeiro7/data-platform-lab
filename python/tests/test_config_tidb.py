@@ -19,7 +19,7 @@ from data_platform_core.config.errors import ConfigurationError
 
 import data_platform_lab  # noqa: F401 - composition root: the lab's default TiDB database
 
-HOST = "gateway01.eu-central-1.prod.aws.tidbcloud.com"
+HOST = "gateway01.example-region-1.prod.aws.tidbcloud.com"
 PREFIX = "Ab12Cd34Ef56Gh7"
 ADMIN = f"{PREFIX}.root"
 WRITER = f"{PREFIX}.dpl_writer"
@@ -74,7 +74,7 @@ def test_each_role_uses_its_own_pair(
     shown = repr(settings) + str(settings.describe())
     for value in (HOST, PREFIX, ADMIN_PASSWORD, WRITER_PASSWORD, READER_PASSWORD):
         assert value not in shown
-    assert settings.describe()["region"] == "aws:eu-central-1"
+    assert settings.describe()["region"] == "aws:example-region-1"
 
 
 def test_roles_never_fall_back_to_the_administrator(tmp_path: Path) -> None:
@@ -157,7 +157,7 @@ def test_defaults_without_port_or_database(tmp_path: Path) -> None:
 
 
 def test_helpers() -> None:
-    assert cloud_region(HOST) == "aws:eu-central-1"
+    assert cloud_region(HOST) == "aws:example-region-1"
     assert cloud_region("db.example.org") is None
     assert mask_user(WRITER) == "***.dpl_writer"
     assert mask_user("plain") == "***"

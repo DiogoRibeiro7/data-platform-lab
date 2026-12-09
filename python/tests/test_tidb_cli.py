@@ -22,7 +22,7 @@ from data_platform_core.config.providers import Capability
 
 from data_platform_lab.cli.main import _COMMANDS
 
-HOST = "gateway01.eu-central-1.prod.aws.tidbcloud.com"
+HOST = "gateway01.example-region-1.prod.aws.tidbcloud.com"
 PREFIX = "Ab12Cd34Ef56Gh7"
 WRITER_PASSWORD = "WriterSecretValue2"
 
