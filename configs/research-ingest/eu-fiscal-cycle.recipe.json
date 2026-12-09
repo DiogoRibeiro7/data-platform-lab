@@ -1,0 +1,289 @@
+{
+  "schema_version": 1,
+  "tables": [
+    {
+      "dataset_id": "eu-fiscal-cycle.gov_10a_main",
+      "sources": [
+        "datasets/eurostat-government-spending-gdp-2026-11-28/raw/fiscal.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "sector",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "na_item",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "sector",
+        "na_item",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 9203
+    },
+    {
+      "dataset_id": "eu-fiscal-cycle.nama_10_gdp",
+      "sources": [
+        "datasets/eurostat-government-spending-gdp-2026-11-28/raw/growth.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "na_item",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "na_item",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 809
+    },
+    {
+      "dataset_id": "eu-fiscal-cycle.prc_hicp_aind",
+      "sources": [
+        "datasets/eurostat-debt-adjustment-incidence-2026-12-01/raw/prc_hicp_aind.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "coicop",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "coicop",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 2436
+    },
+    {
+      "dataset_id": "eu-fiscal-cycle.lfsa_urgan",
+      "sources": [
+        "datasets/eurostat-unemployment-gross-debt-2026-12-08/raw/lfsa_urgan.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "sex",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "age",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "citizen",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "sex",
+        "age",
+        "citizen",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 797
+    },
+    {
+      "dataset_id": "eu-fiscal-cycle.gov_10dd_edpt1",
+      "sources": [
+        "datasets/eurostat-unemployment-gross-debt-2026-12-08/raw/gov_10dd_edpt1.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "sector",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "na_item",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "sector",
+        "na_item",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 832
+    }
+  ]
+}
