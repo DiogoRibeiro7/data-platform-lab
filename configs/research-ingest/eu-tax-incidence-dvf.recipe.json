@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "tables": [
+    {
+      "dataset_id": "eu-tax-incidence.dvf_residential_monthly",
+      "sources": [
+        "datasets/dgfip-dvf-residential-monthly-2026-10-12/derived/dvf_residential_monthly.csv"
+      ],
+      "format": "csv",
+      "columns": [
+        {
+          "name": "departement",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "month",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "nature",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "type",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "sales",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "priced_sales",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "price_sum_eur",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "median_price_eur",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "median_price_m2",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "p25_price_m2",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "p75_price_m2",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "mean_log_price_m2",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "sd_log_price_m2",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "median_surface_m2",
+          "type": "DOUBLE",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "departement",
+        "month",
+        "nature",
+        "type"
+      ],
+      "expected_rows": 10930
+    }
+  ]
+}

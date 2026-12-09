@@ -1,12 +1,11 @@
 # EU tax incidence series: platform proposal
 
-Status: **ingestion configured, not yet published**. The recipe
-`configs/research-ingest/eu-tax-incidence.recipe.json` curates eleven canonical registry files from three
-datasets into seven Silver tables under the `eu-tax-incidence` namespace, read at registry commit `0c5ae37`,
-the `main` commit whose regenerated catalogue lists all three datasets. A local offline preview, run with the
-same steps as the ingestion workflow, built every table with the expected row count and previewed the archive
-catalogue `f75a45cfac56ce3ce17f09deb7a0d525035ad2be50afc85b952430ba73877eb2`. Hosted publication waits for the
-job to be dispatched from the control plane after this change is merged.
+Status: **published**. The recipe `configs/research-ingest/eu-tax-incidence.recipe.json` curates eleven
+canonical registry files from three datasets into seven Silver tables under the `eu-tax-incidence` namespace, read
+at registry commit `0c5ae37`, the `main` commit whose regenerated catalogue lists all three datasets. The hosted run
+published the catalogue `f75a45cfac56ce3ce17f09deb7a0d525035ad2be50afc85b952430ba73877eb2`, the same as the local
+offline preview, and the series' parts pin it in their `article-data.json`. The DVF aggregate of Part 5 is a
+separate job, [`eu-tax-incidence-dvf`](#dvf-aggregate-part-5), in the same namespace.
 
 ## Why keep it
 
@@ -60,21 +59,43 @@ Source characteristics the platform must preserve rather than repair:
 
 ## Not covered by this recipe
 
-These inputs of the series need reviewed adapters or a decision before they can be curated:
+These inputs of the series need reviewed adapters before they can be curated:
 
 - **AMECO** (`ec-ameco-autumn-2026-2026-11-27`, Part 6): the canonical file is the `ameco0.zip` archive of
   semicolon-separated wide tables. ZIP archives other than gzip-compressed CSV and wide layouts are outside
   the generic adapters.
 - **Weekly Oil Bulletin** (`ec-weekly-oil-bulletin-2026-12-08`, Part 3): the price history and duty workbooks
   have several header rows, one column per country and product, and Excel dates, which `xlsx-flat` refuses.
-- **DVF transactions** (Part 5): personal data under the DGFiP terms, registered only as an external reference.
-  Whether an aggregate without personal data can be curated, and from which pinned source, is a separate
-  decision.
+
+## DVF aggregate (Part 5)
+
+The DVF files are personal data under the DGFiP terms and stay outside the registry and the platform. The registry
+stores only their aggregate, `dgfip-dvf-residential-monthly-2026-10-12` (data
+[#412](https://github.com/DiogoRibeiro7/data/pull/412)): single-dwelling residential sales by département, month
+of deed, nature of sale and type of dwelling, January 2023 to June 2026, built by the registry's
+`scripts/aggregate_dvf_residential.py` from the four pinned files of the delivery of 12 October 2026. A cell with
+fewer than 11 priced sales keeps its counts and has no price or area statistic. The registry's pull request check
+rebuilt both stored files from DVF and found them byte-identical.
+
+The job `configs/research-ingest/eu-tax-incidence-dvf.job.json` reads that CSV at registry commit `fbc707f`, the
+merge of data #412, whose catalogue already lists the dataset (the regeneration run after the merge changed nothing).
+It is a separate job because published jobs are not edited, and it shares the `eu-tax-incidence` namespace, as the
+Maddison and Alfani-Schifano jobs share `historical-economics`.
+
+| Table | Rows | Parquet SHA-256 (local preview) |
+| --- | ---: | --- |
+| `eu-tax-incidence.dvf_residential_monthly` | 10,930 | `f4fd8b7207333abe40c8267b38306d2f361a0946536df34c344800103f35ff59` |
+
+Two local previews gave the same curation manifest
+(`5e6ba84ee6ee301f59106e910d65bae154508acd217556b08c93f167f8091fde`) and archive catalogue
+(`e247dab1ea02f56c6a609812e1fcdb40dd805a4dbe2b1ae36b8cdab52b96052a`). Every cell of the Parquet file equals the
+CSV: département codes keep their leading zeros and `2A` and `2B`, counts are integers, and the 2,149 suppressed
+cells are nulls in all eight statistic columns. Articles pin what discovery returns after the hosted job is accepted.
 
 ## Proposed platform contract after approval
 
 | Layer | Contract |
 | --- | --- |
-| Silver | The seven tables above, typed as declared in the recipe. Enabled by this change. |
-| Consumers | The series' parts read these tables (and `eu-wages-house-prices.earn_mw_cur`) by exact catalogue and Parquet SHA-256 through the offline access adapter, recorded in each part's `article-data.json`. |
+| Silver | The seven tables above and the DVF aggregate, typed as declared in their recipes. |
+| Consumers | The series' parts read these tables (and `eu-wages-house-prices.earn_mw_cur`) by exact catalogue and Parquet SHA-256 through the offline access adapter, recorded in each part's `article-data.json`. Part 5 reads `eu-tax-incidence.dvf_residential_monthly`. |
 | Vintage | Registry commit, dataset IDs and file hashes, from the job and the curation manifest. |
