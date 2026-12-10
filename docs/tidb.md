@@ -5,12 +5,12 @@ for relational serving, its TiFlash columnar replicas, JSON, vector search and f
 search. Neon stays the primary PostgreSQL service. TiDB holds only content-addressed
 copies of tables that are already verified in the curated R2 archive.
 
-The code is in data-platform-connectors (v0.2.0), which the lab installs:
+The code is in data-platform-connectors (v0.2.1), which the lab installs:
 
-- [`relational/tidb/settings.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.0/src/data_platform_connectors/relational/tidb/settings.py): settings and roles;
-- [`relational/mysql/`](https://github.com/DiogoRibeiro7/data-platform-connectors/tree/v0.2.0/src/data_platform_connectors/relational/mysql): the PyMySQL client and Parquet
+- [`relational/tidb/settings.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.1/src/data_platform_connectors/relational/tidb/settings.py): settings and roles;
+- [`relational/mysql/`](https://github.com/DiogoRibeiro7/data-platform-connectors/tree/v0.2.1/src/data_platform_connectors/relational/mysql): the PyMySQL client and Parquet
   publication;
-- [`relational/tidb/`](https://github.com/DiogoRibeiro7/data-platform-connectors/tree/v0.2.0/src/data_platform_connectors/relational/tidb) and [`cli/tidb.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.0/src/data_platform_connectors/cli/tidb.py): probes,
+- [`relational/tidb/`](https://github.com/DiogoRibeiro7/data-platform-connectors/tree/v0.2.1/src/data_platform_connectors/relational/tidb) and [`cli/tidb.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.1/src/data_platform_connectors/cli/tidb.py): probes,
   vectors, quota, identities and the CLI.
 
 ## Spending guard ($0)

@@ -8,13 +8,13 @@ and nothing in the lab requires the hosted service.
 
 The code is in the platform packages the lab installs:
 
-- [`analytical/engine.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.0/src/data_platform_connectors/analytical/engine.py) (data-platform-connectors v0.2.0): the
+- [`analytical/engine.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.1/src/data_platform_connectors/analytical/engine.py) (data-platform-connectors v0.2.1): the
   engine and its execution policies; the verified Parquet export is
-  [`parquet/export.py`](https://github.com/DiogoRibeiro7/data-platform-lakehouse/blob/v0.3.0/src/data_platform_lakehouse/parquet/export.py) (data-platform-lakehouse v0.3.0);
-- [`analytical/motherduck/`](https://github.com/DiogoRibeiro7/data-platform-connectors/tree/v0.2.0/src/data_platform_connectors/analytical/motherduck) and
-  [`cli/motherduck.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.0/src/data_platform_connectors/cli/motherduck.py) (connectors): account checks, capability
+  [`parquet/export.py`](https://github.com/DiogoRibeiro7/data-platform-lakehouse/blob/v0.3.1/src/data_platform_lakehouse/parquet/export.py) (data-platform-lakehouse v0.3.1);
+- [`analytical/motherduck/`](https://github.com/DiogoRibeiro7/data-platform-connectors/tree/v0.2.1/src/data_platform_connectors/analytical/motherduck) and
+  [`cli/motherduck.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.1/src/data_platform_connectors/cli/motherduck.py) (connectors): account checks, capability
   probes, publication, quota and the command line;
-- [`analytical/motherduck/settings.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.0/src/data_platform_connectors/analytical/motherduck/settings.py) (connectors): settings.
+- [`analytical/motherduck/settings.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.1/src/data_platform_connectors/analytical/motherduck/settings.py) (connectors): settings.
 
 The existing DuckDB uses (Silver curation, the research archive, partitioned Parquet,
 serving comparisons) each open their own in-process connection. They are unchanged and do
@@ -101,7 +101,7 @@ refused (exit code 4).
 
 ## Execution policies
 
-[`AnalyticalEngine`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.0/src/data_platform_connectors/analytical/engine.py) runs SQL under
+[`AnalyticalEngine`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.1/src/data_platform_connectors/analytical/engine.py) runs SQL under
 exactly one policy:
 
 | Policy | Connection | Reads local data | Notes |
