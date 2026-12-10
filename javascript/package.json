@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Hands-on data engineering lab — batch pipelines, streaming, validation, storage, and orchestration exercises.",
   "type": "module",
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "packageManager": "yarn@4.6.0",
   "engines": {"node": "^22.13.0 || >=24.0.0"},
   "bin": {"data-platform-lab": "src/cli/main.js"},
