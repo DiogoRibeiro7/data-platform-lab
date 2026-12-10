@@ -79,7 +79,7 @@ the same reader and quality gates run:
   The recipe adds an exact visible `sheet` name and declares the ordered
   first-row header. Empty cells stay null. Formulas, merged cells and date
   conversions are refused; no spreadsheet extension or network access is needed.
-  See the [lakehouse adapter contract](https://github.com/DiogoRibeiro7/data-platform-lakehouse/blob/v0.3.0/docs/generic-silver-curation.md).
+  See the [lakehouse adapter contract](https://github.com/DiogoRibeiro7/data-platform-lakehouse/blob/v0.3.1/docs/generic-silver-curation.md).
 
 Adapters convert each field to its declared type and fail on anything
 ambiguous: integer text is parsed exactly, non-finite numbers are refused,

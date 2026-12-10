@@ -628,3 +628,23 @@ Core and connectors stay at v0.2.0; the locked drivers and other dependencies
 are unchanged. Earlier alias sections describe their original migration.
 The lakehouse's new flat XLSX adapter is available through the existing generic
 curation CLI and generic archive. All current aliases and recipes remain in place.
+
+### Licence tags (2026-12-10)
+
+Every package now has a tag released under the PolyForm Noncommercial License 1.0.0. The lab
+moves all five packages together, because two tags of one package cannot be installed side by
+side:
+
+| Package | Tag | Commit |
+| --- | --- | --- |
+| data-platform-core | v0.2.1 | `11ea047d36dc5c1bc38b3950cd68f2c1568b94e3` |
+| data-platform-connectors | v0.2.1 | `ceb498c094f7d2774f17a18a996bdffe5f55c9ce` |
+| data-platform-lakehouse | v0.3.1 | `e439c525d1b8a321114a0c059e672a52075465ed` |
+| data-platform-access | v0.3.1 | `ea8136b1fb19979952d5310d1588f9f18e97454b` |
+| data-platform-pipelines | v0.4.2 | `ac4e32f4a19ceb5c7fb0fb1bc859fc911b480e73` |
+
+These tags change the licence and the pins between the packages, and nothing else: core and
+connectors carry the code of v0.2.0, lakehouse and access the code of v0.3.0, and pipelines the
+code of v0.4.1, whose only change from v0.4.0, the lab's previous pin, is
+`scripts/registry_ingest_inputs.py`; that script is not part of the installed package. The
+earlier tags stay under the MIT licence they were released with.
