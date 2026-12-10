@@ -10,7 +10,7 @@ The code is in the platform packages the lab installs:
 
 - [`analytical/engine.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.1/src/data_platform_connectors/analytical/engine.py) (data-platform-connectors v0.2.1): the
   engine and its execution policies; the verified Parquet export is
-  [`parquet/export.py`](https://github.com/DiogoRibeiro7/data-platform-lakehouse/blob/v0.3.1/src/data_platform_lakehouse/parquet/export.py) (data-platform-lakehouse v0.3.1);
+  [`parquet/export.py`](https://github.com/DiogoRibeiro7/data-platform-lakehouse/blob/v0.4.0/src/data_platform_lakehouse/parquet/export.py) (data-platform-lakehouse v0.3.1);
 - [`analytical/motherduck/`](https://github.com/DiogoRibeiro7/data-platform-connectors/tree/v0.2.1/src/data_platform_connectors/analytical/motherduck) and
   [`cli/motherduck.py`](https://github.com/DiogoRibeiro7/data-platform-connectors/blob/v0.2.1/src/data_platform_connectors/cli/motherduck.py) (connectors): account checks, capability
   probes, publication, quota and the command line;

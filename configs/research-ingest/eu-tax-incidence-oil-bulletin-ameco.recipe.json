@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "tables": [
+    {
+      "dataset_id": "eu-tax-incidence.oil_bulletin_prices_with_tax",
+      "sources": [
+        "datasets/ec-weekly-oil-bulletin-2026-12-08/raw/Weekly_Oil_Bulletin_Prices_History_maticni_4web.xlsx"
+      ],
+      "format": "ec-oil-bulletin-prices",
+      "sheet": "Prices with taxes",
+      "columns": [
+        {
+          "name": "date",
+          "type": "DATE",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "series",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "date",
+        "geo",
+        "series"
+      ],
+      "expected_rows": 213525
+    },
+    {
+      "dataset_id": "eu-tax-incidence.oil_bulletin_prices_wo_tax",
+      "sources": [
+        "datasets/ec-weekly-oil-bulletin-2026-12-08/raw/Weekly_Oil_Bulletin_Prices_History_maticni_4web.xlsx"
+      ],
+      "format": "ec-oil-bulletin-prices",
+      "sheet": "Prices wo taxes",
+      "columns": [
+        {
+          "name": "date",
+          "type": "DATE",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "series",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "date",
+        "geo",
+        "series"
+      ],
+      "expected_rows": 213525
+    },
+    {
+      "dataset_id": "eu-tax-incidence.oil_bulletin_vat",
+      "sources": [
+        "datasets/ec-weekly-oil-bulletin-2026-12-08/raw/Oil_Bulletin_Duties_and_taxes.xlsx"
+      ],
+      "format": "ec-oil-bulletin-rates",
+      "sheet": "VAT",
+      "columns": [
+        {
+          "name": "tax",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "since",
+          "type": "DATE",
+          "nullable": true
+        },
+        {
+          "name": "product",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "tax",
+        "geo",
+        "product"
+      ],
+      "expected_rows": 162
+    },
+    {
+      "dataset_id": "eu-tax-incidence.oil_bulletin_excise",
+      "sources": [
+        "datasets/ec-weekly-oil-bulletin-2026-12-08/raw/Oil_Bulletin_Duties_and_taxes.xlsx"
+      ],
+      "format": "ec-oil-bulletin-rates",
+      "sheet": "Excise duties",
+      "columns": [
+        {
+          "name": "tax",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "since",
+          "type": "DATE",
+          "nullable": true
+        },
+        {
+          "name": "product",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "tax",
+        "geo",
+        "product"
+      ],
+      "expected_rows": 162
+    },
+    {
+      "dataset_id": "eu-tax-incidence.oil_bulletin_other_taxes",
+      "sources": [
+        "datasets/ec-weekly-oil-bulletin-2026-12-08/raw/Oil_Bulletin_Duties_and_taxes.xlsx"
+      ],
+      "format": "ec-oil-bulletin-rates",
+      "sheet": "Other Indirect Taxes",
+      "columns": [
+        {
+          "name": "tax",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "since",
+          "type": "DATE",
+          "nullable": true
+        },
+        {
+          "name": "product",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "tax",
+        "geo",
+        "product"
+      ],
+      "expected_rows": 162
+    },
+    {
+      "dataset_id": "eu-tax-incidence.ameco",
+      "sources": [
+        "datasets/ec-ameco-autumn-2026-2026-11-27/raw/ameco0.zip"
+      ],
+      "format": "ameco-zip",
+      "columns": [
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "variable",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "country",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "sub_chapter",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "year",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": false
+        }
+      ],
+      "grain": [
+        "geo",
+        "variable",
+        "sub_chapter",
+        "year"
+      ],
+      "expected_rows": 1459930
+    }
+  ]
+}
