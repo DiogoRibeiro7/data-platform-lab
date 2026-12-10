@@ -23,15 +23,15 @@ data-platform-connectors = {git = "https://github.com/DiogoRibeiro7/data-platfor
 # Requires the same core and connectors tags. Its extras name only drivers the lab always
 # installs (pyarrow, and pyiceberg with psycopg, with the lab's constraints); DuckDB stays the
 # lab's own optional dependency, behind its extras.
-data-platform-lakehouse = {git = "https://github.com/DiogoRibeiro7/data-platform-lakehouse.git", tag = "v0.3.1", extras = ["pyarrow", "iceberg"]}
+data-platform-lakehouse = {git = "https://github.com/DiogoRibeiro7/data-platform-lakehouse.git", tag = "v0.4.0", extras = ["pyarrow", "iceberg"]}
 # Requires the same core, connectors and lakehouse tags. Its extras name only drivers the lab
 # always installs (psycopg and boto3, with the lab's constraints); DuckDB, FastAPI, uvicorn and
 # PyMongo stay the lab's own optional dependencies, behind its extras.
-data-platform-pipelines = {git = "https://github.com/DiogoRibeiro7/data-platform-pipelines.git", tag = "v0.4.2", extras = ["postgresql", "s3"]}
+data-platform-pipelines = {git = "https://github.com/DiogoRibeiro7/data-platform-pipelines.git", tag = "v0.5.0", extras = ["postgresql", "s3"]}
 # Requires the same core, connectors and lakehouse tags. No extras: the contracts the lab's
 # research-data and raw-data glue runs need none, and pyarrow, which access requires, already comes with the lakehouse; pandas,
 # polars, PyMySQL, DuckDB and PyMongo stay out, or behind the lab's own extras.
-data-platform-access = {git = "https://github.com/DiogoRibeiro7/data-platform-access.git", tag = "v0.3.1"}
+data-platform-access = {git = "https://github.com/DiogoRibeiro7/data-platform-access.git", tag = "v0.4.0"}
 DataExcept = "1.2.0"
 psycopg = {version = ">=3.2,<4.0", extras = ["binary"]}
 pyiceberg = {version = "0.11.1", extras = ["pyarrow", "s3fs", "sql-postgres"]}

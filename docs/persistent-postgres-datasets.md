@@ -40,7 +40,7 @@ are closed after use and have a 10-second connection timeout.
 
 Migrations require an administrator able to create roles/schema and grant access
 to the existing ONS tables. Numbered SQL lives in data-platform-pipelines, under
-[`serving/sql/`](https://github.com/DiogoRibeiro7/data-platform-pipelines/tree/v0.4.2/src/data_platform_pipelines/serving/sql). Digests are recorded in
+[`serving/sql/`](https://github.com/DiogoRibeiro7/data-platform-pipelines/tree/v0.5.0/src/data_platform_pipelines/serving/sql). Digests are recorded in
 `dpl_curated.schema_migrations`; do not edit applied SQL or its bootstrap DDL.
 Add a new numbered migration and extend the manifest for a later change.
 Application uses one transaction, a nonblocking advisory transaction lock,

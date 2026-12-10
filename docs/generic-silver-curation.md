@@ -79,14 +79,21 @@ the same reader and quality gates run:
   The recipe adds an exact visible `sheet` name and declares the ordered
   first-row header. Empty cells stay null. Formulas, merged cells and date
   conversions are refused; no spreadsheet extension or network access is needed.
-  See the [lakehouse adapter contract](https://github.com/DiogoRibeiro7/data-platform-lakehouse/blob/v0.3.1/docs/generic-silver-curation.md).
+  See the [lakehouse adapter contract](https://github.com/DiogoRibeiro7/data-platform-lakehouse/blob/v0.4.0/docs/generic-silver-curation.md).
+- `ec-oil-bulletin-prices`, `ec-oil-bulletin-rates` and `ameco-zip`: reviewed
+  provider adapters, supported by lakehouse v0.4.0, for the European Commission's
+  Weekly Oil Bulletin workbooks (the weekly price history, unpivoted to
+  `date, geo, series, value`, and the duties and taxes sheets, as
+  `tax, geo, since, product, value`) and the AMECO bulk download (one row per
+  series and year with a value). Each has a fixed schema and checks its layout;
+  the two Oil Bulletin formats take a `sheet` among those they read.
 
 Adapters convert each field to its declared type and fail on anything
 ambiguous: integer text is parsed exactly, non-finite numbers are refused,
 JSON objects with repeated keys are refused, JSON-stat category positions
 must be exactly `0..size-1` and sparse cell keys canonical positions, and a
 World Bank page must be page 1 of 1 with every record present (page counts
-may be integers or decimal text). Wide/pivoted XLSX, other ZIP archives,
+may be integers or decimal text). Other wide or pivoted XLSX, other ZIP archives,
 nested structures and domain-specific joins or reshaping still require
 separate reviewed adapters.
 

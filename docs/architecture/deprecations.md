@@ -648,3 +648,20 @@ connectors carry the code of v0.2.0, lakehouse and access the code of v0.3.0, an
 code of v0.4.1, whose only change from v0.4.0, the lab's previous pin, is
 `scripts/registry_ingest_inputs.py`; that script is not part of the installed package. The
 earlier tags stay under the MIT licence they were released with.
+
+### Oil Bulletin and AMECO adapters (2026-12-10)
+
+Lakehouse v0.4.0 adds reviewed adapters for the Weekly Oil Bulletin workbooks and the AMECO bulk
+download (`ec-oil-bulletin-prices`, `ec-oil-bulletin-rates`, `ameco-zip`). Access and pipelines
+were released with that pin, and the lab moves the three together; core and connectors stay at
+v0.2.1:
+
+| Package | Tag | Commit |
+| --- | --- | --- |
+| data-platform-lakehouse | v0.4.0 | `e2b1b3cdceb9ce7f1ee166262569ff41329cbe2f` |
+| data-platform-access | v0.4.0 | `37d1ebfebd54295a8bd84d6fca9132738fee8ad4` |
+| data-platform-pipelines | v0.5.0 | `0e2923645e76af39ac704da22c7cd6c7b99fce87` |
+
+Existing formats, recipes, Parquet bytes and catalogues are unchanged: the published
+`eu-tax-incidence` catalogue and the Maddison catalogue rebuild with the same hashes. Clients
+need access v0.4.0 or newer to read catalogues that contain the new formats.

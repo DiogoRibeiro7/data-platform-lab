@@ -57,15 +57,34 @@ Source characteristics the platform must preserve rather than repair:
 - **HICP item weights.** `eu-engel-basic-needs.prc_hicp_inw` comes from the same release but holds four COICOP
   aggregates. The series needs all 95 classes, so its weights are curated here as additional coverage.
 
-## Not covered by this recipe
+## Oil Bulletin and AMECO (Parts 3 and 6)
 
-These inputs of the series need reviewed adapters before they can be curated:
+The Weekly Oil Bulletin workbooks (`ec-weekly-oil-bulletin-2026-12-08`, Part 3) and the AMECO bulk
+download (`ec-ameco-autumn-2026-2026-11-27`, Part 6) needed reviewed adapters, which lakehouse v0.4.0
+adds: `ec-oil-bulletin-prices` unpivots the two weekly price sheets (several header rows, one column
+per country and product, Excel dates) to `date, geo, series, value`, `ec-oil-bulletin-rates` reads the
+duties and taxes sheets as `tax, geo, since, product, value`, and `ameco-zip` reads the semicolon-separated
+chapter files of `ameco0.zip` as one row per series and year with a value. The job
+`configs/research-ingest/eu-tax-incidence-oil-bulletin-ameco.job.json` reads them at registry commit
+`0d0b467`, whose regenerated catalogue lists both datasets, into the `eu-tax-incidence` namespace.
 
-- **AMECO** (`ec-ameco-autumn-2026-2026-11-27`, Part 6): the canonical file is the `ameco0.zip` archive of
-  semicolon-separated wide tables. ZIP archives other than gzip-compressed CSV and wide layouts are outside
-  the generic adapters.
-- **Weekly Oil Bulletin** (`ec-weekly-oil-bulletin-2026-12-08`, Part 3): the price history and duty workbooks
-  have several header rows, one column per country and product, and Excel dates, which `xlsx-flat` refuses.
+| Table | Rows | Parquet SHA-256 (local preview) |
+| --- | ---: | --- |
+| `eu-tax-incidence.oil_bulletin_prices_with_tax` | 213,525 | `ca9fc95c39aba20f8e43d542fac75e7d78099acad6ad885a99a49b950c812a64` |
+| `eu-tax-incidence.oil_bulletin_prices_wo_tax` | 213,525 | `5e53b2242ee6ecf1daed1e4c2928dee0d884aa2d3780e0d59d84ed632091021d` |
+| `eu-tax-incidence.oil_bulletin_vat` | 162 | `d53aab9d1614686e4d37b409c4d682477b9755303765387c305ffa1e90d5bca0` |
+| `eu-tax-incidence.oil_bulletin_excise` | 162 | `0ddaa56bf3972e6f3b60bb12563bbad2e12e85960ea07eca3368d805971e5d02` |
+| `eu-tax-incidence.oil_bulletin_other_taxes` | 162 | `500854572fa9bc421b2b9bfa8bdac24e803529a0ce33eafc5f2209ac65de4372` |
+| `eu-tax-incidence.ameco` | 1,459,930 | `871868f7b647a282d76d9bdccbef984f4a7eab251a2da24ad7a89062b949203e` |
+
+The price tables hold every reporting week (1,095, from 3 January 2005) of every code column of the
+sheet (195, the 15 exchange-rate columns included), null where a cell is empty. The rates tables hold the
+27 countries and six products of each sheet. The AMECO table keeps 160 series that the archive lists in two
+chapters, so its grain includes the sub-chapter. The local preview gave curation manifest
+`24c14696e1cc48c6d9fede945bd02c1039dfbc4c113fa8773ed5348ecb1262b5` and archive catalogue
+`ffc3d41c7c7055659943927fe22fc23c9b8cfca97edbd02af3c406d3ca65148e`. Read from these tables, Part 3 and
+Part 6 reproduce their registry results: Part 6 byte for byte, Part 3 except the provenance keys of its
+`estimates.json`. Articles pin what discovery returns after the hosted job is accepted.
 
 ## DVF aggregate (Part 5)
 
@@ -96,6 +115,6 @@ cells are nulls in all eight statistic columns. Articles pin what discovery retu
 
 | Layer | Contract |
 | --- | --- |
-| Silver | The seven tables above and the DVF aggregate, typed as declared in their recipes. |
+| Silver | The seven tables above, the DVF aggregate and the Oil Bulletin and AMECO tables, typed as declared in their recipes. |
 | Consumers | The series' parts read these tables (and `eu-wages-house-prices.earn_mw_cur`) by exact catalogue and Parquet SHA-256 through the offline access adapter, recorded in each part's `article-data.json`. Part 5 reads `eu-tax-incidence.dvf_residential_monthly`. |
 | Vintage | Registry commit, dataset IDs and file hashes, from the job and the curation manifest. |

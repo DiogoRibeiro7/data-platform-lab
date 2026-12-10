@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "registry_commit": "0d0b467e3409a3f70abb858ff7159f1aaabbaf85",
+  "recipe": "configs/research-ingest/eu-tax-incidence-oil-bulletin-ameco.recipe.json"
+}

@@ -65,7 +65,7 @@ poetry run data-platform-lab postgres-service \
   --env-file ../.env.local --verify
 ```
 
-After reviewing the [migration SQL](https://github.com/DiogoRibeiro7/data-platform-pipelines/blob/v0.4.2/src/data_platform_pipelines/serving/sql/0001_curated_dataset_service.sql)
+After reviewing the [migration SQL](https://github.com/DiogoRibeiro7/data-platform-pipelines/blob/v0.5.0/src/data_platform_pipelines/serving/sql/0001_curated_dataset_service.sql)
 and confirming that the connection belongs to `dev-data-platform`, opt in:
 
 ```sh
