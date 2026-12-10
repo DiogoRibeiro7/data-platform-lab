@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Hands-on data engineering lab — batch pipelines, streaming, validation, storage, and orchestration exercises."
 authors = []
 readme = "README.md"
-license = "MIT"
+license = "PolyForm-Noncommercial-1.0.0"
 packages = [{ include = "data_platform_lab", from = "src" }]
 include = [
   { path = "src/data_platform_lab/demo_data/*.csv", format = ["sdist", "wheel"] },
