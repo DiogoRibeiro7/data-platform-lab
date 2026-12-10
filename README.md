@@ -255,6 +255,11 @@ The [SKAB pump testbed proposal](docs/skab-pump-testbed-proposal.md) defines the
 for second-by-second sensor readings of a real pump loop with labelled anomalies and three operating
 points; it is blocked on confirming GPL-3.0 redistribution, a stored canonical snapshot and a trusted handoff.
 
+The [Mathlib repository history proposal](docs/mathlib-repository-history-proposal.md) defines the
+intended contract for quarterly growth and yearly maintenance aggregates mined from the git history
+of the Lean mathematical library; it is blocked on a stored canonical snapshot of the aggregates and
+a trusted handoff.
+
 The [Europe pay and productivity panel proposal](docs/europe-pay-productivity-panel-proposal.md)
 defines the intended contract for a 1960-onwards country-year panel of real pay, productivity,
 the wage share, the price wedge, unemployment and union density for twelve EU countries; it is
