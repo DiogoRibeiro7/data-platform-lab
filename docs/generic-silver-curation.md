@@ -46,8 +46,10 @@ constructing a storage or DuckDB client or writing files.
 A recipe contains a schema version and a nonempty array of table models.
 Each table supplies a unique namespaced dataset ID, one or more exact
 canonical registry paths, one input format, ordered columns with allowlisted
-types and explicit nullability, a nonnullable natural grain and optional
-positive expected row count. Multiple files of the same model are appended.
+types and explicit nullability, a nonnullable natural grain, optional nullable
+columns whose rows are omitted when all of them are empty (lakehouse v0.5.0,
+`omit_rows_without`) and an optional positive expected row count of the rows
+kept. Multiple files of the same model are appended.
 No arbitrary SQL, remote URLs, extensions to install or implicit source
 discovery are accepted.
 
@@ -79,7 +81,7 @@ the same reader and quality gates run:
   The recipe adds an exact visible `sheet` name and declares the ordered
   first-row header. Empty cells stay null. Formulas, merged cells and date
   conversions are refused; no spreadsheet extension or network access is needed.
-  See the [lakehouse adapter contract](https://github.com/DiogoRibeiro7/data-platform-lakehouse/blob/v0.4.0/docs/generic-silver-curation.md).
+  See the [lakehouse adapter contract](https://github.com/DiogoRibeiro7/data-platform-lakehouse/blob/v0.5.0/docs/generic-silver-curation.md).
 - `ec-oil-bulletin-prices`, `ec-oil-bulletin-rates` and `ameco-zip`: reviewed
   provider adapters, supported by lakehouse v0.4.0, for the European Commission's
   Weekly Oil Bulletin workbooks (the weekly price history, unpivoted to
@@ -102,7 +104,8 @@ separate reviewed adapters.
 All selected bytes resolve through the existing SHA-256 verified raw cache.
 Quality gates require the declared output schema, nonempty rows, optional
 expected row count, nonnull required fields, finite floating-point values
-and unique natural grain. Every Parquet output is checked for row counts
+and unique natural grain, and, for a table that omits rows without values,
+that no such row remains. Every Parquet output is checked for row counts
 and two-way multiset equality against the typed source table.
 
 Each batch stages files before publication. Successful artifacts are
@@ -130,11 +133,16 @@ The [job](/configs/research-ingest/maddison-project-2023.job.json) and
 The workbook SHA-256 is `ecc5916ca12789b983fc4be437f8a354bbf4291323605324ac3e0aea4c57cbb6`.
 
 `historical-economics.gdp_population` preserves the six original `Full data`
-columns and its natural grain `countrycode, year`. All 131,144 source grid rows
-are retained, including 109,778 missing GDP-per-capita values and 113,269
-missing population values. The workbook contains 169 country codes and 15,961
-rows with both measures. `gdppc` is GDP per capita at 2011 prices, and `pop`
-is midyear population in thousands. Country codes retain the source's spelling
+columns and its natural grain `countrycode, year`. The sheet is a complete grid
+of 131,144 rows: its 169 country codes for every one of the 776 years that any
+country has, with blank cells where nothing was estimated. Since lakehouse
+v0.5.0 the recipe's `omit_rows_without: ["gdppc", "pop"]` leaves out the
+107,864 country-years with neither measure, so the table holds 23,280 rows,
+each unchanged: 15,961 with both measures, 5,405 with GDP per capita only and
+1,914 with population only. An absent country-year was not estimated. The
+earlier version, curated before the rule, keeps the full grid. `gdppc` is GDP
+per capita at 2011 prices, and `pop` is midyear population in thousands.
+Country codes retain the source's spelling
 and historical definitions, rather than assuming every code is a current ISO code.
 The original Notes, Sources and Maddison original sources sheets remain in the
 canonical workbook. Follow its attribution rules when plotting data or analysing
