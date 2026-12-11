@@ -665,3 +665,22 @@ v0.2.1:
 Existing formats, recipes, Parquet bytes and catalogues are unchanged: the published
 `eu-tax-incidence` catalogue and the Maddison catalogue rebuild with the same hashes. Clients
 need access v0.4.0 or newer to read catalogues that contain the new formats.
+
+### Omitting rows without values (2026-12-11)
+
+Lakehouse v0.5.0 adds the optional recipe field `omit_rows_without`: a list of nullable columns,
+and a row in which all of them are null is left out before the quality gates. Access v0.5.0 and
+pipelines v0.6.0 were released with that pin, and the lab moves the three together; core and
+connectors stay at v0.2.1:
+
+| Package | Tag | Commit |
+| --- | --- | --- |
+| data-platform-lakehouse | v0.5.0 | `cb2440187e3562dea4f16d768259884d35e8377c` |
+| data-platform-access | v0.5.0 | `1a7cb7b4dd6e7fb37d3375b0454d4aa72913b6c0` |
+| data-platform-pipelines | v0.6.0 | `f398cf6302a31e156431f6e8db0bb94a2dec22ad` |
+
+A recipe without the field curates the same bytes as before: the published Maddison Parquet
+(`377f8dca`) rebuilds byte for byte from its earlier recipe. The catalogue keeps its fields, and
+access v0.4.0 reads a catalogue curated with the rule. The Maddison recipe now omits the 107,864
+country-years with neither measure (23,280 rows remain), so its next curation publishes a new
+version; the earlier version, with the full grid, stays published.

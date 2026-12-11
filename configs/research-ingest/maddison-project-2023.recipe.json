@@ -44,7 +44,11 @@
         "countrycode",
         "year"
       ],
-      "expected_rows": 131144
+      "omit_rows_without": [
+        "gdppc",
+        "pop"
+      ],
+      "expected_rows": 23280
     }
   ]
 }
