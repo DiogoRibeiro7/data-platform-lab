@@ -32,9 +32,7 @@ def _archive() -> bytes:
             "calendar_dates.txt",
             "service_id,date,exception_type\nregular,20190918,2\nspecial,20190918,1\n",
         )
-        archive.writestr(
-            "trips.txt", "trip_id,route_id,service_id\nt1,r,regular\nt2,r,special\n"
-        )
+        archive.writestr("trips.txt", "trip_id,route_id,service_id\nt1,r,regular\nt2,r,special\n")
     return buffer.getvalue()
 
 
@@ -80,5 +78,5 @@ def test_metadata_gate_and_verified_storage(tmp_path: Path) -> None:
     assert result["sha256"] == hashlib.sha256(raw).hexdigest()
     assert store.get_bytes(result["storage_key"]) == raw
     assert result["calendar_check"]["active_trip_templates"] == 1
-    with pytest.raises(ValueError, match="publisher file identity"):
+    with pytest.raises(ValueError, match="Publisher file identity"):
         audit("123", "test.zip", "0" * 32, TARGET, fetch=fetch)
