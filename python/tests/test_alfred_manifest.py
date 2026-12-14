@@ -6,10 +6,10 @@ from typing import Any
 
 import pytest
 from data_platform_connectors.object_storage.local import LocalBlobStore
+from test_alfred_acquire import KEY, request, response
 
 from data_platform_lab.ingestion.alfred_acquire import acquire
 from data_platform_lab.ingestion.alfred_manifest import pin_import
-from test_alfred_acquire import KEY, request, response
 
 
 def _receipt(store: LocalBlobStore) -> dict[str, Any]:
