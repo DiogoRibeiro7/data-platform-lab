@@ -41,9 +41,10 @@ def _rows(
     archive: zipfile.ZipFile, name: str, required: tuple[str, ...]
 ) -> Iterator[dict[str, str]]:
     """Read a root-level GTFS CSV without extracting filesystem paths."""
-    with archive.open(name) as stream, io.TextIOWrapper(
-        stream, encoding="utf-8-sig", newline=""
-    ) as reader:
+    with (
+        archive.open(name) as stream,
+        io.TextIOWrapper(stream, encoding="utf-8-sig", newline="") as reader,
+    ):
         rows = csv.DictReader(reader)
         if rows.fieldnames is None or not set(required).issubset(rows.fieldnames):
             raise ValueError(f"{name}: required GTFS columns missing")
@@ -134,7 +135,9 @@ def audit(
     fetch: Callable[[str, int], bytes] = download,
 ) -> dict[str, Any]:
     """Return source metadata by default; acquire only after explicit rights review."""
-    if not re.fullmatch(r"[0-9]+", record_id) or not re.fullmatch(r"[A-Za-z0-9_.-]+\.zip", filename):
+    if not re.fullmatch(r"[0-9]+", record_id) or not re.fullmatch(
+        r"[A-Za-z0-9_.-]+\.zip", filename
+    ):
         raise ValueError("Invalid record ID or ZIP filename")
     if not re.fullmatch(r"[a-f0-9]{32}", md5):
         raise ValueError("Expected pinned lowercase publisher MD5")

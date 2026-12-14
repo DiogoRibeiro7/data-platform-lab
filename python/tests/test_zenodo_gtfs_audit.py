@@ -71,7 +71,9 @@ def test_metadata_gate_and_verified_storage(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="explicit licence approval"):
         audit("123", "test.zip", md5, TARGET, store=store, fetch=fetch)
     with pytest.raises(ValueError, match="explicitly approved"):
-        audit("123", "test.zip", md5, TARGET, store=store, approved_license="cc-by-4.0", fetch=fetch)
+        audit(
+            "123", "test.zip", md5, TARGET, store=store, approved_license="cc-by-4.0", fetch=fetch
+        )
     result = audit(
         "123", "test.zip", md5, TARGET, store=store, approved_license="cc0-1.0", fetch=fetch
     )
