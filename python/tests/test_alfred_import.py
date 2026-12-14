@@ -3,8 +3,8 @@ import hashlib
 import json
 
 import pytest
-
 from data_platform_connectors.object_storage.local import LocalBlobStore
+
 from data_platform_lab.ingestion.alfred_import import ENDPOINT, ingest, validate
 
 
