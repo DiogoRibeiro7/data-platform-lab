@@ -1,4 +1,5 @@
 """Import credential-free historical FRED response envelopes into local storage."""
+
 from __future__ import annotations
 
 import argparse
@@ -12,19 +13,31 @@ from typing import Any
 from data_platform_connectors.object_storage.local import BlobStore, LocalBlobStore
 
 ENDPOINT = "https://api.stlouisfed.org/fred/series/observations"
-QUERY_KEYS = frozenset({
-    "series_id", "realtime_start", "realtime_end", "observation_start",
-    "observation_end", "units", "output_type", "file_type", "limit",
-    "offset", "sort_order",
-})
+QUERY_KEYS = frozenset(
+    {
+        "series_id",
+        "realtime_start",
+        "realtime_end",
+        "observation_start",
+        "observation_end",
+        "units",
+        "output_type",
+        "file_type",
+        "limit",
+        "offset",
+        "sort_order",
+    }
+)
 
 
 def validate(raw: bytes) -> str:
     """Check the envelope and return its immutable content-addressed key."""
     envelope = json.loads(raw)
-    if not isinstance(envelope, dict) or set(envelope) != {
-        "endpoint", "query", "body", "sha256", "retrieved_at"
-    } or envelope["endpoint"] != ENDPOINT:
+    if (
+        not isinstance(envelope, dict)
+        or set(envelope) != {"endpoint", "query", "body", "sha256", "retrieved_at"}
+        or envelope["endpoint"] != ENDPOINT
+    ):
         raise ValueError("Invalid source envelope")
     query = envelope["query"]
     if not isinstance(query, dict) or set(query) != QUERY_KEYS:
@@ -46,13 +59,31 @@ def validate(raw: bytes) -> str:
         raise ValueError("Response checksum mismatch")
     payload = json.loads(body)
     if not isinstance(payload, dict) or set(payload) - {
-        "realtime_start", "realtime_end", "observation_start", "observation_end",
-        "units", "output_type", "file_type", "order_by", "sort_order",
-        "count", "offset", "limit", "observations"
+        "realtime_start",
+        "realtime_end",
+        "observation_start",
+        "observation_end",
+        "units",
+        "output_type",
+        "file_type",
+        "order_by",
+        "sort_order",
+        "count",
+        "offset",
+        "limit",
+        "observations",
     }:
         raise ValueError("Unexpected response fields")
-    for field in ("realtime_start", "realtime_end", "observation_start",
-                  "observation_end", "units", "output_type", "file_type", "offset"):
+    for field in (
+        "realtime_start",
+        "realtime_end",
+        "observation_start",
+        "observation_end",
+        "units",
+        "output_type",
+        "file_type",
+        "offset",
+    ):
         if str(payload.get(field)) != query[field]:
             raise ValueError("Response does not match request")
     rows = payload.get("observations")
@@ -61,14 +92,21 @@ def validate(raw: bytes) -> str:
     seen: set[date] = set()
     for row in rows:
         if not isinstance(row, dict) or set(row) != {
-            "date", "realtime_start", "realtime_end", "value"
+            "date",
+            "realtime_start",
+            "realtime_end",
+            "value",
         }:
             raise ValueError("Unexpected observation fields")
         month = date.fromisoformat(row["date"])
-        if (month in seen or not date.fromisoformat(query["observation_start"])
-                <= month <= date.fromisoformat(query["observation_end"])
-                or row["realtime_start"] != vintage.isoformat()
-                or row["realtime_end"] != vintage.isoformat()):
+        if (
+            month in seen
+            or not date.fromisoformat(query["observation_start"])
+            <= month
+            <= date.fromisoformat(query["observation_end"])
+            or row["realtime_start"] != vintage.isoformat()
+            or row["realtime_end"] != vintage.isoformat()
+        ):
             raise ValueError("Invalid observation dates")
         if not isinstance(row["value"], str) or not re.fullmatch(
             r"\.|[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", row["value"]
@@ -99,8 +137,12 @@ def ingest(source: Path, store: BlobStore, expected: int) -> dict[str, Any]:
             store.put_bytes(key, raw)
         if store.get_bytes(key) != raw:
             raise ValueError("Stored object checksum mismatch")
-    return {"snapshots": len(entries), "reused": reused,
-            "published": len(entries) - reused, "objects": sorted(entries)}
+    return {
+        "snapshots": len(entries),
+        "reused": reused,
+        "published": len(entries) - reused,
+        "objects": sorted(entries),
+    }
 
 
 def main() -> None:
