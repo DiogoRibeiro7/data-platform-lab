@@ -19,20 +19,13 @@ def _canonical(document: dict[str, Any]) -> bytes:
     return json.dumps(document, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
-def pin_import(
-    receipt: dict[str, Any], store: BlobStore, dataset_id: str
-) -> dict[str, Any]:
+def pin_import(receipt: dict[str, Any], store: BlobStore, dataset_id: str) -> dict[str, Any]:
     """Verify an import receipt and pin its exact objects without copying data."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,127}", dataset_id):
         raise ValueError("Invalid dataset identifier")
     keys = receipt.get("objects")
     count = receipt.get("snapshots")
-    if (
-        not isinstance(keys, list)
-        or type(count) is not int
-        or count <= 0
-        or len(keys) != count
-    ):
+    if not isinstance(keys, list) or type(count) is not int or count <= 0 or len(keys) != count:
         raise ValueError("Invalid receipt inventory")
     records: list[dict[str, Any]] = []
     requests: set[bytes] = set()
