@@ -36,8 +36,7 @@ class Resource:
     def url(self) -> str:
         """Return the publisher's resource URL."""
         return (
-            f"https://{HOST}/dataset/{PACKAGE}/resource/"
-            f"{self.resource_id}/download/{self.filename}"
+            f"https://{HOST}/dataset/{PACKAGE}/resource/{self.resource_id}/download/{self.filename}"
         )
 
 
