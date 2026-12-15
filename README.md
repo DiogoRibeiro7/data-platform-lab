@@ -265,6 +265,12 @@ defines the intended contract for a club-season panel of who controls the first-
 the big five leagues and Liga Portugal; its first snapshot (2026/27) is already a canonical
 registry dataset, so it is blocked only on a trusted handoff and a second season.
 
+The [U.S. House votes, seats and map drawers proposal](docs/us-house-votes-seats-proposal.md)
+defines the intended contract for a district table (1972-2024) and a state-election panel (1972-2026)
+of House votes, seats and who controlled each map; the 2026 statewide count and the map-drawer codes
+are already canonical registry datasets and the three upstream election files are pinned external
+references, so it is blocked only on a trusted handoff and the 2026 district file.
+
 The [house and techno origins and earnings proposal](docs/house-techno-origins-proposal.md)
 defines the intended contract for six hand-compiled tables: Detroit and Chicago population, the Roland
 TR-808, TB-303 and TR-909, Forbes' highest-paid DJs 2012-2019, the DJ Mag Top 100 number one 1997-2026

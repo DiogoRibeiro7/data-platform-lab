@@ -507,6 +507,7 @@ replacement has passed there; until then they keep running here.
 | tidb.md | connectors | generic usage; deployment identifiers, setup state and run links to data-platform |
 | uci-feature-selection-benchmarks-proposal.md | pipelines | pipeline definition; schedules and production targets to data-platform |
 | us-germany-gdp-gap-proposal.md | pipelines | pipeline definition; schedules and production targets to data-platform |
+| us-house-votes-seats-proposal.md | pipelines | pipeline definition; schedules and production targets to data-platform |
 | warehouse-cli.md | lab |  |
 
 ## Configuration, SQL, infrastructure and other assets
