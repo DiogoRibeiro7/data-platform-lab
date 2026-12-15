@@ -1,0 +1,39 @@
+name: Lisbon traffic source probe
+
+on:
+  pull_request:
+    paths:
+      - "python/src/data_platform_lab/ingestion/cml_traffic_probe.py"
+      - ".github/workflows/lisbon-traffic-source-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Retrieve publisher resources and record evidence
+        run: |
+          python python/src/data_platform_lab/ingestion/cml_traffic_probe.py \
+            --report cml-traffic-receipt.json
+          {
+            echo '### Historical traffic source acquisition receipt'
+            echo 'A blocked receipt is evidence of unavailable inputs, not successful acquisition.'
+            echo '~~~json'
+            cat cml-traffic-receipt.json
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cml-traffic-receipt
+          path: cml-traffic-receipt.json
+          if-no-files-found: warn
+          retention-days: 7
