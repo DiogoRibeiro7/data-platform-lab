@@ -11,6 +11,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from itertools import pairwise
 from math import isfinite
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -41,7 +42,7 @@ class Site:
         if (
             not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}", self.site_id)
             or not isfinite(half_width)
-            or not 0 < half_width <= 0.05
+            or not 0.0001 <= half_width <= 0.05
             or not isfinite(self.latitude)
             or not isfinite(self.longitude)
             or abs(self.latitude) + half_width > 90
@@ -49,10 +50,10 @@ class Site:
         ):
             raise ValueError("Invalid site or search envelope")
         return (
-            self.longitude - half_width,
-            self.latitude - half_width,
-            self.longitude + half_width,
-            self.latitude + half_width,
+            round(self.longitude - half_width, 8),
+            round(self.latitude - half_width, 8),
+            round(self.longitude + half_width, 8),
+            round(self.latitude + half_width, 8),
         )
 
 
@@ -120,7 +121,11 @@ def _extent(collection: dict[str, Any]) -> tuple[date, date | None]:
     """Read the currently supported single collection temporal interval."""
     if collection.get("id") != COLLECTION or collection.get("type") != "Collection":
         raise ValueError("Unexpected STAC collection")
-    intervals = collection.get("extent", {}).get("temporal", {}).get("interval")
+    extent = collection.get("extent")
+    temporal = extent.get("temporal") if isinstance(extent, dict) else None
+    if not isinstance(temporal, dict):
+        raise ValueError("Missing collection temporal extent")
+    intervals = temporal.get("interval")
     if (
         not isinstance(intervals, list)
         or len(intervals) != 1
@@ -158,7 +163,9 @@ def _bbox(value: Any) -> BBox:
     return west, south, east, north
 
 
-def parse_page(raw: bytes, window: Window, requested_bbox: BBox) -> tuple[list[dict[str, Any]], str]:
+def parse_page(
+    raw: bytes, window: Window, requested_bbox: BBox
+) -> tuple[list[dict[str, Any]], str]:
     """Validate one search page; a truncated result is never treated as complete."""
     document = _object(raw)
     features = document.get("features")
@@ -260,7 +267,7 @@ def discover(
         raise ValueError("Invalid or oversized metadata search plan")
     envelopes = [(site, site.bbox(half_width)) for site in sites]
     ordered_windows = sorted(windows, key=lambda window: window.start)
-    if any(a.end >= b.start for a, b in zip(ordered_windows, ordered_windows[1:], strict=False)):
+    if any(a.end >= b.start for a, b in pairwise(ordered_windows)):
         raise ValueError("Search windows must not overlap")
 
     collection_url = f"{BASE}/collections/{COLLECTION}"
@@ -336,7 +343,9 @@ def main() -> None:
     """Run explicitly bounded anonymous searches; never sign or open assets."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sites", type=Path, required=True)
-    parser.add_argument("--window", nargs=2, action="append", type=date.fromisoformat, required=True)
+    parser.add_argument(
+        "--window", nargs=2, action="append", type=date.fromisoformat, required=True
+    )
     parser.add_argument("--half-width-deg", type=float, default=0.02)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
