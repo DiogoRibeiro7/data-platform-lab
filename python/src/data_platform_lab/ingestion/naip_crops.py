@@ -227,7 +227,8 @@ def validate_tiff(raw: bytes) -> tuple[int, int]:
         if tag in {256, 257}:
             if size != 1 or kind not in {3, 4} or tag in dimensions:
                 raise ValueError("Invalid TIFF dimensions")
-            dimensions[tag] = struct.unpack_from(order + ("H" if kind == 3 else "I"), raw, pos + 8)[0]
+            fmt = order + ("H" if kind == 3 else "I")
+            dimensions[tag] = struct.unpack_from(fmt, raw, pos + 8)[0]
     width, height = dimensions.get(256, 0), dimensions.get(257, 0)
     if not 0 < width <= MAX_PIXELS or not 0 < height <= MAX_PIXELS:
         raise ValueError("Crop exceeds dimension limit")
