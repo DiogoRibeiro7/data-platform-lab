@@ -104,6 +104,23 @@ def test_selection_retains_all_items_in_selected_years(tmp_path: Path) -> None:
     assert request["body"]["geometry"]["type"] == "Polygon"
 
 
+def test_saved_receipt_matches_in_memory_plan(tmp_path: Path) -> None:
+    store = LocalBlobStore(tmp_path)
+    report = _report(store)
+    assert isinstance(report["searches"][0]["search_bbox"], tuple)
+    restored = json.loads(json.dumps(report))
+    assert isinstance(restored["searches"][0]["search_bbox"], list)
+    assert plan_crops(report, store) == plan_crops(restored, store)
+
+
+def test_invalid_receipt_bbox_rejected(tmp_path: Path) -> None:
+    store = LocalBlobStore(tmp_path)
+    report = _report(store)
+    report["searches"][0]["search_bbox"] = (-77.02, 38.88, -76.98, float("nan"))
+    with pytest.raises(ValueError, match="Invalid item bbox"):
+        plan_crops(report, store)
+
+
 def test_reject_modified_metadata_receipt(tmp_path: Path) -> None:
     store = LocalBlobStore(tmp_path)
     report = _report(store)
