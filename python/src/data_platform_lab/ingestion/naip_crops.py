@@ -23,9 +23,9 @@ from data_platform_lab.ingestion.naip_metadata import (
     MAX_SEARCHES,
     BBox,
     Window,
-    _NoRedirect,
     _bbox,
     _day,
+    _NoRedirect,
     parse_page,
     write_report,
 )
