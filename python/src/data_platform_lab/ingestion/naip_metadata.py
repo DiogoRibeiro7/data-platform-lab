@@ -150,9 +150,9 @@ def _extent_status(window: Window, start: date, end: date | None) -> str:
 
 
 def _bbox(value: Any) -> BBox:
-    """Validate a two-dimensional WGS84 item bounding box."""
+    """Validate a WGS84 bounding box from JSON or an in-memory receipt."""
     if (
-        not isinstance(value, list)
+        not isinstance(value, (list, tuple))
         or len(value) != 4
         or any(type(v) not in (int, float) or not isfinite(v) for v in value)
     ):
