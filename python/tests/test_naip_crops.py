@@ -57,9 +57,7 @@ def _report(store: LocalBlobStore) -> Row:
                     "type": "Collection",
                     "license": "test",
                     "extent": {
-                        "temporal": {
-                            "interval": [["2010-01-01T00:00:00Z", "2025-12-31T23:59:59Z"]]
-                        }
+                        "temporal": {"interval": [["2010-01-01T00:00:00Z", "2025-12-31T23:59:59Z"]]}
                     },
                 }
             ).encode()
