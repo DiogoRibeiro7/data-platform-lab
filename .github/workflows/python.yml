@@ -33,6 +33,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
+        id: setup-python
         with:
           python-version: "3.11"
 
@@ -46,8 +47,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: python/.venv
-          key: py-venv-${{ runner.os }}-3.11-${{ hashFiles('python/pyproject.toml', 'python/poetry.lock') }}
-          restore-keys: py-venv-${{ runner.os }}-3.11-
+          key: py-venv-v2-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('python/pyproject.toml', 'python/poetry.lock') }}
 
       - name: Install dependencies with serving contract types
         run: |
@@ -71,6 +71,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
+        id: setup-python
         with:
           python-version: "3.14"
 
@@ -84,7 +85,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: python/.venv
-          key: py-venv-${{ runner.os }}-3.14-${{ hashFiles('python/pyproject.toml', 'python/poetry.lock') }}
+          key: py-venv-v2-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('python/pyproject.toml', 'python/poetry.lock') }}
 
       - name: Install locked dependencies
         run: |
@@ -120,6 +121,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
+        id: setup-python
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -133,8 +135,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: python/.venv
-          key: py-venv-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('python/pyproject.toml', 'python/poetry.lock') }}
-          restore-keys: py-venv-${{ runner.os }}-${{ matrix.python-version }}-
+          key: py-venv-v2-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('python/pyproject.toml', 'python/poetry.lock') }}
 
       - name: Install dependencies with analytics and serving models
         run: |
