@@ -7,6 +7,7 @@ import struct
 from datetime import date
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from data_platform_connectors.object_storage.local import LocalBlobStore
@@ -25,7 +26,7 @@ from data_platform_lab.ingestion.naip_metadata import Site, Window, discover
 Row = dict[str, Any]
 
 
-def _page(years: list[int]) -> bytes:
+def _page(years: list[int], suffix: str = "") -> bytes:
     """Supply synthetic adjacent image tiles without contacting the provider."""
     return json.dumps(
         {
@@ -34,7 +35,7 @@ def _page(years: list[int]) -> bytes:
                 {
                     "type": "Feature",
                     "collection": "naip",
-                    "id": f"test-{year}-{i}",
+                    "id": f"test-{year}-{i}{suffix}",
                     "bbox": [-77.1, 38.8, -76.9, 39.0],
                     "properties": {"datetime": f"{year}-06-01T12:00:00Z"},
                     "assets": {"image": {}},
@@ -46,7 +47,7 @@ def _page(years: list[int]) -> bytes:
     ).encode()
 
 
-def _report(store: LocalBlobStore) -> Row:
+def _report(store: LocalBlobStore, suffix: str = "") -> Row:
     """Generate an authentic discovery receipt using synthetic provider responses."""
 
     def fetch(url: str) -> bytes:
@@ -61,7 +62,8 @@ def _report(store: LocalBlobStore) -> Row:
                     },
                 }
             ).encode()
-        return _page([2016, 2016, 2018]) if "2016-01-01" in url else _page([2019, 2021])
+        years = [2016, 2016, 2018] if "2016-01-01" in url else [2019, 2021]
+        return _page(years, suffix)
 
     return discover(
         [Site("synthetic", 38.9, -77.0)],
@@ -100,6 +102,35 @@ def test_selection_retains_all_items_in_selected_years(tmp_path: Path) -> None:
     assert "collection=naip" in request["url"]
     assert "synthetic" not in request["url"]
     assert request["body"]["geometry"]["type"] == "Polygon"
+
+
+@pytest.mark.parametrize("suffix", [".tif", ":v2", "+revision", "?x=1&assets=other#part"])
+def test_opaque_item_ids_are_preserved_and_encoded(tmp_path: Path, suffix: str) -> None:
+    store = LocalBlobStore(tmp_path)
+    rows = plan_crops(_report(store, suffix), store)
+    assert rows[0]["item_id"] == f"test-2016-0{suffix}"
+    request = crop_request(rows[0])
+    parsed = urlsplit(request["url"])
+    assert request["url"].startswith(DATA_ENDPOINT + "?")
+    assert not parsed.fragment
+    query = parse_qs(parsed.query)
+    assert query["item"] == [rows[0]["item_id"]]
+    assert query["assets"] == ["image"]
+    assert query["collection"] == ["naip"]
+    assert set(query) == {"collection", "item", "assets", "asset_bidx", "max_size"}
+
+
+@pytest.mark.parametrize("suffix", ["\n", "\x00", "x" * 512])
+def test_invalid_catalogue_item_id_rejected(tmp_path: Path, suffix: str) -> None:
+    store = LocalBlobStore(tmp_path)
+    with pytest.raises(ValueError, match="Invalid NAIP item identifier"):
+        plan_crops(_report(store, suffix), store)
+
+
+@pytest.mark.parametrize("item_id", ["", " ", "\n", None, "x" * 513])
+def test_invalid_crop_item_id_rejected(item_id: object) -> None:
+    with pytest.raises(ValueError, match="Invalid crop request"):
+        crop_request({"item_id": item_id, "bbox": [-77.02, 38.88, -76.98, 38.92]})
 
 
 def test_saved_receipt_matches_in_memory_plan(tmp_path: Path) -> None:

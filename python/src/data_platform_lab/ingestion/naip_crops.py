@@ -47,6 +47,20 @@ def _sha(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+def _valid_item_id(value: object) -> bool:
+    """Accept bounded opaque STAC identifiers, not a guessed filename format.
+
+    Identifiers originate in verified catalogue responses and are passed only
+    through URL query encoding. They are never used as local object paths.
+    """
+    return (
+        isinstance(value, str)
+        and bool(value.strip())
+        and value.isprintable()
+        and len(value.encode("utf-8")) <= 512
+    )
+
+
 def _page(store: BlobStore, search: Row) -> list[Row]:
     """Recover and verify a previously saved complete catalogue response."""
     response = search["response"]
@@ -130,7 +144,7 @@ def plan_crops(report: Row, store: BlobStore) -> list[Row]:
             if observed_year != year:
                 continue
             item_id = item["item_id"]
-            if not isinstance(item_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,200}", item_id):
+            if not _valid_item_id(item_id):
                 raise ValueError("Invalid NAIP item identifier")
             if "image" not in item["asset_names"]:
                 raise ValueError("Selected item lacks the image asset")
@@ -159,8 +173,7 @@ def crop_request(row: Row) -> Row:
     west, south, east, north = _bbox(row["bbox"])
     item_id = row["item_id"]
     if (
-        not isinstance(item_id, str)
-        or not re.fullmatch(r"[A-Za-z0-9_-]{1,200}", item_id)
+        not _valid_item_id(item_id)
         or not 0 < east - west <= 0.10000001
         or not 0 < north - south <= 0.10000001
     ):
