@@ -36,7 +36,11 @@ as though they were simultaneous. Empty windows remain empty. This
 fixed reconnaissance policy is independent of downstream outcomes and
 does not claim that selected images bracket a particular physical event.
 The plan contains the item IDs, observation timestamps, clipped
-bounding boxes and metadata hashes. It is not a complete historical
+bounding boxes and metadata hashes. STAC item identifiers are preserved
+verbatim as opaque strings (nonblank, printable, at most 512 UTF-8 bytes).
+They are query-encoded for rendering requests, never used as storage paths.
+This supports punctuation in catalogue identifiers without changing the
+request destination or accepting unbounded or control-character input. It is not a complete historical
 inventory or an approved footprint.
 
 ## Acquire an explicit small batch
