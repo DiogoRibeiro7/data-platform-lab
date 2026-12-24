@@ -20,8 +20,9 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      PYTHONPATH: python/src
+    defaults:
+      run:
+        working-directory: python
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,16 +30,30 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install source reader at the platform lock version
-        run: python -m pip install "pyarrow==26.0.1"
+      - name: Install Poetry
+        run: pipx install poetry==2.5.1
+      - name: Configure Poetry in-project venv
+        run: poetry config virtualenvs.in-project true
+      - name: Cache locked probe environment
+        uses: actions/cache@v4
+        with:
+          path: python/.venv
+          key: rcaeval-probe-venv-${{ runner.os }}-${{ hashFiles('python/pyproject.toml', 'python/poetry.lock') }}-py311
+      - name: Install the locked platform runtime
+        run: |
+          poetry check --lock
+          poetry sync --only main --no-interaction
+          git diff --exit-code -- poetry.lock
       - name: Verify the acquisition contract offline
-        run: python -m unittest discover -s python/tests -p test_rcaeval_probe.py -v
+        run: poetry run python -m unittest discover -s tests -p test_rcaeval_probe.py -v
       - name: Verify the pinned inventory and one complete case
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/rcaeval"
-          python -m data_platform_lab.ingestion.rcaeval_probe             --mode plan --work-root "$work" --report "$RUNNER_TEMP/rcaeval-plan.json"
-          python -m data_platform_lab.ingestion.rcaeval_probe             --mode probe --work-root "$work" --report "$RUNNER_TEMP/rcaeval-probe.json"
+          poetry run python -m data_platform_lab.ingestion.rcaeval_probe \
+            --mode plan --work-root "$work" --report "$RUNNER_TEMP/rcaeval-plan.json"
+          poetry run python -m data_platform_lab.ingestion.rcaeval_probe \
+            --mode probe --work-root "$work" --report "$RUNNER_TEMP/rcaeval-probe.json"
       - name: Summarise verified evidence
         if: always()
         run: |
