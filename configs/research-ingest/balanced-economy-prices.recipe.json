@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "tables": [
+    {
+      "dataset_id": "balanced-economy-prices.comext_exports",
+      "sources": [
+        "datasets/eurostat-comext-wine-footwear-exports-2026-12-24/raw/ds045409_wine_footwear_exports.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "reporter",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "partner",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "product",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "flow",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "indicators",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "reporter",
+        "partner",
+        "product",
+        "flow",
+        "indicators",
+        "time"
+      ],
+      "expected_rows": 832
+    },
+    {
+      "dataset_id": "balanced-economy-prices.nama_10_a64",
+      "sources": [
+        "datasets/eurostat-services-relative-prices/raw/nama_10_a64.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "nace_r2",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "na_item",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "nace_r2",
+        "na_item",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 144899
+    },
+    {
+      "dataset_id": "balanced-economy-prices.nama_10_a64_e",
+      "sources": [
+        "datasets/eurostat-services-relative-prices/raw/nama_10_a64_e.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "nace_r2",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "na_item",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "nace_r2",
+        "na_item",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 41116
+    }
+  ]
+}
