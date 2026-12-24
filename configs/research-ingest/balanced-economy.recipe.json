@@ -1,0 +1,289 @@
+{
+  "schema_version": 1,
+  "tables": [
+    {
+      "dataset_id": "balanced-economy.nama_10_gdp",
+      "sources": [
+        "datasets/eurostat-balanced-economy-measures-2026-12-24/raw/nama_10_gdp_pt_ie_eu27.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "na_item",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "na_item",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 186
+    },
+    {
+      "dataset_id": "balanced-economy.nama_10_pe",
+      "sources": [
+        "datasets/eurostat-balanced-economy-measures-2026-12-24/raw/nama_10_pe_pt_ie_eu27.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "na_item",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "na_item",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 93
+    },
+    {
+      "dataset_id": "balanced-economy.prc_ppp_ind_1",
+      "sources": [
+        "datasets/eurostat-balanced-economy-measures-2026-12-24/raw/prc_ppp_ind_1_pt_ie_eu27.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "indic_ppp",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "ppp_cat18",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "indic_ppp",
+        "ppp_cat18",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 372
+    },
+    {
+      "dataset_id": "balanced-economy.nasa_10_nf_tr",
+      "sources": [
+        "datasets/eurostat-balanced-economy-measures-2026-12-24/raw/nasa_10_nf_tr_pt_ie_eu27.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "direct",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "na_item",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "sector",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "unit",
+        "direct",
+        "na_item",
+        "sector",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 1691
+    },
+    {
+      "dataset_id": "balanced-economy.ilc_di03",
+      "sources": [
+        "datasets/eurostat-balanced-economy-measures-2026-12-24/raw/ilc_di03_pt_ie_eu27.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "age",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "sex",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "statinfo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "age",
+        "sex",
+        "statinfo",
+        "unit",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 308
+    }
+  ]
+}
