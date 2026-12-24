@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "registry_commit": "c65f37fcb806748c5f86d43cdb072bef38d29f80",
+  "recipe": "configs/research-ingest/balanced-economy-prices.recipe.json"
+}
