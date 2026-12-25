@@ -1,0 +1,115 @@
+name: RCAEval cohort preparation
+
+# One bounded end-to-end preparation on relevant PRs or explicit dispatch.
+# No provider credentials, raw-data artifacts, cloud publication or schedule.
+on:
+  pull_request:
+    paths:
+      - "python/src/data_platform_lab/ingestion/rcaeval_prepare.py"
+      - "python/tests/test_rcaeval_prepare.py"
+      - ".github/workflows/rcaeval-prepare.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rcaeval-prepare-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Poetry
+        run: pipx install poetry==2.5.1
+      - name: Configure Poetry in-project venv
+        run: poetry config virtualenvs.in-project true
+      - name: Cache locked probe environment
+        uses: actions/cache@v4
+        with:
+          path: python/.venv
+          key: rcaeval-probe-venv-${{ runner.os }}-${{ hashFiles('python/pyproject.toml', 'python/poetry.lock') }}-py311
+      - name: Install locked runtime
+        run: |
+          poetry check --lock
+          poetry sync --only main --no-interaction
+          git diff --exit-code -- poetry.lock
+      - name: Offline preparation checks
+        run: poetry run python -m unittest discover -s tests -p test_rcaeval_prepare.py -v
+      - name: Acquire and check the complete pinned RE2-OB cohort
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/rcaeval"
+          mkdir -p "$work"
+          for attempt in 1 2 3; do
+            if poetry run python -m data_platform_lab.ingestion.rcaeval_probe --mode all \
+              --work-root "$work/raw" --report "$work/acquisition.json"; then
+              exit 0
+            fi
+            # Reuse verified local bytes on transient transport failures only.
+            if ! python - "$work/acquisition.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+
+          receipt = json.loads(Path(sys.argv[1]).read_text())
+          sys.exit(0 if receipt.get("reason") in {
+              "HTTPError", "URLError", "TimeoutError", "ConnectionResetError",
+              "RemoteDisconnected", "IncompleteRead"
+          } else 1)
+          PY
+            then
+              exit 1
+            fi
+            if [[ "$attempt" == 3 ]]; then exit 1; fi
+            sleep "$((attempt * 10))"
+          done
+      - name: Prepare compact verified telemetry tables
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/rcaeval"
+          poetry run python -m data_platform_lab.ingestion.rcaeval_prepare \
+            --raw-root "$work/raw" --acquisition "$work/acquisition.json" \
+            --output-dir "$work/prepared"
+      - name: Record preparation summary
+        if: always()
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          from pathlib import Path
+
+          work = Path(os.environ["RUNNER_TEMP"]) / "rcaeval"
+          receipt = work / "acquisition.json"
+          if receipt.exists():
+              payload = json.loads(receipt.read_text())
+              print(f"Acquisition: {payload['status']}")
+              print(f"Verified cases: {payload.get('downloaded_or_reused_cases', 0)}")
+              if "reason" in payload:
+                  print(f"Blocker: {payload['reason']}")
+          manifest = work / "prepared/manifest.json"
+          if manifest.exists():
+              evidence = json.loads(manifest.read_text())
+              for item in evidence["files"]:
+                  print(f"- {item['path']}: {item['rows']:,} rows, {item['bytes']:,} bytes")
+          else:
+              print("No complete prepared cohort.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rcaeval-prepared-evidence
+          path: |
+            ${{ runner.temp }}/rcaeval/acquisition.json
+            ${{ runner.temp }}/rcaeval/prepared/
+          retention-days: 7
+          if-no-files-found: warn
