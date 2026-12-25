@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "tables": [
+    {
+      "dataset_id": "balanced-economy-margins.sbs_ovw_act",
+      "sources": [
+        "datasets/eurostat-retail-margins-2026-12-25/raw/sbs_ovw_act_trade_food.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "nace_r2",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "indic_sbs",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "nace_r2",
+        "indic_sbs",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 3108
+    },
+    {
+      "dataset_id": "balanced-economy-margins.sbs_na_dt_r2",
+      "sources": [
+        "datasets/eurostat-retail-margins-2026-12-25/raw/sbs_na_dt_r2_trade.json"
+      ],
+      "format": "jsonstat",
+      "columns": [
+        {
+          "name": "freq",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "nace_r2",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "indic_sb",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "geo",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "freq",
+        "nace_r2",
+        "indic_sb",
+        "geo",
+        "time"
+      ],
+      "expected_rows": 5895
+    },
+    {
+      "dataset_id": "balanced-economy-margins.jm_accounts",
+      "sources": [
+        "datasets/jeronimo-martins-accounts-2021-2025/raw/accounts.csv"
+      ],
+      "format": "csv",
+      "columns": [
+        {
+          "name": "entity",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "segment",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "year",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "item",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "value",
+          "type": "DOUBLE",
+          "nullable": false
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "source_url",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "source_table",
+          "type": "VARCHAR",
+          "nullable": false
+        },
+        {
+          "name": "note",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ],
+      "grain": [
+        "entity",
+        "segment",
+        "year",
+        "item"
+      ],
+      "expected_rows": 396
+    }
+  ]
+}
